@@ -9,12 +9,15 @@ extends CharacterBody2D
 @onready var direction_triangle_shadow: Polygon2D = $Visuals/Shadows/DirectionTriangleShadow
 
 var shadows_offset: Vector2 = Vector2(3,3)
-var friction: float = 3.0
+var friction: float = 4.0
 var spin_dir: float = 1.0
 var direction: Vector2 = Vector2.ZERO
 var spin_velocity: float = 0.08
 var is_jumping: bool = false
 var dead: bool = false
+
+func _ready() -> void:
+	Global.start_pos = Vector2(-58, 0)
 
 func _process(delta: float) -> void:
 	shadows.update_shadows(shadows_offset, delta)

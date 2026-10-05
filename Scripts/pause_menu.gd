@@ -1,4 +1,4 @@
-extends CanvasLayer
+extends Control
 
 @onready var control = $Control
 @onready var title = $Control/MarginContainer/VBoxContainer/Title
@@ -15,9 +15,6 @@ var hover_scale = Vector2(1.2, 1.2)
 var normal_scale = Vector2(1.0, 1.0)
 
 func _ready() -> void:
-	process_mode = Node.PROCESS_MODE_ALWAYS
-	control.hide()
-	
 	await get_tree().process_frame
 	
 	title.pivot_offset = title.size / 2.0

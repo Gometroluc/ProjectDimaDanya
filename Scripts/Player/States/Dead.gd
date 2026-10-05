@@ -5,7 +5,7 @@ var death_timer: float = 0.5
 
 func enter():
 	death_timer = 0.5
-	player.friction = 5.0
+	player.friction = 6.0
 	
 	if tween and tween.is_valid():
 		tween.kill()
@@ -19,7 +19,8 @@ func update_process(delta: float):
 	if death_timer > 0.0:
 		death_timer -= delta
 	else:
-		player.global_position = Vector2.ZERO
+		player.global_position = Global.start_pos
+		player.friction = 4.0
 		player.visuals.scale = Vector2.ONE
 		fsm.change_state(fsm.idle)
 	

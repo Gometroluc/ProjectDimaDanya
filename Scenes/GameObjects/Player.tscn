@@ -42,7 +42,7 @@ void fragment() {
 shader = SubResource("Shader_q1p12")
 
 [node name="Player" type="CharacterBody2D" unique_id=1778119575]
-scale = Vector2(0.272661, 0.270006)
+scale = Vector2(0.28, 0.28)
 script = ExtResource("1_plyr")
 
 [node name="Collider" type="CollisionShape2D" parent="." unique_id=1297460058]

@@ -1,6 +1,6 @@
 extends State
 
-var dash_velocity: float = 160.0
+var dash_velocity: float = 180.0
 var dash_timer: float = 0.4
 var tween: Tween = null
 
@@ -37,8 +37,14 @@ func update_process(delta: float):
 	player.apply_spinning(delta)
 	player.apply_friction(delta)
 
+func handle_input(event: InputEvent):
+	if event.is_action_pressed("ui_left"):
+		player.spin_dir = -1
+	if event.is_action_pressed("ui_right"):
+		player.spin_dir = 1
+	if event.is_action_pressed("change_dir"):
+		player.spin_dir = -player.spin_dir
+
 func exit():
-	dash_timer = 0.0
-	
 	if tween and tween.is_valid():
 		tween.kill()
