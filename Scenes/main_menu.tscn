@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://dsweav0krqwcv"]
 
-[ext_resource type="FontFile" uid="uid://dug1rxtbc5t8w" path="res://Assets/W95F.otf" id="2_1ehe0"]
+[ext_resource type="FontFile" uid="uid://dug1rxtbc5t8w" path="res://Fonts/W95F.otf" id="2_1ehe0"]
+
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bg"]
 bg_color = Color(0.12156863, 0.1254902, 0.105882354, 0.99607843)
@@ -85,7 +86,7 @@ theme_override_constants/margin_bottom = 0
 texture_filter = 1
 layout_mode = 2
 theme_override_fonts/font = ExtResource("2_1ehe0")
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 9
 text = "Menu"
 horizontal_alignment = 1
 vertical_alignment = 1

@@ -54,6 +54,7 @@ change_dir={
 
 [rendering]
 
+
 textures/canvas_textures/default_texture_filter=0
 rendering_device/driver.windows="d3d12"
 environment/defaults/default_clear_color=Color(0.15294118, 0.15686275, 0.13333334, 1)

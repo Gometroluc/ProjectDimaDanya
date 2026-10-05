@@ -3,12 +3,12 @@
 importer="font_data_dynamic"
 type="FontFile"
 uid="uid://dug1rxtbc5t8w"
-path="res://.godot/imported/W95F.otf-73ee9e9aee42c0948ddb7f3a34220358.fontdata"
+path="res://.godot/imported/W95F.otf-7d6e8a35305ffdab55eed2ccc8490767.fontdata"
 
 [deps]
 
-source_file="res://Assets/W95F.otf"
-dest_files=["res://.godot/imported/W95F.otf-73ee9e9aee42c0948ddb7f3a34220358.fontdata"]
+source_file="res://Fonts/W95F.otf"
+dest_files=["res://.godot/imported/W95F.otf-7d6e8a35305ffdab55eed2ccc8490767.fontdata"]
 
 [params]
 

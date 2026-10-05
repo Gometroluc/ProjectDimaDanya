@@ -1,16 +1,8 @@
 extends Node2D
 
-
-@onready var square_shadow: Polygon2D = $SquareShadow
-@onready var triangle_shadow: Polygon2D = $DirectionTriangleShadow
-
-@onready var square: Polygon2D = $"../Square"
-@onready var triangle: Polygon2D = $"../DirectionTriangle"
-
-
 func update_shadows(offset, delta: float) -> void:
-	var square_target_pos = square.global_position + offset
-	var triangle_target_pos = triangle.global_position + offset
-	
-	square_shadow.global_position = square_target_pos
-	triangle_shadow.global_position = triangle_target_pos
+	for shadow in get_children():
+		var shape_name = shadow.name.replace("Shadow", "")
+		var shape_node = get_parent().get_node_or_null(shape_name)
+		if shape_node:
+			shadow.global_position = shape_node.global_position + offset

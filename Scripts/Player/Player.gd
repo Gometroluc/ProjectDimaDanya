@@ -31,3 +31,25 @@ func apply_spinning(delta):
 	var new_spin_velocity = lerp(0.0, spin_velocity * spin_dir, 48.0 * delta)
 	visuals.rotation += new_spin_velocity
 	direction = Vector2.from_angle(visuals.rotation)
+	
+	if visuals.has_node("Circle"):
+		visuals.get_node("Circle").global_rotation = 0.0
+	if shadows.has_node("CircleShadow"):
+		shadows.get_node("CircleShadow").global_rotation = 0.0
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_1:
+			set_shape("Square")
+		elif event.keycode == KEY_2:
+			set_shape("Circle")
+		elif event.keycode == KEY_3:
+			set_shape("Triangle")
+
+func set_shape(shape_name: String) -> void:
+	for shape in ["Square", "Circle", "Triangle"]:
+		var is_active = (shape == shape_name)
+		if visuals.has_node(shape):
+			visuals.get_node(shape).visible = is_active
+		if shadows.has_node(shape + "Shadow"):
+			shadows.get_node(shape + "Shadow").visible = is_active

@@ -66,6 +66,16 @@ rotation = 0.7853982
 color = Color(0.12156863, 0.1254902, 0.105882354, 1)
 polygon = PackedVector2Array(-16, -16, 16, -16, 16, 16, -16, 16)
 
+[node name="CircleShadow" type="Polygon2D" parent="Visuals/Shadows"]
+visible = false
+color = Color(0.12156863, 0.1254902, 0.105882354, 1)
+polygon = PackedVector2Array(0, -16, 6, -15, 11, -11, 15, -6, 16, 0, 15, 6, 11, 11, 6, 15, 0, 16, -6, 15, -11, 11, -15, 6, -16, 0, -15, -6, -11, -11, -6, -15)
+
+[node name="TriangleShadow" type="Polygon2D" parent="Visuals/Shadows"]
+visible = false
+color = Color(0.12156863, 0.1254902, 0.105882354, 1)
+polygon = PackedVector2Array(18, 0, -14, 18, -14, -18)
+
 [node name="DirectionTriangleShadow" type="Polygon2D" parent="Visuals/Shadows" unique_id=909020485]
 position = Vector2(40, 0)
 scale = Vector2(1.2, 2)
@@ -79,6 +89,20 @@ rotation = 0.7853982
 scale = Vector2(0.9999998, 0.9999998)
 color = Color(0.6509804, 0.8862745, 0.18039216, 1)
 polygon = PackedVector2Array(-16, -16, 16, -16, 16, 16, -16, 16)
+
+[node name="Circle" type="Polygon2D" parent="Visuals"]
+visible = false
+z_index = 10
+material = SubResource("ShaderMaterial_entsh")
+color = Color(0.6509804, 0.8862745, 0.18039216, 1)
+polygon = PackedVector2Array(0, -16, 6, -15, 11, -11, 15, -6, 16, 0, 15, 6, 11, 11, 6, 15, 0, 16, -6, 15, -11, 11, -15, 6, -16, 0, -15, -6, -11, -11, -6, -15)
+
+[node name="Triangle" type="Polygon2D" parent="Visuals"]
+visible = false
+z_index = 10
+material = SubResource("ShaderMaterial_entsh")
+color = Color(0.6509804, 0.8862745, 0.18039216, 1)
+polygon = PackedVector2Array(18, 0, -14, 18, -14, -18)
 
 [node name="DirectionTriangle" type="Polygon2D" parent="Visuals" unique_id=56581348]
 z_index = 10
