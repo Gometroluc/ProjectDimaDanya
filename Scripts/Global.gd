@@ -171,7 +171,7 @@ func get_contrasting_cursor_color(theme: Dictionary) -> Color:
 				min_lum = lum
 				darkest = theme[key]
 				
-	# If background is bright, return the darkest color. Else return the brightest.
+	# If background is bright use darkest color. if not use the brightest.
 	if theme["bg"].get_luminance() > 0.5:
 		return darkest
 	else:
