@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://ifjs51reb143"]
 
-[ext_resource type="Texture2D" uid="uid://c1ae0twy8lgxp" path="res://Assets/UI and Tilemap/Tilemap.png" id="1_uiwmd"]
+[ext_resource type="Texture2D" uid="uid://f46y8ybq7i1y" path="res://Assets/UI and Tilemap/Tilemap.png" id="1_uiwmd"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_uiwmd"]
 texture = ExtResource("1_uiwmd")
@@ -18,11 +18,12 @@ texture_region_size = Vector2i(1, 1)
 5:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-0.5, -0.5, 0.5, -0.5, 0.5, 0.5, -0.5, 0.5)
 6:0/0 = 0
 6:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-0.5, -0.5, 0.5, -0.5, 0.5, 0.5, -0.5, 0.5)
+7:0/0 = 0
 
 [sub_resource type="TileSet" id="TileSet_hwb8s"]
 tile_size = Vector2i(1, 1)
 physics_layer_0/collision_layer = 1
 sources/2 = SubResource("TileSetAtlasSource_uiwmd")
 
-[node name="TileMapLayer" type="TileMapLayer" unique_id=676441565]
+[node name="Tilemap" type="TileMapLayer" unique_id=676441565]
 tile_set = SubResource("TileSet_hwb8s")

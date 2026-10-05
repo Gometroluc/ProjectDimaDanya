@@ -5,6 +5,7 @@
 [node name="Player" type="Node2D" unique_id=692666259]
 scale = Vector2(0.272661, 0.270006)
 script = ExtResource("1_plyr")
+spin_speed = 4.0
 
 [node name="Shadows" type="Node2D" parent="." unique_id=636248462]
 z_index = -1
@@ -12,13 +13,13 @@ position = Vector2(10, 10)
 
 [node name="SquareShadow" type="Polygon2D" parent="Shadows" unique_id=1946209562]
 rotation = 0.7853982
-color = Color(0.152941, 0.156863, 0.133333, 1)
+color = Color(0.12156863, 0.1254902, 0.105882354, 1)
 polygon = PackedVector2Array(-16, -16, 16, -16, 16, 16, -16, 16)
 
 [node name="DirectionTriangleShadow" type="Polygon2D" parent="Shadows" unique_id=909020485]
 position = Vector2(36.67558, 0)
 scale = Vector2(1.2028202, 2.0477307)
-color = Color(0.152941, 0.156863, 0.133333, 1)
+color = Color(0.12156863, 0.1254902, 0.105882354, 1)
 polygon = PackedVector2Array(-6, -6, 6, 0, -6, 6)
 
 [node name="Square" type="Polygon2D" parent="." unique_id=650273197]
