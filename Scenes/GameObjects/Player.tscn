@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://cdj34qbaf502a"]
 
 [ext_resource type="Script" uid="uid://idm2fq28g4gk" path="res://Scripts/Player.gd" id="1_plyr"]
+[ext_resource type="AudioStream" uid="uid://d0jy4c0777rvm" path="res://Assets/Sounds/dash.wav" id="2_dash_snd"]
 
 [node name="Player" type="Node2D" unique_id=692666259]
 scale = Vector2(0.272661, 0.270006)
@@ -23,12 +24,18 @@ color = Color(0.12156863, 0.1254902, 0.105882354, 1)
 polygon = PackedVector2Array(-6, -6, 6, 0, -6, 6)
 
 [node name="Square" type="Polygon2D" parent="." unique_id=650273197]
+z_index = 10
 rotation = 0.7853982
 color = Color(0.6509804, 0.8862745, 0.18039216, 1)
 polygon = PackedVector2Array(-16, -16, 16, -16, 16, 16, -16, 16)
 
 [node name="DirectionTriangle" type="Polygon2D" parent="." unique_id=56581348]
+z_index = 10
 position = Vector2(36.67558, 0)
 scale = Vector2(1.2028202, 2.0477307)
 color = Color(0.9764706, 0.14901961, 0.44705883, 1)
 polygon = PackedVector2Array(-6, -6, 6, 0, -6, 6)
+
+[node name="DashSound" type="AudioStreamPlayer" parent="." unique_id=766622585]
+stream = ExtResource("2_dash_snd")
+volume_db = -5.0

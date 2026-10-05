@@ -26,6 +26,10 @@ func _input(event: InputEvent) -> void:
 			var direction = Vector2.RIGHT.rotated(rotation)
 			var target_position = position + direction * jump_distance
 			
+			if has_node("DashSound"):
+				$DashSound.pitch_scale = randf_range(0.8, 1.2)
+				$DashSound.play()
+			
 			var tween = create_tween()
 			tween.set_trans(Tween.TRANS_QUAD)
 			tween.set_ease(Tween.EASE_OUT)
