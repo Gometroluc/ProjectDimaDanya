@@ -1,41 +1,65 @@
 [gd_scene format=3 uid="uid://cdj34qbaf502a"]
 
-[ext_resource type="Script" uid="uid://idm2fq28g4gk" path="res://Scripts/Player.gd" id="1_plyr"]
+[ext_resource type="Script" uid="uid://idm2fq28g4gk" path="res://Scripts/Player/Player.gd" id="1_plyr"]
+[ext_resource type="Script" uid="uid://c8wu8ykq50of3" path="res://Scripts/Player/Shadows.gd" id="2_3eois"]
 [ext_resource type="AudioStream" uid="uid://d0jy4c0777rvm" path="res://Assets/Sounds/dash.wav" id="2_dash_snd"]
+[ext_resource type="Script" uid="uid://bfo3xh8mupolw" path="res://Scripts/Player/FSM.gd" id="4_udquo"]
+[ext_resource type="Script" uid="uid://5p6gyiwv2xrp" path="res://Scripts/Player/States/Idle.gd" id="5_om7r2"]
+[ext_resource type="Script" uid="uid://cxxkm2ky3s0le" path="res://Scripts/Player/States/Dash.gd" id="6_entsh"]
 
-[node name="Player" type="Node2D" unique_id=692666259]
+[sub_resource type="CircleShape2D" id="CircleShape2D_3eois"]
+radius = 14.670232
+
+[node name="Player" type="CharacterBody2D" unique_id=1778119575]
 scale = Vector2(0.272661, 0.270006)
 script = ExtResource("1_plyr")
 spin_speed = 4.0
 
-[node name="Shadows" type="Node2D" parent="." unique_id=636248462]
-z_index = -1
-position = Vector2(10, 10)
+[node name="Collider" type="CollisionShape2D" parent="." unique_id=1297460058]
+shape = SubResource("CircleShape2D_3eois")
 
-[node name="SquareShadow" type="Polygon2D" parent="Shadows" unique_id=1946209562]
+[node name="Visuals" type="Node2D" parent="." unique_id=103220772]
+
+[node name="Shadows" type="Node2D" parent="Visuals" unique_id=636248462]
+z_index = -1
+script = ExtResource("2_3eois")
+
+[node name="SquareShadow" type="Polygon2D" parent="Visuals/Shadows" unique_id=1946209562]
 rotation = 0.7853982
 color = Color(0.12156863, 0.1254902, 0.105882354, 1)
 polygon = PackedVector2Array(-16, -16, 16, -16, 16, 16, -16, 16)
 
-[node name="DirectionTriangleShadow" type="Polygon2D" parent="Shadows" unique_id=909020485]
-position = Vector2(36.67558, 0)
-scale = Vector2(1.2028202, 2.0477307)
+[node name="DirectionTriangleShadow" type="Polygon2D" parent="Visuals/Shadows" unique_id=909020485]
+position = Vector2(40, 0)
+scale = Vector2(1.2, 2)
 color = Color(0.12156863, 0.1254902, 0.105882354, 1)
 polygon = PackedVector2Array(-6, -6, 6, 0, -6, 6)
 
-[node name="Square" type="Polygon2D" parent="." unique_id=650273197]
+[node name="Square" type="Polygon2D" parent="Visuals" unique_id=650273197]
 z_index = 10
 rotation = 0.7853982
+scale = Vector2(0.9999998, 0.9999998)
 color = Color(0.6509804, 0.8862745, 0.18039216, 1)
 polygon = PackedVector2Array(-16, -16, 16, -16, 16, 16, -16, 16)
 
-[node name="DirectionTriangle" type="Polygon2D" parent="." unique_id=56581348]
+[node name="DirectionTriangle" type="Polygon2D" parent="Visuals" unique_id=56581348]
 z_index = 10
-position = Vector2(36.67558, 0)
-scale = Vector2(1.2028202, 2.0477307)
+position = Vector2(40, 0)
+scale = Vector2(1.2, 2)
 color = Color(0.9764706, 0.14901961, 0.44705883, 1)
 polygon = PackedVector2Array(-6, -6, 6, 0, -6, 6)
 
 [node name="DashSound" type="AudioStreamPlayer" parent="." unique_id=766622585]
 stream = ExtResource("2_dash_snd")
 volume_db = -5.0
+
+[node name="FSM" type="Node" parent="." unique_id=1008826691]
+script = ExtResource("4_udquo")
+
+[node name="Idle" type="Node" parent="FSM" unique_id=1437194073]
+script = ExtResource("5_om7r2")
+metadata/_custom_type_script = "uid://qqxwo02hsqk6"
+
+[node name="Dash" type="Node" parent="FSM" unique_id=327206883]
+script = ExtResource("6_entsh")
+metadata/_custom_type_script = "uid://qqxwo02hsqk6"

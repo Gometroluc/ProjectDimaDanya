@@ -1,0 +1,33 @@
+class_name FiniteStateMachine extends Node
+
+@onready var idle: State = $Idle
+@onready var dash: State = $Dash
+
+@onready var initial_state: State = $Idle
+var current_state: State = null
+
+@onready var player: CharacterBody2D = $".."
+
+func _ready() -> void:
+	await owner.ready
+	
+	for child in get_children():
+		child.player = player
+		child.fsm = self
+		
+	current_state = initial_state
+	initial_state.enter()
+
+func _physics_process(delta: float) -> void:
+	current_state.update_process(delta)
+
+func _unhandled_input(event: InputEvent) -> void:
+	current_state.handle_input(event)
+
+func change_state(new_state):
+	if new_state == current_state: return
+	
+	current_state.exit()
+	
+	current_state = new_state
+	current_state.enter()
