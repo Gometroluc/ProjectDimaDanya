@@ -9,7 +9,9 @@ func update_process(delta: float):
 	player.apply_spinning(delta)
 	player.apply_friction(delta)
 	
-	if player.hitbox.get_overlapping_bodies():
+	for i in player.hitbox.get_overlapping_bodies():
+		if not i.is_in_group('enemy'):
+			continue
 		if not player.dead:
 			fsm.change_state(fsm.dead)
 	

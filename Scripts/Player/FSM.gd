@@ -2,6 +2,7 @@ class_name FiniteStateMachine extends Node
 
 @onready var idle: State = $Idle
 @onready var dash: State = $Dash
+@onready var bounced: State = $Bounced
 @onready var dead: State = $Dead
 
 @onready var initial_state: State = $Idle
@@ -26,9 +27,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	current_state.handle_input(event)
 
 func change_state(new_state):
-	if new_state == current_state:
-		return
-		
 	current_state.exit()
 	
 	current_state = new_state

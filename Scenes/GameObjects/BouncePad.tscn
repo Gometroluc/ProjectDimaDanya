@@ -1,0 +1,15 @@
+[gd_scene format=3 uid="uid://bff65i64y6ycf"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_nyhde"]
+size = Vector2(32, 2)
+
+[node name="BouncePad" type="Area2D" unique_id=136547111 groups=["bounce_pad"]]
+collision_layer = 4
+
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=872158711]
+position = Vector2(0, -1)
+shape = SubResource("RectangleShape2D_nyhde")
+
+[node name="Polygon" type="Polygon2D" parent="." unique_id=2023334760]
+color = Color(0.4, 0.8509804, 0.9372549, 1)
+polygon = PackedVector2Array(16, 0, 15, -2, -15, -2, -16, 0)

@@ -2,6 +2,7 @@
 
 [ext_resource type="PackedScene" uid="uid://cdj34qbaf502a" path="res://Scenes/GameObjects/Player.tscn" id="1_cmgem"]
 [ext_resource type="PackedScene" uid="uid://ifjs51reb143" path="res://Scenes/GameObjects/tilemap.tscn" id="2_iwbsa"]
+[ext_resource type="PackedScene" uid="uid://bff65i64y6ycf" path="res://Scenes/GameObjects/BouncePad.tscn" id="3_1hdcq"]
 [ext_resource type="PackedScene" uid="uid://o58wk21voyow" path="res://Scenes/GameObjects/Lava.tscn" id="3_jrtxw"]
 
 [sub_resource type="Environment" id="Environment_nyhde"]
@@ -24,6 +25,9 @@ tile_map_data = PackedByteArray("AADg/wwAAgAGAAAAAADg/w0AAgAGAAAAAADg/w4AAgAGAAA
 
 [node name="Lava" parent="." unique_id=1438139418 instance=ExtResource("3_jrtxw")]
 tile_map_data = PackedByteArray("AAACAP7/AAACAAAAAAACAP//AAACAAAAAAACAAAAAAACAAAAAAACAAEAAAACAAAAAAACAAIAAAACAAAAAAACAAMAAAACAAAAAAACAAQAAAACAAAAAAACAAUAAAACAAAAAAACAAYAAAACAAAAAAACAAcAAAACAAAAAAACAAgAAAACAAAAAAACAP3/AAACAAAAAAACAPz/AAACAAAAAAACAPv/AAACAAAAAAACAPr/AAACAAAAAAACAPn/AAACAAAAAAACAPj/AAACAAAAAAACAPf/AAACAAAAAAACAPb/AAACAAAAAAAGAPb/AAACAAAAAAAGAPf/AAACAAAAAAAGAPj/AAACAAAAAAAGAPn/AAACAAAAAAAGAPr/AAACAAAAAAAGAPv/AAACAAAAAAAGAPz/AAACAAAAAAAGAP3/AAACAAAAAAAGAP7/AAACAAAAAAAGAP//AAACAAAAAAAGAAAAAAACAAAAAAAGAAEAAAACAAAAAAAGAAIAAAACAAAAAAAGAAMAAAACAAAAAAAGAAQAAAACAAAAAAAGAAUAAAACAAAAAAAGAAYAAAACAAAAAAAGAAcAAAACAAAAAAAGAAgAAAACAAAAAAA=")
+
+[node name="BouncePad" parent="." unique_id=136547111 instance=ExtResource("3_1hdcq")]
+position = Vector2(-44, 31)
 
 [node name="Player" parent="." unique_id=2101537662 instance=ExtResource("1_cmgem")]
 position = Vector2(-57, -1.4210855e-14)

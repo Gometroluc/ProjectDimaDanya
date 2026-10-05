@@ -7,6 +7,8 @@ extends CharacterBody2D
 @onready var dash_sound: AudioStreamPlayer = $DashSound
 @onready var direction_triangle: Polygon2D = $Visuals/DirectionTriangle
 @onready var direction_triangle_shadow: Polygon2D = $Visuals/Shadows/DirectionTriangleShadow
+@onready var bounce_pad_check: RayCast2D = $BouncePadCheck
+@onready var fsm: FiniteStateMachine = $FSM
 
 var shadows_offset: Vector2 = Vector2(3,3)
 var friction: float = 4.0
@@ -32,6 +34,8 @@ func apply_spinning(delta):
 	visuals.rotation += new_spin_velocity
 	direction = Vector2.from_angle(visuals.rotation)
 	
+	bounce_pad_check.target_position = direction * 15
+	
 	if visuals.has_node("Circle"):
 		visuals.get_node("Circle").global_rotation = 0.0
 	if shadows.has_node("CircleShadow"):
@@ -56,3 +60,11 @@ func set_shape(shape_name: String) -> void:
 			visuals.get_node(shape).visible = is_active
 		if shadows.has_node(shape + "Shadow"):
 			shadows.get_node(shape + "Shadow").visible = is_active
+
+func check_bouce_pad_collisions():
+	if bounce_pad_check.is_colliding():
+		var body = bounce_pad_check.get_collider()
+		if not body.is_in_group('bounce_pad'):
+			return
+		else:
+			fsm.change_state(fsm.bounced)

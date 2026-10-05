@@ -7,6 +7,7 @@
 [ext_resource type="Script" uid="uid://5p6gyiwv2xrp" path="res://Scripts/Player/States/Idle.gd" id="5_om7r2"]
 [ext_resource type="Script" uid="uid://cxxkm2ky3s0le" path="res://Scripts/Player/States/Dash.gd" id="6_entsh"]
 [ext_resource type="Script" uid="uid://b11rb3hgoiwj3" path="res://Scripts/Player/States/Dead.gd" id="7_4qtyd"]
+[ext_resource type="Script" uid="uid://c3it3ty4dy6t3" path="res://Scripts/Player/States/Bounced.gd" id="7_q1p12"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_3eois"]
 radius = 15.0
@@ -55,6 +56,11 @@ collision_mask = 2
 [node name="Shape" type="CollisionShape2D" parent="Hitbox" unique_id=942423015]
 shape = SubResource("CircleShape2D_nyhde")
 
+[node name="BouncePadCheck" type="RayCast2D" parent="." unique_id=1479783727]
+target_position = Vector2(15, 0)
+collision_mask = 4
+collide_with_areas = true
+
 [node name="Visuals" type="Node2D" parent="." unique_id=103220772]
 
 [node name="Shadows" type="Node2D" parent="Visuals" unique_id=636248462]
@@ -66,12 +72,12 @@ rotation = 0.7853982
 color = Color(0.12156863, 0.1254902, 0.105882354, 1)
 polygon = PackedVector2Array(-16, -16, 16, -16, 16, 16, -16, 16)
 
-[node name="CircleShadow" type="Polygon2D" parent="Visuals/Shadows"]
+[node name="CircleShadow" type="Polygon2D" parent="Visuals/Shadows" unique_id=306551476]
 visible = false
 color = Color(0.12156863, 0.1254902, 0.105882354, 1)
 polygon = PackedVector2Array(0, -16, 6, -15, 11, -11, 15, -6, 16, 0, 15, 6, 11, 11, 6, 15, 0, 16, -6, 15, -11, 11, -15, 6, -16, 0, -15, -6, -11, -11, -6, -15)
 
-[node name="TriangleShadow" type="Polygon2D" parent="Visuals/Shadows"]
+[node name="TriangleShadow" type="Polygon2D" parent="Visuals/Shadows" unique_id=1901614333]
 visible = false
 color = Color(0.12156863, 0.1254902, 0.105882354, 1)
 polygon = PackedVector2Array(18, 0, -14, 18, -14, -18)
@@ -80,7 +86,7 @@ polygon = PackedVector2Array(18, 0, -14, 18, -14, -18)
 position = Vector2(40, 0)
 scale = Vector2(1.2, 2)
 color = Color(0.12156863, 0.1254902, 0.105882354, 1)
-polygon = PackedVector2Array(-6, -6, 6, 0, -6, 6)
+polygon = PackedVector2Array(-6, -6, 6, 0, -6, 6, -2.8, 0)
 
 [node name="Square" type="Polygon2D" parent="Visuals" unique_id=650273197]
 z_index = 10
@@ -90,14 +96,14 @@ scale = Vector2(0.9999998, 0.9999998)
 color = Color(0.6509804, 0.8862745, 0.18039216, 1)
 polygon = PackedVector2Array(-16, -16, 16, -16, 16, 16, -16, 16)
 
-[node name="Circle" type="Polygon2D" parent="Visuals"]
+[node name="Circle" type="Polygon2D" parent="Visuals" unique_id=821822227]
 visible = false
 z_index = 10
 material = SubResource("ShaderMaterial_entsh")
 color = Color(0.6509804, 0.8862745, 0.18039216, 1)
 polygon = PackedVector2Array(0, -16, 6, -15, 11, -11, 15, -6, 16, 0, 15, 6, 11, 11, 6, 15, 0, 16, -6, 15, -11, 11, -15, 6, -16, 0, -15, -6, -11, -11, -6, -15)
 
-[node name="Triangle" type="Polygon2D" parent="Visuals"]
+[node name="Triangle" type="Polygon2D" parent="Visuals" unique_id=1053513370]
 visible = false
 z_index = 10
 material = SubResource("ShaderMaterial_entsh")
@@ -110,7 +116,7 @@ material = SubResource("ShaderMaterial_4qtyd")
 position = Vector2(40, 0)
 scale = Vector2(1.2, 2)
 color = Color(0.9764706, 0.14901961, 0.44705883, 1)
-polygon = PackedVector2Array(-6, -6, 6, 0, -6, 6, -2.7703495, 0)
+polygon = PackedVector2Array(-6, -6, 6, 0, -6, 6, -2.8, 0)
 
 [node name="DashSound" type="AudioStreamPlayer" parent="." unique_id=766622585]
 stream = ExtResource("2_dash_snd")
@@ -125,6 +131,10 @@ metadata/_custom_type_script = "uid://qqxwo02hsqk6"
 
 [node name="Dash" type="Node" parent="FSM" unique_id=327206883]
 script = ExtResource("6_entsh")
+metadata/_custom_type_script = "uid://qqxwo02hsqk6"
+
+[node name="Bounced" type="Node" parent="FSM" unique_id=1940990781]
+script = ExtResource("7_q1p12")
 metadata/_custom_type_script = "uid://qqxwo02hsqk6"
 
 [node name="Dead" type="Node" parent="FSM" unique_id=1368604025]

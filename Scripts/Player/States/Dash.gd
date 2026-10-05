@@ -36,6 +36,7 @@ func update_process(delta: float):
 		
 	player.apply_spinning(delta)
 	player.apply_friction(delta)
+	player.check_bouce_pad_collisions()
 
 func handle_input(event: InputEvent):
 	if event.is_action_pressed("ui_left"):

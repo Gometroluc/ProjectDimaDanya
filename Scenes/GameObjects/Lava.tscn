@@ -17,9 +17,8 @@ texture_region_size = Vector2i(1, 1)
 [sub_resource type="TileSet" id="TileSet_nyhde"]
 tile_size = Vector2i(1, 1)
 physics_layer_0/collision_layer = 2
-physics_layer_0/collision_mask = 2
 sources/0 = SubResource("TileSetAtlasSource_lpejj")
 
-[node name="Lava" type="TileMapLayer" unique_id=1438139418]
+[node name="Lava" type="TileMapLayer" unique_id=1438139418 groups=["enemy"]]
 scale = Vector2(8, 8)
 tile_set = SubResource("TileSet_nyhde")
