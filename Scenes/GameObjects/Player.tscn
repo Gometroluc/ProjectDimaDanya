@@ -6,9 +6,13 @@
 [ext_resource type="Script" uid="uid://bfo3xh8mupolw" path="res://Scripts/Player/FSM.gd" id="4_udquo"]
 [ext_resource type="Script" uid="uid://5p6gyiwv2xrp" path="res://Scripts/Player/States/Idle.gd" id="5_om7r2"]
 [ext_resource type="Script" uid="uid://cxxkm2ky3s0le" path="res://Scripts/Player/States/Dash.gd" id="6_entsh"]
+[ext_resource type="Script" uid="uid://b11rb3hgoiwj3" path="res://Scripts/Player/States/Dead.gd" id="7_4qtyd"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_3eois"]
-radius = 14.670232
+radius = 15.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_nyhde"]
+radius = 15.0
 
 [sub_resource type="Shader" id="Shader_4qtyd"]
 code = "shader_type canvas_item;
@@ -43,6 +47,13 @@ script = ExtResource("1_plyr")
 
 [node name="Collider" type="CollisionShape2D" parent="." unique_id=1297460058]
 shape = SubResource("CircleShape2D_3eois")
+
+[node name="Hitbox" type="Area2D" parent="." unique_id=767131936]
+scale = Vector2(1, 1.0000001)
+collision_mask = 2
+
+[node name="Shape" type="CollisionShape2D" parent="Hitbox" unique_id=942423015]
+shape = SubResource("CircleShape2D_nyhde")
 
 [node name="Visuals" type="Node2D" parent="." unique_id=103220772]
 
@@ -91,3 +102,9 @@ metadata/_custom_type_script = "uid://qqxwo02hsqk6"
 [node name="Dash" type="Node" parent="FSM" unique_id=327206883]
 script = ExtResource("6_entsh")
 metadata/_custom_type_script = "uid://qqxwo02hsqk6"
+
+[node name="Dead" type="Node" parent="FSM" unique_id=1368604025]
+script = ExtResource("7_4qtyd")
+metadata/_custom_type_script = "uid://qqxwo02hsqk6"
+
+[connection signal="body_entered" from="Hitbox" to="." method="_on_hitbox_body_entered"]

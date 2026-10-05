@@ -3,6 +3,7 @@ extends CharacterBody2D
 @onready var visuals: Node2D = $Visuals
 @onready var shadows: Node2D = $Visuals/Shadows
 @onready var collider: CollisionShape2D = $Collider
+@onready var hitbox: Area2D = $Hitbox
 @onready var dash_sound: AudioStreamPlayer = $DashSound
 @onready var direction_triangle: Polygon2D = $Visuals/DirectionTriangle
 @onready var direction_triangle_shadow: Polygon2D = $Visuals/Shadows/DirectionTriangleShadow
@@ -13,6 +14,7 @@ var spin_dir: float = 1.0
 var direction: Vector2 = Vector2.ZERO
 var spin_velocity: float = 0.08
 var is_jumping: bool = false
+var dead: bool = false
 
 func _process(delta: float) -> void:
 	shadows.update_shadows(shadows_offset, delta)

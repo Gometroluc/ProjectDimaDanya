@@ -2,6 +2,7 @@ class_name FiniteStateMachine extends Node
 
 @onready var idle: State = $Idle
 @onready var dash: State = $Dash
+@onready var dead: State = $Dead
 
 @onready var initial_state: State = $Idle
 var current_state: State = null
