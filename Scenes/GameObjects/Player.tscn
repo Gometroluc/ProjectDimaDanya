@@ -10,10 +10,36 @@
 [sub_resource type="CircleShape2D" id="CircleShape2D_3eois"]
 radius = 14.670232
 
+[sub_resource type="Shader" id="Shader_4qtyd"]
+code = "shader_type canvas_item;
+
+void fragment() {
+	if (COLOR.a < 1.0)
+	{
+		COLOR.a = 0.0;
+	}
+}"
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_entsh"]
+shader = SubResource("Shader_4qtyd")
+
+[sub_resource type="Shader" id="Shader_q1p12"]
+code = "shader_type canvas_item;
+
+void fragment() {
+	if (COLOR.a < 1.0)
+	{
+		COLOR.a = 0.0;
+	}
+}
+"
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_4qtyd"]
+shader = SubResource("Shader_q1p12")
+
 [node name="Player" type="CharacterBody2D" unique_id=1778119575]
 scale = Vector2(0.272661, 0.270006)
 script = ExtResource("1_plyr")
-spin_speed = 4.0
 
 [node name="Collider" type="CollisionShape2D" parent="." unique_id=1297460058]
 shape = SubResource("CircleShape2D_3eois")
@@ -37,6 +63,7 @@ polygon = PackedVector2Array(-6, -6, 6, 0, -6, 6)
 
 [node name="Square" type="Polygon2D" parent="Visuals" unique_id=650273197]
 z_index = 10
+material = SubResource("ShaderMaterial_entsh")
 rotation = 0.7853982
 scale = Vector2(0.9999998, 0.9999998)
 color = Color(0.6509804, 0.8862745, 0.18039216, 1)
@@ -44,10 +71,11 @@ polygon = PackedVector2Array(-16, -16, 16, -16, 16, 16, -16, 16)
 
 [node name="DirectionTriangle" type="Polygon2D" parent="Visuals" unique_id=56581348]
 z_index = 10
+material = SubResource("ShaderMaterial_4qtyd")
 position = Vector2(40, 0)
 scale = Vector2(1.2, 2)
 color = Color(0.9764706, 0.14901961, 0.44705883, 1)
-polygon = PackedVector2Array(-6, -6, 6, 0, -6, 6)
+polygon = PackedVector2Array(-6, -6, 6, 0, -6, 6, -2.7703495, 0)
 
 [node name="DashSound" type="AudioStreamPlayer" parent="." unique_id=766622585]
 stream = ExtResource("2_dash_snd")
