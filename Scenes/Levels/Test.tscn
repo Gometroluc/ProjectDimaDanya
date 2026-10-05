@@ -27,10 +27,28 @@ tile_map_data = PackedByteArray("AADg/wwAAgAGAAAAAADg/w0AAgAGAAAAAADg/w4AAgAGAAA
 tile_map_data = PackedByteArray("AAACAP7/AAACAAAAAAACAP//AAACAAAAAAACAAAAAAACAAAAAAACAAEAAAACAAAAAAACAAIAAAACAAAAAAACAAMAAAACAAAAAAACAAQAAAACAAAAAAACAAUAAAACAAAAAAACAAYAAAACAAAAAAACAAcAAAACAAAAAAACAAgAAAACAAAAAAACAP3/AAACAAAAAAACAPz/AAACAAAAAAACAPv/AAACAAAAAAACAPr/AAACAAAAAAACAPn/AAACAAAAAAACAPj/AAACAAAAAAACAPf/AAACAAAAAAACAPb/AAACAAAAAAAGAPb/AAACAAAAAAAGAPf/AAACAAAAAAAGAPj/AAACAAAAAAAGAPn/AAACAAAAAAAGAPr/AAACAAAAAAAGAPv/AAACAAAAAAAGAPz/AAACAAAAAAAGAP3/AAACAAAAAAAGAP7/AAACAAAAAAAGAP//AAACAAAAAAAGAAAAAAACAAAAAAAGAAEAAAACAAAAAAAGAAIAAAACAAAAAAAGAAMAAAACAAAAAAAGAAQAAAACAAAAAAAGAAUAAAACAAAAAAAGAAYAAAACAAAAAAAGAAcAAAACAAAAAAAGAAgAAAACAAAAAAA=")
 
 [node name="BouncePad" parent="." unique_id=136547111 instance=ExtResource("3_1hdcq")]
-position = Vector2(-44, 31)
+position = Vector2(-107, 34)
+
+[node name="BouncePad2" parent="." unique_id=1600965378 instance=ExtResource("3_1hdcq")]
+position = Vector2(-64, 35)
+
+[node name="BouncePad3" parent="." unique_id=97819098 instance=ExtResource("3_1hdcq")]
+position = Vector2(-17, 35)
+
+[node name="BouncePad4" parent="." unique_id=1641093785 instance=ExtResource("3_1hdcq")]
+position = Vector2(-84, 2)
+rotation = -3.1415927
+
+[node name="BouncePad5" parent="." unique_id=1971956758 instance=ExtResource("3_1hdcq")]
+position = Vector2(-41, 3)
+rotation = -3.1415927
+
+[node name="BouncePad6" parent="." unique_id=2077376348 instance=ExtResource("3_1hdcq")]
+position = Vector2(6, 3)
+rotation = -3.1415927
 
 [node name="Player" parent="." unique_id=2101537662 instance=ExtResource("1_cmgem")]
-position = Vector2(-57, -1.4210855e-14)
+position = Vector2(-119, 18)
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=553264345]
 environment = SubResource("Environment_nyhde")
