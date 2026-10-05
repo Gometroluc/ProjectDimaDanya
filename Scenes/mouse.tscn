@@ -1,0 +1,13 @@
+[gd_scene format=3 uid="uid://cchd46uydiseq"]
+
+[ext_resource type="Script" path="res://Scripts/mouse.gd" id="1_3ber4"]
+[ext_resource type="Texture2D" path="res://Assets/cursor-export.png" id="1_dev0r"]
+
+[node name="Mouse" type="CanvasLayer"]
+process_mode = 3
+layer = 129
+script = ExtResource("1_3ber4")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+scale = Vector2(0.025, 0.025)
+texture = ExtResource("1_dev0r")

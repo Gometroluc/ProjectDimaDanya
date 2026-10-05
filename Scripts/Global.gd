@@ -113,6 +113,11 @@ var themes = [
 	}
 ]
 
+var mouse_instance: Node
+var current_theme_colors = {}
+var current_mouse_color = Color.WHITE
+var color_tween: Tween
+
 func _ready():
 	var canvas = CanvasLayer.new()
 	canvas.layer = 128 # Highest layer 
@@ -128,26 +133,85 @@ func _ready():
 	canvas.add_child(rect)
 	add_child(canvas)
 	
+	# Spawn mouse
+	var mouse_scene = load("res://Scenes/mouse.tscn")
+	if mouse_scene:
+		mouse_instance = mouse_scene.instantiate()
+		add_child(mouse_instance)
+	
 	# base colors Monokai
 	var base = themes[0]
 	for key in base.keys():
 		if key != "name":
 			palette_shader.set_shader_parameter("base_" + key, base[key])
 			palette_shader.set_shader_parameter("new_" + key, base[key])
+			current_theme_colors[key] = base[key]
+			
+	current_mouse_color = get_contrasting_cursor_color(themes[0])
+	if mouse_instance and mouse_instance.has_method("set_cursor_color"):
+		mouse_instance.set_cursor_color(current_mouse_color)
 
 func cycle_theme() -> void:
 	current_theme_idx = (current_theme_idx + 1) % themes.size()
 	apply_theme(themes[current_theme_idx])
 
+func get_contrasting_cursor_color(theme: Dictionary) -> Color:
+	var brightest = Color.BLACK
+	var darkest = Color.WHITE
+	var max_lum = -1.0
+	var min_lum = 2.0
+	
+	for key in theme.keys():
+		if key != "name" and typeof(theme[key]) == TYPE_COLOR:
+			var lum = theme[key].get_luminance()
+			if lum > max_lum:
+				max_lum = lum
+				brightest = theme[key]
+			if lum < min_lum:
+				min_lum = lum
+				darkest = theme[key]
+				
+	# If background is bright, return the darkest color. Else return the brightest.
+	if theme["bg"].get_luminance() > 0.5:
+		return darkest
+	else:
+		return brightest
+
 func apply_theme(theme: Dictionary) -> void:
 	var final_theme = theme.duplicate()
 	
-	# I hate this, too hard , background lighter shadow
 	if final_theme["bg"].get_luminance() < final_theme["subAlt"].get_luminance():
 		var temp = final_theme["bg"]
 		final_theme["bg"] = final_theme["subAlt"]
 		final_theme["subAlt"] = temp
 
+	var target_mouse_color = get_contrasting_cursor_color(final_theme)
+	
+	if color_tween and color_tween.is_running():
+		color_tween.kill()
+		
+	color_tween = create_tween()
+	color_tween.set_parallel(true)
+	color_tween.set_trans(Tween.TRANS_CUBIC)
+	color_tween.set_ease(Tween.EASE_IN_OUT)
+
 	for key in final_theme.keys():
-		if key != "name":
-			palette_shader.set_shader_parameter("new_" + key, final_theme[key])
+		if key != "name" and typeof(final_theme[key]) == TYPE_COLOR:
+			color_tween.tween_method(
+				func(c: Color):
+					current_theme_colors[key] = c
+					palette_shader.set_shader_parameter("new_" + key, c),
+				current_theme_colors[key],
+				final_theme[key],
+				0.6
+			)
+			
+	if mouse_instance and mouse_instance.has_method("set_cursor_color"):
+		color_tween.tween_method(
+			func(c: Color):
+				current_mouse_color = c
+				mouse_instance.set_cursor_color(c),
+			current_mouse_color,
+			target_mouse_color,
+			0.6
+		)
