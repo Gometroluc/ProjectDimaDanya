@@ -20,6 +20,8 @@ func handle_input(event: InputEvent):
 		player.spin_dir = -1
 	if event.is_action_pressed("ui_right"):
 		player.spin_dir = 1
+	if event.is_action_pressed("change_dir"):
+		player.spin_dir = -player.spin_dir
 
 func exit():
 	pass
