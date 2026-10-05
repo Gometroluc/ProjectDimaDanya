@@ -1,3 +1,153 @@
 extends Node
 
+var current_theme_idx: int = 0
 var start_pos: Vector2 = Vector2.ZERO
+
+var palette_shader: ShaderMaterial
+
+var themes = [
+	{
+		"name": "monokai",
+		"bg": Color("#272822"),
+		"main": Color("#a6e22e"),
+		"caret": Color("#66d9ef"),
+		"sub": Color("#e6db74"),
+		"subAlt": Color("#1f201b"),
+		"text": Color("#e2e2dc"),
+		"error": Color("#f92672"),
+		"errorExtra": Color("#fd971f"),
+		"colorfulError": Color("#f92672"),
+		"colorfulErrorExtra": Color("#fd971f")
+	},
+
+	{
+		"name": "anti_hero",
+		"bg": Color("#00002e"),
+		"main": Color("#ffadad"),
+		"caret": Color("#ffffff"),
+		"sub": Color("#ff3d8b"),
+		"subAlt": Color("#060548"),
+		"text": Color("#f1deef"),
+		"error": Color("#8fecff"),
+		"errorExtra": Color("#558cab"),
+		"colorfulError": Color("#8fecff"),
+		"colorfulErrorExtra": Color("#558cab")
+	},
+	{
+		"name": "bingsu",
+		"bg": Color("#b8a7aa"),
+		"main": Color("#83616e"),
+		"caret": Color("#ebe6ea"),
+		"sub": Color("#48373d"),
+		"subAlt": Color("#ab989e"),
+		"text": Color("#ebe6ea"),
+		"error": Color("#921341"),
+		"errorExtra": Color("#640b2c"),
+		"colorfulError": Color("#921341"),
+		"colorfulErrorExtra": Color("#640b2c")
+	},
+	{
+		"name": "camping",
+		"bg": Color("#faf1e4"),
+		"main": Color("#618c56"),
+		"caret": Color("#618c56"),
+		"sub": Color("#c2b8aa"),
+		"subAlt": Color("#e7dccb"),
+		"text": Color("#3c403b"),
+		"error": Color("#ad4f4e"),
+		"errorExtra": Color("#7e3a39"),
+		"colorfulError": Color("#ad4f4e"),
+		"colorfulErrorExtra": Color("#7e3a39")
+	},
+	{
+		"name": "chaos_theory",
+		"bg": Color("#141221"),
+		"main": Color("#fd77d7"),
+		"caret": Color("#dde5ed"),
+		"sub": Color("#676e8a"),
+		"subAlt": Color("#1e1d2f"),
+		"text": Color("#dde5ed"),
+		"error": Color("#fd77d7"),
+		"errorExtra": Color("#b03c47"),
+		"colorfulError": Color("#ff5869"),
+		"colorfulErrorExtra": Color("#b03c47")
+	},
+	{
+		"name": "ez_mode",
+		"bg": Color("#0068c6"),
+		"main": Color("#fa62d5"),
+		"caret": Color("#4ddb47"),
+		"sub": Color("#138bf7"),
+		"subAlt": Color("#005bac"),
+		"text": Color("#ffffff"),
+		"error": Color("#4ddb47"),
+		"errorExtra": Color("#42ba3b"),
+		"colorfulError": Color("#4ddb47"),
+		"colorfulErrorExtra": Color("#42ba3b")
+	},
+	{
+		"name": "terra",
+		"bg": Color("#0c100e"),
+		"main": Color("#89c559"),
+		"caret": Color("#89c559"),
+		"sub": Color("#436029"),
+		"subAlt": Color("#0f1d18"),
+		"text": Color("#f0edd1"),
+		"error": Color("#d3ca78"),
+		"errorExtra": Color("#89844d"),
+		"colorfulError": Color("#d3ca78"),
+		"colorfulErrorExtra": Color("#89844d")
+	},
+	{
+		"name": "rgb",
+		"bg": Color("#111111"),
+		"main": Color("#eeeeee"),
+		"caret": Color("#eeeeee"),
+		"sub": Color("#444444"),
+		"subAlt": Color("#1a1a1a"),
+		"text": Color("#eeeeee"),
+		"error": Color("#eeeeee"),
+		"errorExtra": Color("#b3b3b3"),
+		"colorfulError": Color("#eeeeee"),
+		"colorfulErrorExtra": Color("#b3b3b3")
+	}
+]
+
+func _ready():
+	var canvas = CanvasLayer.new()
+	canvas.layer = 128 # Highest layer 
+	
+	var rect = ColorRect.new()
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	
+	palette_shader = ShaderMaterial.new()
+	palette_shader.shader = load("res://Shaders/palette_swap.gdshader")
+	rect.material = palette_shader
+	
+	canvas.add_child(rect)
+	add_child(canvas)
+	
+	# base colors Monokai
+	var base = themes[0]
+	for key in base.keys():
+		if key != "name":
+			palette_shader.set_shader_parameter("base_" + key, base[key])
+			palette_shader.set_shader_parameter("new_" + key, base[key])
+
+func cycle_theme() -> void:
+	current_theme_idx = (current_theme_idx + 1) % themes.size()
+	apply_theme(themes[current_theme_idx])
+
+func apply_theme(theme: Dictionary) -> void:
+	var final_theme = theme.duplicate()
+	
+	# I hate this, too hard , background lighter shadow
+	if final_theme["bg"].get_luminance() < final_theme["subAlt"].get_luminance():
+		var temp = final_theme["bg"]
+		final_theme["bg"] = final_theme["subAlt"]
+		final_theme["subAlt"] = temp
+
+	for key in final_theme.keys():
+		if key != "name":
+			palette_shader.set_shader_parameter("new_" + key, final_theme[key])

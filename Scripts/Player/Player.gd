@@ -37,17 +37,20 @@ func apply_spinning(delta):
 	if shadows.has_node("CircleShadow"):
 		shadows.get_node("CircleShadow").global_rotation = 0.0
 
+var current_shape_index: int = 0
+var shape_names: Array = ["Square", "Circle", "Triangle"]
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_1:
-			set_shape("Square")
+			current_shape_index = (current_shape_index + 1) % shape_names.size()
+			set_shape(shape_names[current_shape_index])
 		elif event.keycode == KEY_2:
-			set_shape("Circle")
-		elif event.keycode == KEY_3:
-			set_shape("Triangle")
+			if Global.has_method("cycle_theme"):
+				Global.cycle_theme()
 
 func set_shape(shape_name: String) -> void:
-	for shape in ["Square", "Circle", "Triangle"]:
+	for shape in shape_names:
 		var is_active = (shape == shape_name)
 		if visuals.has_node(shape):
 			visuals.get_node(shape).visible = is_active
