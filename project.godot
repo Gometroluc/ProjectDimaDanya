@@ -15,8 +15,12 @@ config/features=PackedStringArray("4.7", "Forward Plus")
 
 [display]
 
-window/stretch/mode="canvas_items"
-window/stretch/aspect="expand"
+window/size/viewport_width=256
+window/size/viewport_height=144
+window/size/mode=2
+window/size/window_width_override=1280
+window/size/window_height_override=720
+window/stretch/mode="viewport"
 
 [physics]
 
@@ -24,4 +28,6 @@ window/stretch/aspect="expand"
 
 [rendering]
 
+textures/canvas_textures/default_texture_filter=0
 rendering_device/driver.windows="d3d12"
+environment/defaults/default_clear_color=Color(0.12156863, 0.1254902, 0.105882354, 1)
