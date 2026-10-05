@@ -36,10 +36,6 @@ func update_process(delta: float):
 		
 	player.apply_spinning(delta)
 	player.apply_friction(delta)
-	
-func handle_input(event: InputEvent):
-	if event.is_action_pressed("dash"):
-		fsm.change_state(fsm.dash)
 
 func exit():
 	dash_timer = 0.0

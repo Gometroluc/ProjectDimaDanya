@@ -26,6 +26,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	current_state.handle_input(event)
 
 func change_state(new_state):
+	if new_state == current_state:
+		return
+		
 	current_state.exit()
 	
 	current_state = new_state
