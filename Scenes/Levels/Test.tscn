@@ -36,14 +36,14 @@ enabled = false
 
 [node name="JumpPad2" parent="." unique_id=134614378 instance=ExtResource("jump_pad")]
 z_index = -5
-position = Vector2(-5, -20)
+position = Vector2(-62, 10)
 
 [node name="EvilBall" parent="." unique_id=399198821 instance=ExtResource("5_detqq")]
 position = Vector2(-10, 38)
 explosion_timer = 6.0
 
 [node name="EvilBall2" parent="." unique_id=67619557 instance=ExtResource("5_detqq")]
-position = Vector2(58, -26)
+position = Vector2(70, -25)
 
 [node name="PlayerCanvas" type="CanvasLayer" parent="." unique_id=1010251303]
 

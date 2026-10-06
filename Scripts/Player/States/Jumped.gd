@@ -10,7 +10,7 @@ func enter():
 	jump_timer = 0.8
 	
 	if player.jumped:
-		player.velocity = jump_velocity * player.direction
+		player.velocity = jump_velocity * player.absolute_direction
 	
 	player.dash_sound.pitch_scale = randf_range(1.2, 1.4)
 	player.dash_sound.volume_db = -2.0
