@@ -20,5 +20,4 @@ physics_layer_0/collision_layer = 2
 sources/0 = SubResource("TileSetAtlasSource_lpejj")
 
 [node name="Lava" type="TileMapLayer" unique_id=1438139418 groups=["lava"]]
-scale = Vector2(8, 8)
 tile_set = SubResource("TileSet_nyhde")
