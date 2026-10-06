@@ -1,12 +1,16 @@
 extends State
 
 var jump_timer: float = 0.8
+var jump_velocity: float = 180.0
 var tween: Tween = null
 
 func enter():
 	player.spin_velocity = 0.08
 	player.is_jumping = true
+	player.friction = 2.0
 	jump_timer = 0.8
+	
+	player.velocity = jump_velocity * player.absolute_direction
 	
 	player.dash_sound.pitch_scale = randf_range(1.2, 1.4)
 	player.dash_sound.volume_db = -2.0
@@ -39,8 +43,7 @@ func update_process(delta: float):
 		fsm.change_state(fsm.idle)
 	
 	player.apply_spinning(delta)
-	# Player keeps their current velocity but applies friction slightly slower in air
-	player.velocity = player.velocity.move_toward(Vector2.ZERO, player.friction * 0.5 * delta)
+	player.apply_friction(delta)
 
 func handle_input(event: InputEvent):
 	if event.is_action_pressed("ui_left"):
@@ -54,6 +57,7 @@ func exit():
 	if tween and tween.is_valid():
 		tween.kill()
 	player.visuals.scale = Vector2.ONE
+	player.friction = 4.0
 	var fg = player.get_node_or_null("PlayerCanvas/ForegroundVisuals")
 	if fg:
 		fg.scale = Vector2.ONE
