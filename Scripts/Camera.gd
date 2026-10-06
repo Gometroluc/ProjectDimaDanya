@@ -15,6 +15,6 @@ func _process(delta: float) -> void:
 	else:
 		offset = Vector2.ZERO
 
-func shake(strengh = 8.0, decay = 15.0) -> void:
+func shake(strengh = 2.0, decay = 20.0) -> void:
 	shake_strength = strengh
 	shake_decay = decay

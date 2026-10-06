@@ -10,12 +10,9 @@ func enter():
 	player.is_jumping = true
 	bounce_timer = 0.6
 	
-	if abs(player.current_bounce_pad.rotation_degrees) == 0 or abs(player.current_bounce_pad.rotation_degrees) == 180:
-		target_dir.x = player.absolute_direction.x
-		target_dir.y = -player.absolute_direction.y
-	else:
-		target_dir.x = -player.absolute_direction.x
-		target_dir.y = player.absolute_direction.y
+	var pad = player.current_bounce_pad
+	var normal = Vector2.UP.rotated(pad.rotation)
+	target_dir = player.absolute_direction.bounce(normal).normalized()
 	
 	player.velocity = bounce_velocity * target_dir
 	

@@ -10,7 +10,6 @@ extends Area2D
 @onready var shadow_generator: Node = $ShadowGenerator
 
 func _ready():
-	print(3)
 	if not Engine.is_editor_hint():
 		if poly:
 			poly.visible = true

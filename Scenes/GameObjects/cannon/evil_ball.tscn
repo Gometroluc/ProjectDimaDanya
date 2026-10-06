@@ -49,6 +49,7 @@ layer = 130
 follow_viewport_enabled = true
 
 [node name="Polygon" type="Polygon2D" parent="BallCanvas" unique_id=548176390]
+visible = false
 z_index = 20
 color = Color(0.9764706, 0.14901961, 0.44705883, 1)
 polygon = PackedVector2Array(0, -3, 2, -2, 3, 0, 2, 2, 0, 3, -2, 2, -3, 0, -2, -2)

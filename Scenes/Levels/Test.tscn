@@ -56,13 +56,28 @@ position = Vector2(44, -8)
 [node name="BouncePad5" parent="." unique_id=694639817 instance=ExtResource("3_1hdcq")]
 position = Vector2(3, -9)
 
+[node name="BouncePad6" parent="." unique_id=1652435466 instance=ExtResource("3_1hdcq")]
+position = Vector2(-44, 31)
+rotation = -0.7853982
+
+[node name="BouncePad9" parent="." unique_id=2079298485 instance=ExtResource("3_1hdcq")]
+position = Vector2(-78, 62)
+
+[node name="BouncePad7" parent="." unique_id=2110866667 instance=ExtResource("3_1hdcq")]
+position = Vector2(-86, 17.999998)
+rotation = 2.3561945
+
+[node name="BouncePad8" parent="." unique_id=1828594857 instance=ExtResource("3_1hdcq")]
+position = Vector2(-21, 4.000002)
+rotation = 5.4977875
+
 [node name="EvilBall" parent="." unique_id=399198821 instance=ExtResource("5_detqq")]
 position = Vector2(-69, -22)
 
 [node name="PlayerCanvas" type="CanvasLayer" parent="." unique_id=1010251303]
 
 [node name="Player" parent="." unique_id=2101537662 instance=ExtResource("1_cmgem")]
-position = Vector2(-83, 25)
+position = Vector2(-99, 46)
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=553264345]
 environment = SubResource("Environment_nyhde")

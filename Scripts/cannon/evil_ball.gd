@@ -63,6 +63,8 @@ func explode():
 	
 	shape.disabled = false
 	
+	camera.shake()
+	
 	if explode_tween and explode_tween.is_valid():
 		explode_tween.kill()
 		
@@ -93,12 +95,6 @@ func blink():
 func _on_theme_color_changed(color_key, color):
 	if color_key == "error":
 		poly.color = color
-		
-		explosion_circle.modulate.r = color.r
-		explosion_circle.modulate.g = color.g
-		explosion_circle.modulate.b = color.b
-		
-		danger_circle.modulate.r = color.r
-		danger_circle.modulate.g = color.g
-		danger_circle.modulate.b = color.b
+		explosion_circle.modulate = Color(color, explosion_circle.modulate.a)
+		danger_circle.modulate = Color(color, danger_circle.modulate.a)
 	

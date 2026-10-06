@@ -54,9 +54,9 @@ func _on_theme_color_changed(color_key: String, color: Color) -> void:
 		direction_triangle_shadow.color = color
 
 func _process(delta: float) -> void:
-	var dir = sign(velocity)
-	if dir != null:
-		absolute_direction = dir
+	if velocity != Vector2.ZERO:
+		absolute_direction = velocity.normalized()
+		
 	shadows.update_shadows(shadows_offset, delta)
 	
 	move_and_slide()
