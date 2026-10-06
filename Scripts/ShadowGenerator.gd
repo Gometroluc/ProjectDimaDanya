@@ -1,13 +1,14 @@
 extends Node
 
 var shadow: Polygon2D
-@onready var pad_poly = get_parent().get_node("PadCanvas/Polygon")
+var poly = null
 
-func _ready():
+func set_poly(polygon):
+	poly = polygon
 	var canvas = get_tree().get_first_node_in_group("shadow_tilemaps")
 	if canvas:
 		shadow = Polygon2D.new()
-		shadow.polygon = pad_poly.polygon
+		shadow.polygon = poly.polygon
 		shadow.color = Color.BLACK
 		shadow.modulate.a = 0.2
 		var group = canvas.get_node_or_null("ShadowGroup")
@@ -17,8 +18,9 @@ func _ready():
 			canvas.call_deferred("add_child", shadow)
 
 func _process(delta):
-	if is_instance_valid(shadow) and is_instance_valid(pad_poly):
-		shadow.global_transform = pad_poly.global_transform
+	if poly == null: return
+	if is_instance_valid(shadow) and is_instance_valid(poly):
+		shadow.global_transform = poly.global_transform
 		var current_offset = Vector2(3, 3)
 		var final_pos = shadow.global_position + current_offset
 		

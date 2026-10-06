@@ -33,6 +33,10 @@ func _ready() -> void:
 			
 	current_shape_index = Global.current_shape_index
 	set_shape(shape_names[current_shape_index], true)
+	
+	visuals.scale = Vector2.ZERO
+	var spawn_tween = create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_ELASTIC)
+	spawn_tween.tween_property(visuals, "scale", Vector2.ONE, 0.8)
 
 func _on_theme_color_changed(color_key: String, color: Color) -> void:
 	if color_key == "main":

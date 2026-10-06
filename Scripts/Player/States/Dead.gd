@@ -19,14 +19,7 @@ func update_process(delta: float):
 	if death_timer > 0.0:
 		death_timer -= delta
 	else:
-		player.global_position = Global.start_pos
-		player.friction = 4.0
-		
-		player.visuals.scale = Vector2.ZERO
-		var respawn_tween = create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_ELASTIC)
-		respawn_tween.tween_property(player.visuals, "scale", Vector2.ONE, 0.8)
-		
-		fsm.change_state(fsm.idle)
+		get_tree().reload_current_scene()
 	
 func handle_input(event: InputEvent):
 	pass
