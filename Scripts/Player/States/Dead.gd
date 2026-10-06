@@ -21,6 +21,8 @@ func update_process(delta: float):
 	if death_timer > 0.0:
 		death_timer -= delta
 	else:
+		var current_level_path = get_tree().current_scene.scene_file_path
+		Global.register_death(player.global_position)
 		get_tree().reload_current_scene()
 	
 func handle_input(event: InputEvent):

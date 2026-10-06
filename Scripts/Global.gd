@@ -1,5 +1,6 @@
 extends Node
 
+#region ThemesManagement
 var current_theme_idx: int = 0
 var current_shape_index: int = 0
 signal theme_color_changed(color_key: String, color: Color)
@@ -158,6 +159,7 @@ var current_theme_colors = {}
 var current_mouse_color = Color.WHITE
 var color_tween: Tween
 
+
 func _ready():
 	var canvas = CanvasLayer.new()
 	canvas.layer = 128 
@@ -297,3 +299,20 @@ func register_shadow_tilemap(tm) -> void:
 			current_theme_colors.get("colorfulErrorExtra", Color.RED),
 			current_theme_colors.get("main", Color.RED)
 		])
+
+#endregion
+
+#region DeathManagement
+var death_markers: Dictionary = {}
+var level_path: String = ""
+
+func register_death(position: Vector2) -> void:
+	if level_path.is_empty():
+		return
+		
+	if not death_markers.has(level_path):
+		death_markers[level_path] = []
+	
+	death_markers[level_path].append(position)
+	print(death_markers)
+#endregion
