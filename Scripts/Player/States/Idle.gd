@@ -8,6 +8,7 @@ func enter():
 func update_process(delta: float):
 	player.apply_spinning(delta)
 	player.apply_friction(delta)
+	player.check_bouce_pad_collisions()
 	
 	for i in player.hitbox.get_overlapping_bodies():
 		if not player.dead:

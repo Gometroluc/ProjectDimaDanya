@@ -1,16 +1,19 @@
 extends CharacterBody2D
 
 @onready var visuals: Node2D = $Visuals
+@onready var foreground_visuals: Node2D = $PlayerCanvas/ForegroundVisuals
 @onready var shadows: Node2D = $Visuals/Shadows
 @onready var collider: CollisionShape2D = $Collider
 @onready var hitbox: Area2D = $Hitbox
 @onready var dash_sound: AudioStreamPlayer = $DashSound
-@onready var direction_triangle: Polygon2D = $Visuals/DirectionTriangle
+@onready var direction_triangle: Polygon2D = $PlayerCanvas/ForegroundVisuals/DirectionTriangle
 @onready var direction_triangle_shadow: Polygon2D = $Visuals/Shadows/DirectionTriangleShadow
 @onready var bounce_pad_detection: Area2D = $BouncePadDetection
 @onready var fsm: FiniteStateMachine = $FSM
 
 var current_bounce_pad: Area2D = null
+var current_jump_pad: Area2D = null
+var jump_scale: float = 1.0
 var shadows_offset: Vector2 = Vector2(3,3)
 var friction: float = 4.0
 var spin_dir: float = 1.0
@@ -21,7 +24,30 @@ var is_jumping: bool = false
 var dead: bool = false
 
 func _ready() -> void:
-	Global.start_pos = Vector2(-58, 0)
+	Global.start_pos = global_position
+	Global.theme_color_changed.connect(_on_theme_color_changed)
+	
+	if not Global.current_theme_colors.is_empty():
+		for key in Global.current_theme_colors.keys():
+			_on_theme_color_changed(key, Global.current_theme_colors[key])
+			
+	current_shape_index = Global.current_shape_index
+	set_shape(shape_names[current_shape_index], true)
+
+func _on_theme_color_changed(color_key: String, color: Color) -> void:
+	if color_key == "main":
+		foreground_visuals.get_node("Square").color = color
+		foreground_visuals.get_node("Circle").color = color
+		foreground_visuals.get_node("Triangle").color = color
+		foreground_visuals.get_node("Star").color = color
+	elif color_key == "error":
+		direction_triangle.color = color
+	elif color_key == "subAlt":
+		shadows.get_node("SquareShadow").color = color
+		shadows.get_node("CircleShadow").color = color
+		shadows.get_node("TriangleShadow").color = color
+		shadows.get_node("StarShadow").color = color
+		direction_triangle_shadow.color = color
 
 func _process(delta: float) -> void:
 	var dir = sign(velocity)
@@ -34,38 +60,80 @@ func _process(delta: float) -> void:
 func apply_friction(delta):
 	velocity = velocity.lerp(Vector2.ZERO, friction * delta)
 	
+var current_spin_velocity: float = 0.0
+
 func apply_spinning(delta):
-	var new_spin_velocity = lerp(0.0, spin_velocity * spin_dir, 48.0 * delta)
-	visuals.rotation += new_spin_velocity
+	current_spin_velocity = lerp(current_spin_velocity, spin_velocity * spin_dir, 12.0 * delta)
+	visuals.rotation += current_spin_velocity
 	direction = Vector2.from_angle(visuals.rotation)
 	
-	if visuals.has_node("Circle"):
-		visuals.get_node("Circle").global_rotation = 0.0
+	if foreground_visuals.has_node("Circle"):
+		foreground_visuals.get_node("Circle").global_rotation = 0.0
 	if shadows.has_node("CircleShadow"):
 		shadows.get_node("CircleShadow").global_rotation = 0.0
 
 var current_shape_index: int = 0
-var shape_names: Array = ["Square", "Circle", "Triangle"]
+var shape_names: Array = ["Square", "Circle", "Triangle", "Star"]
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_1:
 			current_shape_index = (current_shape_index + 1) % shape_names.size()
+			Global.current_shape_index = current_shape_index
 			set_shape(shape_names[current_shape_index])
+			
+			var switch_snd = dash_sound.duplicate()
+			add_child(switch_snd)
+			switch_snd.pitch_scale = randf_range(1.8, 2.2)
+			switch_snd.volume_db = -8.0
+			switch_snd.play()
+			switch_snd.finished.connect(switch_snd.queue_free)
 		elif event.keycode == KEY_2:
 			if Global.has_method("cycle_theme"):
 				Global.cycle_theme()
+				
+				var swoosh = dash_sound.duplicate()
+				add_child(swoosh)
+				swoosh.pitch_scale = randf_range(0.3, 0.4)
+				swoosh.volume_db = 2.0
+				swoosh.play()
+				swoosh.finished.connect(swoosh.queue_free)
+		elif event.keycode == KEY_R:
+			get_tree().reload_current_scene()
 
-func set_shape(shape_name: String) -> void:
+func set_shape(shape_name: String, skip_tween: bool = false) -> void:
+	var active_shape = null
+	var active_shadow = null
+	
 	for shape in shape_names:
 		var is_active = (shape == shape_name)
-		if visuals.has_node(shape):
-			visuals.get_node(shape).visible = is_active
+		if foreground_visuals.has_node(shape):
+			var s = foreground_visuals.get_node(shape)
+			s.visible = is_active
+			if is_active: active_shape = s
 		if shadows.has_node(shape + "Shadow"):
-			shadows.get_node(shape + "Shadow").visible = is_active
+			var sh = shadows.get_node(shape + "Shadow")
+			sh.visible = is_active
+			if is_active: active_shadow = sh
+			
+	if active_shape and active_shadow:
+		if skip_tween:
+			active_shape.scale = Vector2.ONE
+			active_shadow.scale = Vector2.ONE
+		else:
+			active_shape.scale = Vector2.ZERO
+			active_shadow.scale = Vector2.ZERO
+			
+			var t = create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_ELASTIC)
+			t.tween_property(active_shape, "scale", Vector2.ONE, 0.6)
 
 func check_bouce_pad_collisions():
 	for i in bounce_pad_detection.get_overlapping_areas():
-		current_bounce_pad = i
-		fsm.change_state(fsm.bounced)
-		break
+		if i.is_in_group("jump_pad"):
+			current_jump_pad = i
+			fsm.change_state(fsm.jumped)
+			break
+		elif i.is_in_group("bounce_pad"):
+			current_bounce_pad = i
+			fsm.change_state(fsm.bounced)
+			break

@@ -4,6 +4,7 @@ class_name FiniteStateMachine extends Node
 @onready var dash: State = $Dash
 @onready var bounced: State = $Bounced
 @onready var dead: State = $Dead
+@onready var jumped: State = $Jumped
 
 @onready var initial_state: State = $Idle
 var current_state: State = null

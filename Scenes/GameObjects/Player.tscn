@@ -8,6 +8,7 @@
 [ext_resource type="Script" uid="uid://cxxkm2ky3s0le" path="res://Scripts/Player/States/Dash.gd" id="6_entsh"]
 [ext_resource type="Script" uid="uid://b11rb3hgoiwj3" path="res://Scripts/Player/States/Dead.gd" id="7_4qtyd"]
 [ext_resource type="Script" uid="uid://c3it3ty4dy6t3" path="res://Scripts/Player/States/Bounced.gd" id="7_q1p12"]
+[ext_resource type="Script" path="res://Scripts/Player/States/Jumped.gd" id="jumped_script"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_3eois"]
 radius = 15.0
@@ -17,33 +18,6 @@ radius = 6.0
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_pyiqt"]
 radius = 16.0
-
-[sub_resource type="Shader" id="Shader_4qtyd"]
-code = "shader_type canvas_item;
-
-void fragment() {
-	if (COLOR.a < 1.0)
-	{
-		COLOR.a = 0.0;
-	}
-}"
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_entsh"]
-shader = SubResource("Shader_4qtyd")
-
-[sub_resource type="Shader" id="Shader_q1p12"]
-code = "shader_type canvas_item;
-
-void fragment() {
-	if (COLOR.a < 1.0)
-	{
-		COLOR.a = 0.0;
-	}
-}
-"
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_4qtyd"]
-shader = SubResource("Shader_q1p12")
 
 [node name="Player" type="CharacterBody2D" unique_id=1778119575]
 scale = Vector2(0.28, 0.28)
@@ -65,11 +39,13 @@ collision_mask = 4
 [node name="Shape" type="CollisionShape2D" parent="BouncePadDetection" unique_id=714826324]
 shape = SubResource("CircleShape2D_pyiqt")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=103220772]
+[node name="Visuals" type="RemoteTransform2D" parent="." unique_id=103220772]
+remote_path = NodePath("../PlayerCanvas/ForegroundVisuals")
 
 [node name="Shadows" type="Node2D" parent="Visuals" unique_id=636248462]
 z_index = -1
 script = ExtResource("2_3eois")
+shadow_opacity = 0.2
 
 [node name="SquareShadow" type="Polygon2D" parent="Visuals/Shadows" unique_id=1946209562]
 rotation = 0.7853982
@@ -86,37 +62,51 @@ visible = false
 color = Color(0.12156863, 0.1254902, 0.105882354, 1)
 polygon = PackedVector2Array(18, 0, -14, 18, -14, -18)
 
+[node name="StarShadow" type="Polygon2D" parent="Visuals/Shadows"]
+visible = false
+color = Color(0.12156863, 0.1254902, 0.105882354, 1)
+polygon = PackedVector2Array(0, -22, 6, -8, 20, -6, 10, 4, 12, 17, 0, 11, -12, 17, -10, 4, -20, -6, -6, -8)
+
 [node name="DirectionTriangleShadow" type="Polygon2D" parent="Visuals/Shadows" unique_id=909020485]
 position = Vector2(40, 0)
 scale = Vector2(1.2, 2)
 color = Color(0.12156863, 0.1254902, 0.105882354, 1)
 polygon = PackedVector2Array(-6, -6, 6, 0, -6, 6, -2.8, 0)
 
-[node name="Square" type="Polygon2D" parent="Visuals" unique_id=650273197]
+[node name="PlayerCanvas" type="CanvasLayer" parent="." unique_id=1562834690]
+layer = 130
+follow_viewport_enabled = true
+
+[node name="ForegroundVisuals" type="Node2D" parent="PlayerCanvas" unique_id=753320362]
+scale = Vector2(0.28, 0.28)
+
+[node name="Square" type="Polygon2D" parent="PlayerCanvas/ForegroundVisuals" unique_id=650273197]
 z_index = 10
-material = SubResource("ShaderMaterial_entsh")
 rotation = 0.7853982
 scale = Vector2(0.9999998, 0.9999998)
 color = Color(0.6509804, 0.8862745, 0.18039216, 1)
 polygon = PackedVector2Array(-16, -16, 16, -16, 16, 16, -16, 16)
 
-[node name="Circle" type="Polygon2D" parent="Visuals" unique_id=821822227]
+[node name="Circle" type="Polygon2D" parent="PlayerCanvas/ForegroundVisuals" unique_id=821822227]
 visible = false
 z_index = 10
-material = SubResource("ShaderMaterial_entsh")
 color = Color(0.6509804, 0.8862745, 0.18039216, 1)
 polygon = PackedVector2Array(0, -16, 6, -15, 11, -11, 15, -6, 16, 0, 15, 6, 11, 11, 6, 15, 0, 16, -6, 15, -11, 11, -15, 6, -16, 0, -15, -6, -11, -11, -6, -15)
 
-[node name="Triangle" type="Polygon2D" parent="Visuals" unique_id=1053513370]
+[node name="Triangle" type="Polygon2D" parent="PlayerCanvas/ForegroundVisuals" unique_id=1053513370]
 visible = false
 z_index = 10
-material = SubResource("ShaderMaterial_entsh")
 color = Color(0.6509804, 0.8862745, 0.18039216, 1)
 polygon = PackedVector2Array(18, 0, -14, 18, -14, -18)
 
-[node name="DirectionTriangle" type="Polygon2D" parent="Visuals" unique_id=56581348]
+[node name="Star" type="Polygon2D" parent="PlayerCanvas/ForegroundVisuals"]
+visible = false
 z_index = 10
-material = SubResource("ShaderMaterial_4qtyd")
+color = Color(0.6509804, 0.8862745, 0.18039216, 1)
+polygon = PackedVector2Array(0, -22, 6, -8, 20, -6, 10, 4, 12, 17, 0, 11, -12, 17, -10, 4, -20, -6, -6, -8)
+
+[node name="DirectionTriangle" type="Polygon2D" parent="PlayerCanvas/ForegroundVisuals" unique_id=56581348]
+z_index = 10
 position = Vector2(40, 0)
 scale = Vector2(1.2, 2)
 color = Color(0.9764706, 0.14901961, 0.44705883, 1)
@@ -143,6 +133,9 @@ metadata/_custom_type_script = "uid://qqxwo02hsqk6"
 
 [node name="Dead" type="Node" parent="FSM" unique_id=1368604025]
 script = ExtResource("7_4qtyd")
+
+[node name="Jumped" type="Node" parent="FSM"]
+script = ExtResource("jumped_script")
 metadata/_custom_type_script = "uid://qqxwo02hsqk6"
 
 [connection signal="body_entered" from="Hitbox" to="." method="_on_hitbox_body_entered"]

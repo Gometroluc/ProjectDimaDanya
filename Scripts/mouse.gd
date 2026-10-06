@@ -1,32 +1,30 @@
 extends CanvasLayer
 
-@onready var sprite = $Sprite2D
-
-var cursor_material: ShaderMaterial
+@onready var poly = $CursorPolygon
 
 func _ready() -> void:
 	Input.set_mouse_mode(Input.MOUSE_MODE_HIDDEN)
-	if get_tree().get_nodes_in_group("custom_cursor").size() > 0:
+	if get_tree().get_nodes_in_group("custom_cursor").size() > 1:
 		queue_free()
 		return
 	add_to_group("custom_cursor")
 	
-	cursor_material = ShaderMaterial.new()
-	var shader = Shader.new()
-	shader.code = """
-shader_type canvas_item;
-uniform vec4 target_color : source_color = vec4(1.0);
-void fragment() {
-	vec4 c = texture(TEXTURE, UV);
-	COLOR = vec4(target_color.rgb, c.a);
-}
-"""
-	cursor_material.shader = shader
-	sprite.material = cursor_material
+	var window = get_tree().root
+	if window.has_signal("mouse_entered"):
+		window.mouse_entered.connect(_on_mouse_entered)
+		window.mouse_exited.connect(_on_mouse_exited)
+
+func _on_mouse_entered() -> void:
+	Input.set_mouse_mode(Input.MOUSE_MODE_HIDDEN)
+	poly.visible = true
+
+func _on_mouse_exited() -> void:
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+	poly.visible = false
 
 func _process(_delta: float) -> void:
-	sprite.position = sprite.get_viewport().get_mouse_position()
+	poly.position = poly.get_viewport().get_mouse_position()
 
 func set_cursor_color(color: Color) -> void:
-	if cursor_material:
-		cursor_material.set_shader_parameter("target_color", color)
+	if poly:
+		poly.color = color

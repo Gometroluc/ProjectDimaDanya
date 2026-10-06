@@ -1,0 +1,34 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Texture2D" uid="uid://f46y8ybq7i1y" path="res://Assets/UI and Tilemap/Tilemap.png" id="1_shadow"]
+[ext_resource type="Shader" path="res://Shaders/local_palette_swap.gdshader" id="1_shader"]
+[ext_resource type="Script" path="res://Scripts/ShadowTilemap.gd" id="1_script"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_shadow"]
+shader = ExtResource("1_shader")
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_shadow"]
+texture = ExtResource("1_shadow")
+texture_region_size = Vector2i(1, 1)
+0:0/0 = 0
+1:0/0 = 0
+2:0/0 = 0
+3:0/0 = 0
+4:0/0 = 0
+5:0/0 = 0
+6:0/0 = 0
+7:0/0 = 0
+
+[sub_resource type="TileSet" id="TileSet_shadow"]
+tile_size = Vector2i(1, 1)
+sources/2 = SubResource("TileSetAtlasSource_shadow")
+
+[node name="ShadowTilemapCanvas" type="CanvasLayer" groups=["shadow_tilemaps"]]
+layer = 129
+follow_viewport_enabled = true
+script = ExtResource("1_script")
+
+[node name="ShadowTilemap" type="TileMapLayer" parent="."]
+material = SubResource("ShaderMaterial_shadow")
+modulate = Color(1, 1, 1, 0.15)
+tile_set = SubResource("TileSet_shadow")

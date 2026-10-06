@@ -21,24 +21,38 @@ func enter():
 	
 	player.velocity = bounce_velocity * target_dir
 	
-	player.dash_sound.pitch_scale = randf_range(0.95, 1.05)
+	player.dash_sound.pitch_scale = randf_range(0.35, 0.45)
+	player.dash_sound.volume_db = -1.0
 	player.dash_sound.play()
 	
 	if tween and tween.is_valid():
 		tween.kill()
 		
-	tween = create_tween().set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
+	tween = create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_ELASTIC)
 	
-	tween.tween_property(player, "shadows_offset", Vector2(5,5), 0.1)
-	tween.parallel().tween_property(player.visuals, "scale", Vector2(1.1,0.9), 0.1)
+	tween.tween_property(player, "shadows_offset", Vector2(6,6), 0.05)
+	tween.parallel().tween_property(player.visuals, "scale", Vector2(1.2, 0.8), 0.05)
 	
-	tween.tween_property(player, "shadows_offset", Vector2(3,3), 0.3)
-	tween.parallel().tween_property(player.visuals, "scale", Vector2.ONE, 0.1)
+	tween.tween_property(player, "shadows_offset", Vector2(3,3), 0.4)
+	tween.parallel().tween_property(player.visuals, "scale", Vector2.ONE, 0.4)
 	
+	if player.current_bounce_pad.has_node("PadCanvas/Polygon"):
+		var pad_poly = player.current_bounce_pad.get_node("PadCanvas/Polygon")
+		var pad_tween = create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_ELASTIC)
+		pad_tween.tween_property(pad_poly, "scale", Vector2(1.2, 0.3), 0.05)
+		pad_tween.tween_property(pad_poly, "scale", Vector2.ONE, 0.5)
+	
+
+var ghost_timer: float = 0.0
 
 func update_process(delta: float):
 	if bounce_timer > 0.0:
 		bounce_timer -= delta
+		ghost_timer += delta
+		if ghost_timer >= 0.05:
+			ghost_timer = 0.0
+			if fsm.has_node("Dash"):
+				fsm.get_node("Dash").spawn_ghost()
 	else:
 		fsm.change_state(fsm.idle)
 		
@@ -57,8 +71,6 @@ func handle_input(event: InputEvent):
 		player.spin_dir = 1
 	if event.is_action_pressed("change_dir"):
 		player.spin_dir = -player.spin_dir
-	if event.is_action_pressed("dash"):
-		fsm.change_state(fsm.dash)
 
 func exit():
 	if tween and tween.is_valid():

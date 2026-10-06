@@ -1,25 +1,65 @@
 extends Node
 
 var current_theme_idx: int = 0
+var current_shape_index: int = 0
+signal theme_color_changed(color_key: String, color: Color)
 var start_pos: Vector2 = Vector2.ZERO
 
 var palette_shader: ShaderMaterial
+
+const BASE_REFERENCE_COLORS = {
+	"bg": Color("#272822"),
+	"main": Color("#a6e22e"),
+	"caret": Color("#66d9ef"),
+	"sub": Color("#e6db74"), 
+	"subAlt": Color("#1f201b"),
+	"text": Color("#e2e2dc"),
+	"error": Color("#f92672"),
+	"errorExtra": Color("#fd971f"),
+	"colorfulError": Color("#f92672"),
+	"colorfulErrorExtra": Color("#fd971f")
+}
 
 var themes = [
 	{
 		"name": "monokai",
 		"bg": Color("#272822"),
-		"main": Color("#a6e22e"),
-		"caret": Color("#66d9ef"),
-		"sub": Color("#e6db74"),
+		"main": Color("#e6db74"),
+		"caret": Color("#f92672"),
+		"sub": Color("#e6db74"), 
 		"subAlt": Color("#1f201b"),
 		"text": Color("#e2e2dc"),
 		"error": Color("#f92672"),
-		"errorExtra": Color("#fd971f"),
+		"errorExtra": Color("#e6db74"),
 		"colorfulError": Color("#f92672"),
-		"colorfulErrorExtra": Color("#fd971f")
+		"colorfulErrorExtra": Color("#f92672")
 	},
-
+	{
+		"name": "8008",
+		"bg": Color("282e38ff"),
+		"main": Color("#f44c7f"),
+		"caret": Color("#f44c7f"),
+		"sub": Color("#939eae"),
+		"subAlt": Color("#2e343d"),
+		"text": Color("#e9ecf0"),
+		"error": Color("#da3333"),
+		"errorExtra": Color("#da3333"),
+		"colorfulError": Color("#c5da33"),
+		"colorfulErrorExtra": Color("#849224")
+	},
+	{
+		"name": "arch",
+		"bg": Color("#0c0d11"),
+		"main": Color("#7ebab5"),
+		"caret": Color("#7ebab5"),
+		"sub": Color("#454864"),
+		"subAlt": Color("#171a25"),
+		"text": Color("#f6f5f5"),
+		"error": Color("#ff4754"),
+		"errorExtra": Color("#b02a33"),
+		"colorfulError": Color("#ff4754"),
+		"colorfulErrorExtra": Color("#b02a33")
+	},
 	{
 		"name": "anti_hero",
 		"bg": Color("#00002e"),
@@ -81,9 +121,9 @@ var themes = [
 		"subAlt": Color("#005bac"),
 		"text": Color("#ffffff"),
 		"error": Color("#4ddb47"),
-		"errorExtra": Color("#42ba3b"),
+		"errorExtra": Color("#4ddb47"),
 		"colorfulError": Color("#4ddb47"),
-		"colorfulErrorExtra": Color("#42ba3b")
+		"colorfulErrorExtra": Color("#4ddb47")
 	},
 	{
 		"name": "terra",
@@ -120,7 +160,7 @@ var color_tween: Tween
 
 func _ready():
 	var canvas = CanvasLayer.new()
-	canvas.layer = 128 # Highest layer 
+	canvas.layer = 128 
 	
 	var rect = ColorRect.new()
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -139,15 +179,26 @@ func _ready():
 		mouse_instance = mouse_scene.instantiate()
 		add_child(mouse_instance)
 	
-	# base colors Monokai
-	var base = themes[0]
-	for key in base.keys():
-		if key != "name":
-			palette_shader.set_shader_parameter("base_" + key, base[key])
-			palette_shader.set_shader_parameter("new_" + key, base[key])
-			current_theme_colors[key] = base[key]
+	# Set base reference colors into the shader so it detect pixels
+	for key in BASE_REFERENCE_COLORS.keys():
+		palette_shader.set_shader_parameter("base_" + key, BASE_REFERENCE_COLORS[key])
+		# Initialize current colors to the base for now
+		current_theme_colors[key] = BASE_REFERENCE_COLORS[key]
+		
+	# apply first theme in the list
+	current_theme_idx = 0
+	var final_theme = themes[0].duplicate()
+	if final_theme["bg"].get_luminance() < final_theme["subAlt"].get_luminance():
+		var temp = final_theme["bg"]
+		final_theme["bg"] = final_theme["subAlt"]
+		final_theme["subAlt"] = temp
+
+	for key in final_theme.keys():
+		if key != "name" and typeof(final_theme[key]) == TYPE_COLOR:
+			palette_shader.set_shader_parameter("new_" + key, final_theme[key])
+			current_theme_colors[key] = final_theme[key]
 			
-	current_mouse_color = get_contrasting_cursor_color(themes[0])
+	current_mouse_color = get_contrasting_cursor_color(final_theme)
 	if mouse_instance and mouse_instance.has_method("set_cursor_color"):
 		mouse_instance.set_cursor_color(current_mouse_color)
 
@@ -200,7 +251,19 @@ func apply_theme(theme: Dictionary) -> void:
 			color_tween.tween_method(
 				func(c: Color):
 					current_theme_colors[key] = c
-					palette_shader.set_shader_parameter("new_" + key, c),
+					palette_shader.set_shader_parameter("new_" + key, c)
+					theme_color_changed.emit(key, c)
+					for tm in shadow_tilemaps:
+						if is_instance_valid(tm):
+							tm.set_shader_parameter("new_" + key, c)
+							if tm.has_method("set_lava_colors"):
+								tm.set_lava_colors([
+									current_theme_colors.get("error", Color.RED),
+									current_theme_colors.get("errorExtra", Color.RED),
+									current_theme_colors.get("colorfulError", Color.RED),
+									current_theme_colors.get("colorfulErrorExtra", Color.RED),
+									current_theme_colors.get("main", Color.RED)
+								]),
 				current_theme_colors[key],
 				final_theme[key],
 				0.6
@@ -215,3 +278,22 @@ func apply_theme(theme: Dictionary) -> void:
 			target_mouse_color,
 			0.6
 		)
+
+var shadow_tilemaps: Array = []
+
+func register_shadow_tilemap(tm) -> void:
+	if not shadow_tilemaps.has(tm):
+		shadow_tilemaps.append(tm)
+		
+	for key in BASE_REFERENCE_COLORS.keys():
+		tm.set_shader_parameter("base_" + key, BASE_REFERENCE_COLORS[key])
+		tm.set_shader_parameter("new_" + key, current_theme_colors[key])
+		
+	if tm.has_method("set_lava_colors"):
+		tm.set_lava_colors([
+			current_theme_colors.get("error", Color.RED),
+			current_theme_colors.get("errorExtra", Color.RED),
+			current_theme_colors.get("colorfulError", Color.RED),
+			current_theme_colors.get("colorfulErrorExtra", Color.RED),
+			current_theme_colors.get("main", Color.RED)
+		])
