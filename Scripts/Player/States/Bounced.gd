@@ -2,7 +2,6 @@ extends State
 
 var bounce_velocity: float = 200.0
 var bounce_timer: float = 0.6
-var next_bounce_timer: float = 0.1
 var target_dir: Vector2 = Vector2.ZERO
 var tween: Tween = null
 
@@ -10,7 +9,6 @@ func enter():
 	player.spin_velocity = 0.04
 	player.is_jumping = true
 	bounce_timer = 0.6
-	next_bounce_timer = 0.1
 	
 	if abs(player.current_bounce_pad.rotation_degrees) == 0 or abs(player.current_bounce_pad.rotation_degrees) == 180:
 		target_dir.x = player.absolute_direction.x
@@ -56,13 +54,9 @@ func update_process(delta: float):
 	else:
 		fsm.change_state(fsm.idle)
 		
-	if next_bounce_timer > 0.0:
-		next_bounce_timer -= delta
-	else:
-		player.check_bouce_pad_collisions()
-	
 	player.apply_spinning(delta)
 	player.apply_friction(delta)
+	player.check_pads_collisions()
 
 func handle_input(event: InputEvent):
 	if event.is_action_pressed("ui_left"):

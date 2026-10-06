@@ -37,34 +37,63 @@ position = Vector2(0, 15)
 [node name="BouncePad" parent="." unique_id=136547111 instance=ExtResource("3_1hdcq")]
 z_index = -5
 position = Vector2(-39, -2)
+script = null
+
+[node name="BouncePad7" parent="." unique_id=395816870 instance=ExtResource("3_1hdcq")]
+z_index = -5
+position = Vector2(-83, 39)
+script = null
+
+[node name="BouncePad8" parent="." unique_id=1981143769 instance=ExtResource("3_1hdcq")]
+z_index = -5
+position = Vector2(-63, 21)
+rotation = -1.5707964
+script = null
+
+[node name="BouncePad9" parent="." unique_id=640077080 instance=ExtResource("3_1hdcq")]
+z_index = -5
+position = Vector2(-81, 4)
+rotation = -3.1415927
+script = null
+
+[node name="BouncePad10" parent="." unique_id=141671840 instance=ExtResource("3_1hdcq")]
+z_index = -5
+position = Vector2(-99, 21)
+rotation = -4.712389
+script = null
 
 [node name="BouncePad2" parent="." unique_id=1600965378 instance=ExtResource("3_1hdcq")]
 z_index = -5
 position = Vector2(4, -1)
+script = null
 
 [node name="BouncePad3" parent="." unique_id=97819098 instance=ExtResource("3_1hdcq")]
 z_index = -5
 position = Vector2(51, -1)
+script = null
 
 [node name="BouncePad4" parent="." unique_id=1641093785 instance=ExtResource("3_1hdcq")]
 z_index = -5
 position = Vector2(-16, -34)
 rotation = -3.1415927
+script = null
 
 [node name="BouncePad5" parent="." unique_id=1971956758 instance=ExtResource("3_1hdcq")]
 z_index = -5
 position = Vector2(27, -33)
 rotation = -3.1415927
+script = null
 
 [node name="BouncePad6" parent="." unique_id=2077376348 instance=ExtResource("3_1hdcq")]
 z_index = -5
 position = Vector2(74, -33)
 rotation = -3.1415927
+script = null
 
 [node name="PlayerCanvas" type="CanvasLayer" parent="." unique_id=1010251303]
 
 [node name="Player" parent="." unique_id=2101537662 instance=ExtResource("1_cmgem")]
-position = Vector2(-119, 18)
+position = Vector2(-83, 25)
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=553264345]
 environment = SubResource("Environment_nyhde")

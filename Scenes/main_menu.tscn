@@ -1,14 +1,12 @@
 [gd_scene format=3 uid="uid://dsweav0krqwcv"]
 
-[ext_resource type="FontFile" uid="uid://dug1rxtbc5t8w" path="res://Fonts/W95F.otf" id="2_1ehe0"]
-
+[ext_resource type="FontFile" uid="uid://dmsa1vytebkfv" path="res://Fonts/slkscr.ttf" id="1_28flt"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bg"]
 bg_color = Color(0.12156863, 0.1254902, 0.105882354, 0.99607843)
 
-[sub_resource type="FontVariation" id="FontVariation_ce3w2"]
-base_font = ExtResource("2_1ehe0")
-spacing_glyph = 1
+[sub_resource type="FontVariation" id="FontVariation_28flt"]
+base_font = ExtResource("1_28flt")
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_iukft"]
 bg_color = Color(0.12156863, 0.1254902, 0.105882354, 0)
@@ -47,11 +45,11 @@ layout_mode = 0
 offset_right = 40.0
 offset_bottom = 40.0
 
-[node name="Polygon2D" type="Polygon2D" parent="MarginContainer2" unique_id=1771754270]
+[node name="Polygon" type="Polygon2D" parent="MarginContainer2" unique_id=1771754270]
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)
 polygon = PackedVector2Array(0, 144, 11, 144, 103, 0, 0, 0)
 
-[node name="Polygon2D2" type="Polygon2D" parent="MarginContainer2" unique_id=1413551299]
+[node name="Polygon2" type="Polygon2D" parent="MarginContainer2" unique_id=1413551299]
 position = Vector2(177, 21)
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)
 polygon = PackedVector2Array(-23, 123, 79, 123, 79, -21, 56, -21)
@@ -85,7 +83,7 @@ theme_override_constants/margin_bottom = 0
 [node name="Title" type="Label" parent="MarginContainer/VBoxContainer/MarginContainer" unique_id=1188955295]
 texture_filter = 1
 layout_mode = 2
-theme_override_fonts/font = ExtResource("2_1ehe0")
+theme_override_fonts/font = SubResource("FontVariation_28flt")
 theme_override_font_sizes/font_size = 9
 text = "Menu"
 horizontal_alignment = 1
@@ -108,7 +106,7 @@ offset_right = 188.0
 offset_bottom = 1.0
 size_flags_horizontal = 4
 theme_override_colors/font_color = Color(0.9384497, 0.9384497, 0.93844944, 1)
-theme_override_fonts/font = SubResource("FontVariation_ce3w2")
+theme_override_fonts/font = SubResource("FontVariation_28flt")
 theme_override_font_sizes/font_size = 9
 theme_override_styles/normal = SubResource("StyleBoxFlat_iukft")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_28flt")
@@ -131,7 +129,7 @@ offset_right = 186.0
 offset_bottom = 19.0
 size_flags_horizontal = 4
 theme_override_colors/font_color = Color(0.9384497, 0.9384497, 0.93844944, 1)
-theme_override_fonts/font = SubResource("FontVariation_ce3w2")
+theme_override_fonts/font = SubResource("FontVariation_28flt")
 theme_override_font_sizes/font_size = 9
 theme_override_styles/normal = SubResource("StyleBoxFlat_iukft")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_28flt")
@@ -154,7 +152,7 @@ offset_right = 180.0
 offset_bottom = 37.0
 size_flags_horizontal = 4
 theme_override_colors/font_color = Color(0.9384497, 0.9384497, 0.93844944, 1)
-theme_override_fonts/font = SubResource("FontVariation_ce3w2")
+theme_override_fonts/font = SubResource("FontVariation_28flt")
 theme_override_font_sizes/font_size = 9
 theme_override_styles/normal = SubResource("StyleBoxFlat_iukft")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_28flt")

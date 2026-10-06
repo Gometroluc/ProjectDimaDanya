@@ -41,7 +41,7 @@ func update_process(delta: float):
 		
 	player.apply_spinning(delta)
 	player.apply_friction(delta)
-	player.check_bouce_pad_collisions()
+	player.check_pads_collisions()
 
 @export_range(0.0, 1.0) var ghost_opacity: float = 0.4
 @export_enum("inherit", "bg", "main", "sub", "subAlt", "text", "error", "errorExtra", "colorfulError", "colorfulErrorExtra", "caret") var ghost_color: String = "inherit"

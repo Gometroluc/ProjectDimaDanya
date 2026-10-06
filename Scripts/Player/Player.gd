@@ -127,13 +127,17 @@ func set_shape(shape_name: String, skip_tween: bool = false) -> void:
 			var t = create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_ELASTIC)
 			t.tween_property(active_shape, "scale", Vector2.ONE, 0.6)
 
-func check_bouce_pad_collisions():
+func check_pads_collisions():
 	for i in bounce_pad_detection.get_overlapping_areas():
 		if i.is_in_group("jump_pad"):
-			current_jump_pad = i
-			fsm.change_state(fsm.jumped)
-			break
+			if i != current_jump_pad:
+				current_jump_pad = i
+				fsm.change_state(fsm.jumped)
+			return
 		elif i.is_in_group("bounce_pad"):
-			current_bounce_pad = i
-			fsm.change_state(fsm.bounced)
-			break
+			if i != current_bounce_pad:
+				current_bounce_pad = i
+				fsm.change_state(fsm.bounced)
+			return
+	current_bounce_pad = null
+	current_jump_pad = null
