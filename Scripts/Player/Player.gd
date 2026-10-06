@@ -36,8 +36,10 @@ func _ready() -> void:
 	set_shape(shape_names[current_shape_index], true)
 	
 	visuals.scale = Vector2.ZERO
-	var spawn_tween = create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_ELASTIC)
-	spawn_tween.tween_property(visuals, "scale", Vector2.ONE, 0.8)
+	visuals.modulate.a = 0.0
+	var spawn_tween = create_tween().set_parallel(true).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	spawn_tween.tween_property(visuals, "scale", Vector2.ONE, 0.6)
+	spawn_tween.tween_property(visuals, "modulate:a", 1.0, 0.5)
 
 func _on_theme_color_changed(color_key: String, color: Color) -> void:
 	if color_key == "main":
@@ -104,6 +106,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				swoosh.play()
 				swoosh.finished.connect(swoosh.queue_free)
 		elif event.keycode == KEY_R:
+			if Global.has_method("pick_random_theme"):
+				Global.pick_random_theme()
 			get_tree().reload_current_scene()
 
 func set_shape(shape_name: String, skip_tween: bool = false) -> void:
@@ -146,4 +150,18 @@ func check_pads_collisions():
 			return true
 	current_bounce_pad = null
 	current_jump_pad = null
+	return false
+
+func check_lava_death() -> bool:
+	if dead or is_jumping:
+		return false
+	var lavas = get_tree().get_nodes_in_group("lava")
+	if lavas.is_empty():
+		lavas = get_tree().get_nodes_in_group("enemy")
+	for lava in lavas:
+		if lava is TileMapLayer and lava.name.begins_with("Lava"):
+			var local_pos = lava.to_local(global_position)
+			var map_pos = lava.local_to_map(local_pos)
+			if lava.get_cell_source_id(map_pos) != -1:
+				return true
 	return false

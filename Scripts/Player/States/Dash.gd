@@ -44,7 +44,7 @@ func update_process(delta: float):
 	player.check_pads_collisions()
 	
 	for i in player.hitbox.get_overlapping_bodies():
-		if i.is_in_group('enemy'):
+		if i.is_in_group('enemy') and not (i is TileMapLayer and i.name.begins_with("Lava")):
 			if not player.dead:
 				fsm.change_state(fsm.dead)
 

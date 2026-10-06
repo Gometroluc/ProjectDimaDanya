@@ -4,7 +4,7 @@ var tween: Tween = null
 var death_timer: float = 0.5
 
 func enter():
-	death_timer = 0.5
+	death_timer = 0.7
 	player.friction = 6.0
 	player.is_jumping = false
 	player.is_dashing = false
@@ -12,8 +12,8 @@ func enter():
 	if tween and tween.is_valid():
 		tween.kill()
 	
-	tween = create_tween().set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_EXPO)
-	tween.tween_property(player.visuals, "scale", Vector2.ZERO, 0.3)
+	tween = create_tween().set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_CUBIC)
+	tween.tween_property(player.visuals, "scale", Vector2.ZERO, 0.6)
 
 func update_process(delta: float):
 	player.apply_friction(delta)
@@ -21,8 +21,9 @@ func update_process(delta: float):
 	if death_timer > 0.0:
 		death_timer -= delta
 	else:
-		var current_level_path = get_tree().current_scene.scene_file_path
 		Global.register_death(player.global_position)
+		if Global.has_method("pick_random_theme"):
+			Global.pick_random_theme()
 		get_tree().reload_current_scene()
 	
 func handle_input(event: InputEvent):

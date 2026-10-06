@@ -25,7 +25,7 @@ func update_shadows(offset, delta: float) -> void:
 		var shape_node = player.get_node("PlayerCanvas/ForegroundVisuals").get_node_or_null(shape_name)
 		if shape_node:
 			var base_transform = shape_node.global_transform
-			if "jump_scale" in player and player.jump_scale != 1.0:
+			if "jump_scale" in player and abs(player.jump_scale - 1.0) > 0.001:
 				var rel_pos = base_transform.origin - player.global_position
 				rel_pos /= player.jump_scale
 				base_transform.origin = player.global_position + rel_pos

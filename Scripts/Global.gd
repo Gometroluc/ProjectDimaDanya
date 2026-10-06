@@ -22,29 +22,29 @@ const BASE_REFERENCE_COLORS = {
 }
 
 var themes = [
-	{
-		"name": "monokai",
-		"bg": Color("#272822"),
-		"main": Color("#e6db74"),
-		"caret": Color("#f92672"),
-		"sub": Color("#e6db74"), 
-		"subAlt": Color("#1f201b"),
-		"text": Color("#e2e2dc"),
-		"error": Color("#f92672"),
-		"errorExtra": Color("#e6db74"),
-		"colorfulError": Color("#f92672"),
-		"colorfulErrorExtra": Color("#f92672")
-	},
+	#{
+		#"name": "monokai",
+		#"bg": Color("23241eff"),
+		#"main": Color("c0ff42ff"),
+		#"caret": Color("fa327bff"),
+		#"sub": Color("fff280ff"), 
+		#"subAlt": Color("#1f201b"),
+		#"text": Color("#e2e2dc"),
+		#"error": Color("fa2573ff"),
+		#"errorExtra": Color("fff280ff"),
+		#"colorfulError": Color("#f92672"),
+		#"colorfulErrorExtra": Color("#f92672")
+	#},
 	{
 		"name": "8008",
 		"bg": Color("282e38ff"),
-		"main": Color("#f44c7f"),
-		"caret": Color("#f44c7f"),
+		"main": Color("ff78a0ff"),
+		"caret": Color("f65885ff"),
 		"sub": Color("#939eae"),
-		"subAlt": Color("#2e343d"),
+		"subAlt": Color("3e4042ff"),
 		"text": Color("#e9ecf0"),
-		"error": Color("#da3333"),
-		"errorExtra": Color("#da3333"),
+		"error": Color("f7007cff"),
+		"errorExtra": Color("fdb9bbff"),
 		"colorfulError": Color("#c5da33"),
 		"colorfulErrorExtra": Color("#849224")
 	},
@@ -77,7 +77,7 @@ var themes = [
 	{
 		"name": "bingsu",
 		"bg": Color("#b8a7aa"),
-		"main": Color("#83616e"),
+		"main": Color("785965ff"),
 		"caret": Color("#ebe6ea"),
 		"sub": Color("#48373d"),
 		"subAlt": Color("#ab989e"),
@@ -117,11 +117,11 @@ var themes = [
 		"name": "ez_mode",
 		"bg": Color("#0068c6"),
 		"main": Color("#fa62d5"),
-		"caret": Color("#4ddb47"),
+		"caret": Color("#fa62d5"),
 		"sub": Color("#138bf7"),
 		"subAlt": Color("#005bac"),
 		"text": Color("#ffffff"),
-		"error": Color("#4ddb47"),
+		"error": Color("#fa62d5"),
 		"errorExtra": Color("#4ddb47"),
 		"colorfulError": Color("#4ddb47"),
 		"colorfulErrorExtra": Color("#4ddb47")
@@ -187,9 +187,10 @@ func _ready():
 		# Initialize current colors to the base for now
 		current_theme_colors[key] = BASE_REFERENCE_COLORS[key]
 		
-	# apply first theme in the list
-	current_theme_idx = 0
-	var final_theme = themes[0].duplicate()
+	# apply a random theme on launch
+	randomize()
+	current_theme_idx = randi() % themes.size()
+	var final_theme = themes[current_theme_idx].duplicate()
 	if final_theme["bg"].get_luminance() < final_theme["subAlt"].get_luminance():
 		var temp = final_theme["bg"]
 		final_theme["bg"] = final_theme["subAlt"]
@@ -206,6 +207,15 @@ func _ready():
 
 func cycle_theme() -> void:
 	current_theme_idx = (current_theme_idx + 1) % themes.size()
+	apply_theme(themes[current_theme_idx])
+
+func pick_random_theme() -> void:
+	if themes.size() <= 1:
+		return
+	var next_idx = randi() % themes.size()
+	while next_idx == current_theme_idx:
+		next_idx = randi() % themes.size()
+	current_theme_idx = next_idx
 	apply_theme(themes[current_theme_idx])
 
 func get_contrasting_cursor_color(theme: Dictionary) -> Color:
@@ -268,7 +278,7 @@ func apply_theme(theme: Dictionary) -> void:
 								]),
 				current_theme_colors[key],
 				final_theme[key],
-				0.6
+				1.5
 			)
 			
 	if mouse_instance and mouse_instance.has_method("set_cursor_color"):
@@ -278,7 +288,7 @@ func apply_theme(theme: Dictionary) -> void:
 				mouse_instance.set_cursor_color(c),
 			current_mouse_color,
 			target_mouse_color,
-			0.6
+			1.5
 		)
 
 var shadow_tilemaps: Array = []
