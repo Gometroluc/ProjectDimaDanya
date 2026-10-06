@@ -58,4 +58,3 @@ func exit():
 	if fg:
 		fg.scale = Vector2.ONE
 	player.jump_scale = 1.0
-	player.is_jumping = false

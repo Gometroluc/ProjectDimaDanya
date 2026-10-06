@@ -20,6 +20,7 @@ var spin_dir: float = 1.0
 var direction: Vector2 = Vector2.ZERO
 var absolute_direction: Vector2 = Vector2.ZERO
 var spin_velocity: float = 0.08
+var is_dashing: bool = false
 var is_jumping: bool = false
 var dead: bool = false
 
@@ -134,14 +135,15 @@ func set_shape(shape_name: String, skip_tween: bool = false) -> void:
 func check_pads_collisions():
 	for i in bounce_pad_detection.get_overlapping_areas():
 		if i.is_in_group("jump_pad"):
-			if i != current_jump_pad:
+			if not is_jumping:
 				current_jump_pad = i
 				fsm.change_state(fsm.jumped)
-			return
+			return true
 		elif i.is_in_group("bounce_pad"):
 			if i != current_bounce_pad:
 				current_bounce_pad = i
 				fsm.change_state(fsm.bounced)
-			return
+			return true
 	current_bounce_pad = null
 	current_jump_pad = null
+	return false

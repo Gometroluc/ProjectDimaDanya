@@ -4,16 +4,17 @@ extends State
 func enter():
 	player.spin_velocity = 0.08
 	player.is_jumping = false
+	player.is_dashing = false
 	
 func update_process(delta: float):
 	player.apply_spinning(delta)
 	player.apply_friction(delta)
-	player.check_pads_collisions()
 	
-	for i in player.hitbox.get_overlapping_bodies():
-		if i.is_in_group('enemy') or i.is_in_group('lava'):
-			if not player.dead:
-				fsm.change_state(fsm.dead)
+	if not player.check_pads_collisions():
+		for i in player.hitbox.get_overlapping_bodies():
+			if i.is_in_group('enemy') or i.is_in_group('lava'):
+				if not player.dead:
+					fsm.change_state(fsm.dead)
 	
 func handle_input(event: InputEvent):
 	if event.is_action_pressed("dash"):

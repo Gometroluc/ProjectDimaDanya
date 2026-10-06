@@ -6,7 +6,7 @@ var tween: Tween = null
 
 func enter():
 	player.spin_velocity = 0.04
-	player.is_jumping = true
+	player.is_dashing = true
 	dash_timer = 0.4
 	player.velocity = dash_velocity * player.direction
 	player.dash_sound.pitch_scale = randf_range(0.6, 0.7)

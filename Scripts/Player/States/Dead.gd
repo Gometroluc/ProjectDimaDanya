@@ -6,6 +6,8 @@ var death_timer: float = 0.5
 func enter():
 	death_timer = 0.5
 	player.friction = 6.0
+	player.is_jumping = false
+	player.is_dashing = false
 	
 	if tween and tween.is_valid():
 		tween.kill()
