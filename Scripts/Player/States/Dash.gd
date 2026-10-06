@@ -7,6 +7,7 @@ var tween: Tween = null
 func enter():
 	player.spin_velocity = 0.04
 	player.is_dashing = true
+	player.jumped = false
 	dash_timer = 0.4
 	player.velocity = dash_velocity * player.direction
 	player.dash_sound.pitch_scale = randf_range(0.6, 0.7)
@@ -41,7 +42,7 @@ func update_process(delta: float):
 		
 	player.apply_spinning(delta)
 	player.apply_friction(delta)
-	player.check_pads_collisions()
+	player.check_pads_collisions(true)
 	
 	for i in player.hitbox.get_overlapping_bodies():
 		if i.is_in_group('enemy'):
@@ -98,6 +99,11 @@ func handle_input(event: InputEvent):
 		player.spin_dir = 1
 	if event.is_action_pressed("change_dir"):
 		player.spin_dir = -player.spin_dir
+	if event.is_action_pressed("dash"):
+		if player.is_on_jump_pad:
+			player.check_pads_collisions()
+			player.jumped = true
+			fsm.change_state(fsm.jumped)
 
 func exit():
 	if tween and tween.is_valid():

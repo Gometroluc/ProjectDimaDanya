@@ -1,8 +1,8 @@
 @tool
 extends StaticBody2D
 
-var explosion_timer: float = 3
-var safe_timer: float = 1.5
+@export var explosion_timer: float = 3
+var safe_timer: float = 0.0
 var blinking: bool = false
 var exploding: bool = false
 var tween: Tween = null
@@ -16,6 +16,7 @@ var explode_tween: Tween = null
 @onready var camera: Camera2D = %Camera
 
 func _ready():
+	safe_timer = explosion_timer - 1.6
 	if not Engine.is_editor_hint():
 		if poly:
 			poly.visible = true
@@ -71,8 +72,8 @@ func explode():
 	explode_tween = create_tween().set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_EXPO)
 	
 	explode_tween.tween_property(explosion_circle, "modulate:a", 1.5, 0.1)
-	explode_tween.tween_property(explosion_circle, "modulate:a", 0.0, 0.3)
-	explode_tween.parallel().tween_property(poly, "modulate:a", 0.0, 0.3)
+	explode_tween.tween_property(explosion_circle, "modulate:a", 0.0, 0.15)
+	explode_tween.parallel().tween_property(poly, "modulate:a", 0.0, 0.15)
 	
 	await tween.finished
 	queue_free()

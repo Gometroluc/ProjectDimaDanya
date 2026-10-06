@@ -1,12 +1,16 @@
 extends State
 
 var jump_timer: float = 0.8
+var jump_velocity: float = 80.0
 var tween: Tween = null
 
 func enter():
 	player.spin_velocity = 0.08
 	player.is_jumping = true
 	jump_timer = 0.8
+	
+	if player.jumped:
+		player.velocity = jump_velocity * player.direction
 	
 	player.dash_sound.pitch_scale = randf_range(1.2, 1.4)
 	player.dash_sound.volume_db = -2.0
@@ -49,6 +53,12 @@ func handle_input(event: InputEvent):
 		player.spin_dir = 1
 	if event.is_action_pressed("change_dir"):
 		player.spin_dir = -player.spin_dir
+	if event.is_action_pressed("dash"):
+		if player.jumped: return
+		elif player.is_on_jump_pad:
+			player.jumped = true
+			if player.check_pads_collisions(false, true):
+				fsm.change_state(fsm.jumped)
 
 func exit():
 	if tween and tween.is_valid():

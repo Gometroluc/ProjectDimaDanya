@@ -10,6 +10,7 @@ extends CharacterBody2D
 @onready var direction_triangle_shadow: Polygon2D = $Visuals/Shadows/DirectionTriangleShadow
 @onready var bounce_pad_detection: Area2D = $BouncePadDetection
 @onready var fsm: FiniteStateMachine = $FSM
+@onready var camera: Camera2D = %Camera
 
 var current_bounce_pad: Area2D = null
 var current_jump_pad: Area2D = null
@@ -22,6 +23,8 @@ var absolute_direction: Vector2 = Vector2.ZERO
 var spin_velocity: float = 0.08
 var is_dashing: bool = false
 var is_jumping: bool = false
+var is_on_jump_pad: bool = false
+var jumped: bool = false
 var dead: bool = false
 
 func _ready() -> void:
@@ -132,18 +135,29 @@ func set_shape(shape_name: String, skip_tween: bool = false) -> void:
 			var t = create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_ELASTIC)
 			t.tween_property(active_shape, "scale", Vector2.ONE, 0.6)
 
-func check_pads_collisions():
+func check_pads_collisions(bounce_only = false, force = false):
+	is_on_jump_pad = false
+	var collided = false
+	
 	for i in bounce_pad_detection.get_overlapping_areas():
-		if i.is_in_group("jump_pad"):
-			if not is_jumping:
-				current_jump_pad = i
-				fsm.change_state(fsm.jumped)
-			return true
-		elif i.is_in_group("bounce_pad"):
+		if i.is_in_group("bounce_pad"):
 			if i != current_bounce_pad:
 				current_bounce_pad = i
 				fsm.change_state(fsm.bounced)
 			return true
-	current_bounce_pad = null
-	current_jump_pad = null
-	return false
+		
+		elif i.is_in_group("jump_pad"):
+			is_on_jump_pad = true
+			collided = true
+			
+			if bounce_only: continue
+			
+			if not is_jumping or force:
+				current_jump_pad = i
+				fsm.change_state(fsm.jumped)
+			return true
+			
+	if not collided:
+		current_bounce_pad = null
+		current_jump_pad = null
+		return false

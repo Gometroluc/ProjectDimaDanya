@@ -14,6 +14,9 @@ func enter():
 	
 	tween = create_tween().set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_EXPO)
 	tween.tween_property(player.visuals, "scale", Vector2.ZERO, 0.3)
+	
+	await tween.finished
+	player.camera.shake()
 
 func update_process(delta: float):
 	player.apply_friction(delta)

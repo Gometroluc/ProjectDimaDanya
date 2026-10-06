@@ -5,6 +5,7 @@ func enter():
 	player.spin_velocity = 0.08
 	player.is_jumping = false
 	player.is_dashing = false
+	player.jumped = false
 	
 func update_process(delta: float):
 	player.apply_spinning(delta)
