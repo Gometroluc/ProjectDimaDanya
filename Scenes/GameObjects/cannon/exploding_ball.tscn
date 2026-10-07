@@ -1,0 +1,66 @@
+[gd_scene format=3 uid="uid://dmc7pqeov4tdi"]
+
+[ext_resource type="Script" uid="uid://byiy8cukpyrmq" path="res://Scripts/cannon/exploding_ball.gd" id="1_ufyy7"]
+[ext_resource type="Script" uid="uid://yvlgfgpo386j" path="res://Scripts/ShadowGenerator.gd" id="2_ndxg7"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_o7eua"]
+radius = 3.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_ndxg7"]
+radius = 26.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_ufyy7"]
+radius = 26.0
+
+[node name="ExplodingBall" type="StaticBody2D" unique_id=67619557 groups=["enemy"]]
+collision_layer = 2
+script = ExtResource("1_ufyy7")
+
+[node name="DetonationArea" type="Area2D" parent="." unique_id=300174038]
+collision_mask = 2
+
+[node name="Shape" type="CollisionShape2D" parent="DetonationArea" unique_id=954891242]
+shape = SubResource("CircleShape2D_o7eua")
+
+[node name="ShockwaveArea" type="Area2D" parent="." unique_id=737324144]
+collision_layer = 2
+
+[node name="Shape" type="CollisionShape2D" parent="ShockwaveArea" unique_id=823682168]
+shape = SubResource("CircleShape2D_ndxg7")
+disabled = true
+
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1030228639]
+shape = SubResource("CircleShape2D_ufyy7")
+disabled = true
+
+[node name="RemoteTransform2D" type="RemoteTransform2D" parent="." unique_id=714008762]
+remote_path = NodePath("../BallCanvas/Polygon")
+update_scale = false
+
+[node name="BallCanvas" type="CanvasLayer" parent="." unique_id=593190267]
+layer = 130
+follow_viewport_enabled = true
+
+[node name="Polygon" type="Polygon2D" parent="BallCanvas" unique_id=548176390]
+visible = false
+z_index = 20
+color = Color(0.9764706, 0.14901961, 0.44705883, 1)
+polygon = PackedVector2Array(0, -3, 2, -2, 3, 0, 2, 2, 0, 3, -2, 2, -3, 0, -2, -2)
+
+[node name="DangerCircle" type="Line2D" parent="BallCanvas" unique_id=1035622253]
+modulate = Color(0.9764706, 0.14901961, 0.44705883, 0)
+points = PackedVector2Array(7, -25, 13, -22, 18, -18, 22, -13, 25, -7, 26, 0, 25, 7, 22, 13, 18, 18, 13, 22, 7, 25, 0, 26, -7, 25, -13, 22, -18, 18, -22, 13, -25, 7, -26, 0, -25, -7, -22, -13, -18, -18, -13, -22, -7, -25, 0, -26)
+closed = true
+width = 2.0
+
+[node name="Shockwave" type="Line2D" parent="BallCanvas" unique_id=630563767]
+modulate = Color(0.9764706, 0.14901961, 0.44705883, 0)
+points = PackedVector2Array(7, -25, 13, -22, 18, -18, 22, -13, 25, -7, 26, 0, 25, 7, 22, 13, 18, 18, 13, 22, 7, 25, 0, 26, -7, 25, -13, 22, -18, 18, -22, 13, -25, 7, -26, 0, -25, -7, -22, -13, -18, -18, -13, -22, -7, -25, 0, -26)
+closed = true
+width = 2.0
+
+[node name="ShadowGenerator" type="Node" parent="." unique_id=2132402983]
+script = ExtResource("2_ndxg7")
+
+[connection signal="area_entered" from="DetonationArea" to="." method="_on_detonation_area_area_entered"]
+[connection signal="body_entered" from="ShockwaveArea" to="." method="_on_area_body_entered"]

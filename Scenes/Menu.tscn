@@ -1,0 +1,12 @@
+[gd_scene format=3 uid="uid://6jddu013ej0x"]
+
+[ext_resource type="Script" uid="uid://bwitt1jkiuk7o" path="res://Scripts/UI/Menu.gd" id="1_6pedr"]
+[ext_resource type="PackedScene" uid="uid://b7lsnrc75wi6" path="res://Scenes/Menus/main.tscn" id="2_6pedr"]
+
+[node name="Menu" type="CanvasLayer" unique_id=1319532443]
+process_mode = 3
+layer = 200
+script = ExtResource("1_6pedr")
+
+[node name="Main" parent="." unique_id=323909169 instance=ExtResource("2_6pedr")]
+visible = false

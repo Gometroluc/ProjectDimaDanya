@@ -17,6 +17,7 @@ config/features=PackedStringArray("4.7", "Forward Plus")
 [autoload]
 
 Global="*res://Scripts/Global.gd"
+ThemeManager="*uid://usktm4dlr3kq"
 
 [display]
 

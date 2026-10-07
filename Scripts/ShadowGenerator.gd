@@ -39,3 +39,6 @@ func _process(delta):
 func _exit_tree():
 	if is_instance_valid(shadow):
 		shadow.queue_free()
+
+func modulate(mod):
+	shadow.modulate = mod
