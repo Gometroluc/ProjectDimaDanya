@@ -16,7 +16,12 @@ var current_jump_pad: Area2D = null
 var jump_scale: float = 1.0
 var shadows_offset: Vector2 = Vector2(3,3)
 var friction: float = 4.0
-var spin_dir: float = 1.0
+var spin_dir: float = 1.0:
+	set(val):
+		if val != 0 and val != spin_dir:
+			spin_dir = val
+			if is_node_ready() and not dead:
+				play_spin_switch_sound()
 var direction: Vector2 = Vector2.ZERO
 var absolute_direction: Vector2 = Vector2.ZERO
 var spin_velocity: float = 0.08
@@ -108,6 +113,23 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.keycode == KEY_R:
 			if not dead:
 				fsm.change_state(fsm.dead)
+
+func play_spin_switch_sound() -> void:
+	if not is_instance_valid(dash_sound):
+		return
+	var switch_snd: AudioStreamPlayer = dash_sound.duplicate()
+	add_child(switch_snd)
+	
+	switch_snd.volume_db = -6.0
+	var start_pitch: float = 1.1 if spin_dir > 0 else 1.5
+	var target_pitch: float = 1.5 if spin_dir > 0 else 1.1
+	
+	switch_snd.pitch_scale = start_pitch
+	switch_snd.play()
+	
+	var tw = switch_snd.create_tween()
+	tw.tween_property(switch_snd, "pitch_scale", target_pitch, 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	switch_snd.finished.connect(switch_snd.queue_free)
 
 func respawn() -> void:
 	global_position = Global.start_pos
