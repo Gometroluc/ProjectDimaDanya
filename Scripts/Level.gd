@@ -13,6 +13,10 @@ func _ready() -> void:
 
 func spawn_death_markers() -> void:
 	for marker_pos in Global.death_markers[scene_file_path]:
+		add_death_marker(marker_pos)
+
+func add_death_marker(marker_pos: Vector2) -> void:
+	if is_instance_valid(death_markers_container):
 		var marker = death_marker_scene.instantiate()
 		death_markers_container.add_child(marker)
 		marker.global_position = marker_pos

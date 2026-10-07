@@ -5,6 +5,8 @@ var poly = null
 
 func set_poly(polygon):
 	poly = polygon
+	if is_instance_valid(shadow):
+		return
 	var canvas = get_tree().get_first_node_in_group("shadow_tilemaps")
 	if canvas:
 		shadow = Polygon2D.new()
@@ -20,6 +22,7 @@ func set_poly(polygon):
 func _process(delta):
 	if poly == null: return
 	if is_instance_valid(shadow) and is_instance_valid(poly):
+		shadow.visible = poly.visible and poly.is_visible_in_tree()
 		shadow.global_transform = poly.global_transform
 		var current_offset = Vector2(3, 3)
 		var final_pos = shadow.global_position + current_offset
@@ -41,4 +44,5 @@ func _exit_tree():
 		shadow.queue_free()
 
 func modulate(mod):
-	shadow.modulate = mod
+	if is_instance_valid(shadow):
+		shadow.modulate = mod

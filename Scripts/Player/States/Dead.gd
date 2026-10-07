@@ -5,6 +5,7 @@ var death_timer: float = 0.5
 
 func enter():
 	death_timer = 0.7
+	player.dead = true
 	player.friction = 6.0
 	player.is_jumping = false
 	player.is_dashing = false
@@ -14,6 +15,23 @@ func enter():
 	
 	tween = create_tween().set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_CUBIC)
 	tween.tween_property(player.visuals, "scale", Vector2.ZERO, 0.6)
+	
+	play_death_sound()
+	
+	if Global.has_method("pick_random_theme"):
+		Global.pick_random_theme()
+
+func play_death_sound():
+	if is_instance_valid(player) and "dash_sound" in player and is_instance_valid(player.dash_sound):
+		var death_snd = player.dash_sound.duplicate()
+		player.add_child(death_snd)
+		death_snd.pitch_scale = randf_range(0.22, 0.28)
+		death_snd.volume_db = 3.0
+		death_snd.play()
+		
+		var sound_tween = death_snd.create_tween()
+		sound_tween.tween_property(death_snd, "pitch_scale", 0.05, 0.5)
+		death_snd.finished.connect(death_snd.queue_free)
 
 func update_process(delta: float):
 	player.apply_friction(delta)
@@ -25,9 +43,16 @@ func update_process(delta: float):
 			return
 			
 		Global.register_death(player.global_position)
-		if Global.has_method("pick_random_theme"):
-			Global.pick_random_theme()
-		get_tree().reload_current_scene()
+		var level = get_tree().current_scene
+		if is_instance_valid(level) and level.has_method("add_death_marker"):
+			level.add_death_marker(player.global_position)
+			
+		var balls = get_tree().get_nodes_in_group("exploding_ball")
+		for ball in balls:
+			if is_instance_valid(ball) and ball.has_method("reset_ball"):
+				ball.reset_ball()
+				
+		player.respawn()
 
 func is_any_ball_exploding() -> bool:
 	var balls = get_tree().get_nodes_in_group("exploding_ball")

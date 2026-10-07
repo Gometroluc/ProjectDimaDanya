@@ -11,6 +11,9 @@ var exploding: bool = false
 var tween: Tween = null
 var explode_tween: Tween = null
 
+var initial_explosion_timer: float = 3.0
+var is_exploded: bool = false
+
 @onready var poly: Polygon2D = $BallCanvas/Polygon
 @onready var danger_circle: Line2D = $BallCanvas/DangerCircle
 @onready var shockwave: Line2D = $BallCanvas/Shockwave
@@ -22,29 +25,12 @@ var explode_tween: Tween = null
 
 func _ready():
 	add_to_group("exploding_ball")
+	initial_explosion_timer = explosion_timer
 	safe_timer = explosion_timer - 1.6
 	
 	if not Engine.is_editor_hint():
-		if poly:
-			poly.visible = false
-			shadow_generator.set_poly(poly)
-			shadow_generator.modulate(Color(1, 1, 1, 0))
-			
-			# Wait 0.5s while hidden before appearing
-			await get_tree().create_timer(0.5).timeout
-			
-			if is_instance_valid(poly):
-				poly.scale = Vector2.ZERO
-				poly.modulate.a = 0.0
-				poly.visible = true
-				
-				var spawn_tween = create_tween().set_parallel(true).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
-				spawn_tween.tween_property(poly, "scale", Vector2.ONE, 0.45)
-				spawn_tween.tween_property(poly, "modulate:a", 1.0, 0.45)
-				
-				if is_instance_valid(shadow_generator) and "shadow" in shadow_generator and is_instance_valid(shadow_generator.shadow):
-					spawn_tween.tween_property(shadow_generator.shadow, "modulate:a", 0.2, 0.45)
-			
+		spawn_appearance()
+		
 		var global_node = get_node_or_null("/root/Global")
 		if global_node:
 			if global_node.has_signal("theme_color_changed"):
@@ -56,12 +42,51 @@ func _ready():
 		if poly:
 			poly.visible = false
 
+func spawn_appearance():
+	if poly:
+		poly.visible = false
+		shadow_generator.set_poly(poly)
+		shadow_generator.modulate(Color(1, 1, 1, 0))
+		
+		await get_tree().create_timer(0.5).timeout
+		
+		if is_instance_valid(poly) and not exploding and not is_exploded:
+			poly.scale = Vector2.ZERO
+			poly.modulate.a = 0.0
+			poly.visible = true
+			
+			var spawn_tween = create_tween().set_parallel(true).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+			spawn_tween.tween_property(poly, "scale", Vector2.ONE, 0.45)
+			spawn_tween.tween_property(poly, "modulate:a", 1.0, 0.45)
+			
+			if is_instance_valid(shadow_generator) and "shadow" in shadow_generator and is_instance_valid(shadow_generator.shadow):
+				spawn_tween.tween_property(shadow_generator.shadow, "modulate:a", 0.2, 0.45)
+
+func reset_ball():
+	if explode_tween and explode_tween.is_valid():
+		explode_tween.kill()
+	if tween and tween.is_valid():
+		tween.kill()
+		
+	explosion_timer = initial_explosion_timer
+	safe_timer = explosion_timer - 1.6
+	blinking = false
+	exploding = false
+	is_exploded = false
+	
+	shape.disabled = true
+	wave_shape.disabled = true
+	if is_instance_valid(danger_circle): danger_circle.modulate.a = 0.0
+	if is_instance_valid(shockwave): shockwave.modulate.a = 0.0
+	
+	spawn_appearance()
+
 func _process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		queue_redraw()
 		return
 	
-	if exploding: return
+	if exploding or is_exploded: return
 	update_timers(delta)
 	
 	if is_instance_valid(poly): poly.global_position = global_position
@@ -73,6 +98,8 @@ func _draw():
 		draw_colored_polygon(poly.polygon, poly.color)
 		
 func update_timers(delta):
+	if exploding or is_exploded: return
+	
 	# EXPLOSION TIMER
 	if explosion_timer > 0.0:
 		explosion_timer -= delta
@@ -86,7 +113,7 @@ func update_timers(delta):
 		blink()
 
 func explode(delay := 0.0):
-	if exploding: return
+	if exploding or is_exploded: return
 	exploding = true
 	
 	if delay > 0.0:
@@ -120,10 +147,16 @@ func explode(delay := 0.0):
 	
 	await explode_tween.finished
 	exploded.emit()
-	queue_free()
+	is_exploded = true
+	exploding = false
+	shape.disabled = true
+	wave_shape.disabled = true
+	if is_instance_valid(poly): poly.visible = false
+	if is_instance_valid(danger_circle): danger_circle.modulate.a = 0.0
+	if is_instance_valid(shockwave): shockwave.modulate.a = 0.0
 
 func blink():
-	if blinking: return
+	if blinking or exploding or is_exploded: return
 	blinking = true
 	
 	if tween and tween.is_valid():
@@ -146,5 +179,5 @@ func _on_theme_color_changed(color_key, color):
 func _on_detonation_area_area_entered(area: Area2D) -> void:
 	if Engine.is_editor_hint(): return
 	if area == shockwave_area: return
-	if exploding: return
+	if exploding or is_exploded: return
 	explode(detonation_delay)

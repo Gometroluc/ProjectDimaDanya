@@ -106,9 +106,27 @@ func _unhandled_input(event: InputEvent) -> void:
 				swoosh.play()
 				swoosh.finished.connect(swoosh.queue_free)
 		elif event.keycode == KEY_R:
-			if Global.has_method("pick_random_theme"):
-				Global.pick_random_theme()
-			get_tree().reload_current_scene()
+			if not dead:
+				fsm.change_state(fsm.dead)
+
+func respawn() -> void:
+	global_position = Global.start_pos
+	velocity = Vector2.ZERO
+	friction = 4.0
+	is_jumping = false
+	is_dashing = false
+	dead = false
+	current_spin_velocity = 0.0
+	visuals.rotation = 0.0
+	
+	if visuals:
+		visuals.scale = Vector2.ZERO
+		visuals.modulate.a = 0.0
+		var spawn_tween = create_tween().set_parallel(true).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+		spawn_tween.tween_property(visuals, "scale", Vector2.ONE, 0.6)
+		spawn_tween.tween_property(visuals, "modulate:a", 1.0, 0.5)
+		
+	fsm.change_state(fsm.idle)
 
 func set_shape(shape_name: String, skip_tween: bool = false) -> void:
 	var active_shape = null

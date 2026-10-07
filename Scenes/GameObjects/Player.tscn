@@ -74,14 +74,14 @@ color = Color(0.12156863, 0.1254902, 0.105882354, 1)
 polygon = PackedVector2Array(-6, -6, 6, 0, -6, 6, -2.8, 0)
 
 [node name="PlayerCanvas" type="CanvasLayer" parent="." unique_id=1562834690]
-layer = 130
+layer = 135
 follow_viewport_enabled = true
 
 [node name="ForegroundVisuals" type="Node2D" parent="PlayerCanvas" unique_id=753320362]
 scale = Vector2(0.28, 0.28)
 
 [node name="Square" type="Polygon2D" parent="PlayerCanvas/ForegroundVisuals" unique_id=650273197]
-z_index = 10
+z_index = 30
 rotation = 0.7853982
 scale = Vector2(0.9999998, 0.9999998)
 color = Color(0.6509804, 0.8862745, 0.18039216, 1)
@@ -89,24 +89,24 @@ polygon = PackedVector2Array(-16, -16, 16, -16, 16, 16, -16, 16)
 
 [node name="Circle" type="Polygon2D" parent="PlayerCanvas/ForegroundVisuals" unique_id=821822227]
 visible = false
-z_index = 10
+z_index = 30
 color = Color(0.6509804, 0.8862745, 0.18039216, 1)
 polygon = PackedVector2Array(0, -16, 6, -15, 11, -11, 15, -6, 16, 0, 15, 6, 11, 11, 6, 15, 0, 16, -6, 15, -11, 11, -15, 6, -16, 0, -15, -6, -11, -11, -6, -15)
 
 [node name="Triangle" type="Polygon2D" parent="PlayerCanvas/ForegroundVisuals" unique_id=1053513370]
 visible = false
-z_index = 10
+z_index = 30
 color = Color(0.6509804, 0.8862745, 0.18039216, 1)
 polygon = PackedVector2Array(18, 0, -14, 18, -14, -18)
 
 [node name="Star" type="Polygon2D" parent="PlayerCanvas/ForegroundVisuals" unique_id=321707260]
 visible = false
-z_index = 10
+z_index = 30
 color = Color(0.6509804, 0.8862745, 0.18039216, 1)
 polygon = PackedVector2Array(0, -22, 6, -8, 20, -6, 10, 4, 12, 17, 0, 11, -12, 17, -10, 4, -20, -6, -6, -8)
 
 [node name="DirectionTriangle" type="Polygon2D" parent="PlayerCanvas/ForegroundVisuals" unique_id=56581348]
-z_index = 10
+z_index = 30
 position = Vector2(40, 0)
 scale = Vector2(1.2, 2)
 color = Color(0.9764706, 0.14901961, 0.44705883, 1)
