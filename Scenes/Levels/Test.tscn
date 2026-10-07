@@ -1,14 +1,14 @@
 [gd_scene format=4 uid="uid://htkoegfnmf1c"]
 
 [ext_resource type="PackedScene" uid="uid://cdj34qbaf502a" path="res://Scenes/GameObjects/Player.tscn" id="1_cmgem"]
-[ext_resource type="Script" uid="uid://cyrogal0mcd8t" path="res://Scripts/Level.gd" id="1_detqq"]
-[ext_resource type="Script" uid="uid://p16pu7bgm7e6" path="res://Scripts/Camera.gd" id="1_yo840"]
-[ext_resource type="PackedScene" uid="uid://ifjs51reb143" path="res://Scenes/GameObjects/tilemap.tscn" id="2_iwbsa"]
-[ext_resource type="PackedScene" uid="uid://bff65i64y6ycf" path="res://Scenes/GameObjects/BouncePad.tscn" id="3_1hdcq"]
-[ext_resource type="PackedScene" uid="uid://o58wk21voyow" path="res://Scenes/GameObjects/Lava.tscn" id="3_jrtxw"]
-[ext_resource type="PackedScene" path="res://Scenes/GameObjects/ShadowTilemap.tscn" id="5_1hdcq"]
-[ext_resource type="PackedScene" uid="uid://dmc7pqeov4tdi" path="res://Scenes/GameObjects/cannon/exploding_ball.tscn" id="9_yo840"]
-[ext_resource type="PackedScene" uid="uid://b8f4vdlwvh7rk" path="res://Scenes/GameObjects/JumpPad.tscn" id="jump_pad"]
+[ext_resource type="Script" uid="uid://cyrogal0mcd8t" path="res://Scripts/Environment/Level.gd" id="1_detqq"]
+[ext_resource type="Script" uid="uid://p16pu7bgm7e6" path="res://Scripts/Objects/Camera.gd" id="1_yo840"]
+[ext_resource type="PackedScene" uid="uid://ifjs51reb143" path="res://Scenes/GameObjects/Environment/tilemap.tscn" id="2_iwbsa"]
+[ext_resource type="PackedScene" uid="uid://bff65i64y6ycf" path="res://Scenes/GameObjects/Pads/BouncePad.tscn" id="3_1hdcq"]
+[ext_resource type="PackedScene" uid="uid://o58wk21voyow" path="res://Scenes/GameObjects/Hazards/Lava.tscn" id="3_jrtxw"]
+[ext_resource type="PackedScene" path="res://Scenes/GameObjects/Environment/ShadowTilemap.tscn" id="5_1hdcq"]
+[ext_resource type="PackedScene" uid="uid://dmc7pqeov4tdi" path="res://Scenes/GameObjects/Hazards/exploding_ball.tscn" id="9_yo840"]
+[ext_resource type="PackedScene" uid="uid://b8f4vdlwvh7rk" path="res://Scenes/GameObjects/Pads/JumpPad.tscn" id="jump_pad"]
 
 [node name="Test" type="Node2D" unique_id=439141177]
 position = Vector2(-482, 1)

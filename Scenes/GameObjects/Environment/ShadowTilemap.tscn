@@ -2,7 +2,7 @@
 
 [ext_resource type="Texture2D" uid="uid://f46y8ybq7i1y" path="res://Assets/UI and Tilemap/Tilemap.png" id="1_shadow"]
 [ext_resource type="Shader" path="res://Shaders/local_palette_swap.gdshader" id="1_shader"]
-[ext_resource type="Script" path="res://Scripts/ShadowTilemap.gd" id="1_script"]
+[ext_resource type="Script" path="res://Scripts/Environment/ShadowTilemap.gd" id="1_script"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_shadow"]
 shader = ExtResource("1_shader")

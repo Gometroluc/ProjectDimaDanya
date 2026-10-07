@@ -176,7 +176,7 @@ func _ready():
 	add_child(canvas)
 	
 	# Spawn mouse
-	var mouse_scene = load("res://Scenes/mouse.tscn")
+	var mouse_scene = load("res://Scenes/UI/mouse.tscn")
 	if mouse_scene:
 		mouse_instance = mouse_scene.instantiate()
 		add_child(mouse_instance)

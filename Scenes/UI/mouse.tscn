@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://cchd46uydiseq"]
 
-[ext_resource type="Script" uid="uid://du5f3i8ppytug" path="res://Scripts/mouse.gd" id="1_3ber4"]
+[ext_resource type="Script" uid="uid://du5f3i8ppytug" path="res://Scripts/UI/mouse.gd" id="1_3ber4"]
 
 [node name="Mouse" type="CanvasLayer" unique_id=613730847]
 process_mode = 3

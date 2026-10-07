@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://dmc7pqeov4tdi"]
 
-[ext_resource type="Script" uid="uid://byiy8cukpyrmq" path="res://Scripts/cannon/exploding_ball.gd" id="1_ufyy7"]
-[ext_resource type="Script" uid="uid://yvlgfgpo386j" path="res://Scripts/ShadowGenerator.gd" id="2_ndxg7"]
+[ext_resource type="Script" uid="uid://byiy8cukpyrmq" path="res://Scripts/Hazards/exploding_ball.gd" id="1_ufyy7"]
+[ext_resource type="Script" uid="uid://yvlgfgpo386j" path="res://Scripts/Environment/ShadowGenerator.gd" id="2_ndxg7"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_o7eua"]
 radius = 3.0

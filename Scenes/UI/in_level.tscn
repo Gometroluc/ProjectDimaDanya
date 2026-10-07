@@ -1,15 +1,15 @@
-[gd_scene format=3 uid="uid://b7lsnrc75wi6"]
+[gd_scene format=3 uid="uid://d1a4o86bxccfo"]
 
-[ext_resource type="Script" uid="uid://im677v40po14" path="res://Scripts/UI/Objects/Button.gd" id="1_nardx"]
-[ext_resource type="FontFile" uid="uid://dmsa1vytebkfv" path="res://Fonts/slkscr.ttf" id="1_ojkwd"]
-[ext_resource type="Script" uid="uid://dh8pkm04xip5x" path="res://Scripts/UI/Objects/Selection.gd" id="3_lyihy"]
-[ext_resource type="Script" uid="uid://bu0stepnoi6kd" path="res://Scripts/UI/IUShadowGenerator.gd" id="4_jm5y7"]
+[ext_resource type="Script" uid="uid://im677v40po14" path="res://Scripts/UI/Button.gd" id="1_558m1"]
+[ext_resource type="FontFile" uid="uid://dmsa1vytebkfv" path="res://Fonts/slkscr.ttf" id="1_snj4h"]
+[ext_resource type="Script" uid="uid://dh8pkm04xip5x" path="res://Scripts/UI/Selection.gd" id="3_b80q1"]
+[ext_resource type="Script" uid="uid://bu0stepnoi6kd" path="res://Scripts/UI/IUShadowGenerator.gd" id="4_s0hmg"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bg"]
 bg_color = Color(0.12156863, 0.1254902, 0.105882354, 0.23921569)
 
 [sub_resource type="FontVariation" id="FontVariation_28flt"]
-base_font = ExtResource("1_ojkwd")
+base_font = ExtResource("1_snj4h")
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_iukft"]
 bg_color = Color(0.12156863, 0.1254902, 0.105882354, 0)
@@ -23,7 +23,7 @@ bg_color = Color(0.12156863, 0.1254902, 0.105882354, 0)
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_1ehe0"]
 bg_color = Color(0.12156863, 0.1254902, 0.105882354, 0)
 
-[node name="Main" type="Control" unique_id=323909169]
+[node name="InLevel" type="Control" unique_id=368089665]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -31,7 +31,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Background" type="Panel" parent="." unique_id=1084975802]
+[node name="Background" type="Panel" parent="." unique_id=1455462818]
 z_index = -10
 layout_mode = 1
 anchors_preset = 15
@@ -41,35 +41,7 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_bg")
 
-[node name="BackgroundPolygons" type="Control" parent="." unique_id=611836995]
-anchors_preset = 0
-offset_right = 40.0
-offset_bottom = 40.0
-
-[node name="Polygon" type="Polygon2D" parent="BackgroundPolygons" unique_id=1245315926]
-color = Color(0.15294118, 0.15686275, 0.13333334, 1)
-polygon = PackedVector2Array(0, 144, 11, 144, 103, 0, 0, 0)
-
-[node name="Polygon2" type="Polygon2D" parent="BackgroundPolygons" unique_id=1993456635]
-position = Vector2(177, 21)
-color = Color(0.15294118, 0.15686275, 0.13333334, 1)
-polygon = PackedVector2Array(-23, 123, 79, 123, 79, -21, 56, -21)
-
-[node name="Polygon3" type="Polygon2D" parent="BackgroundPolygons" unique_id=333971756]
-z_index = 20
-position = Vector2(225.00002, 99)
-scale = Vector2(1.5, 1.5)
-color = Color(0.39215687, 0.043137256, 0.17254902, 1)
-polygon = PackedVector2Array(0, -12, 4.5, -11.2, 8.5, -8.5, 11.2, -4.5, 12, 0, 11.2, 4.5, 8.5, 8.5, 4.5, 11.2, 0, 12, -4.5, 11.2, -8.5, 8.5, -11.2, 4.5, -12, 0, -11.2, -4.5, -8.5, -8.5, -4.5, -11.2)
-
-[node name="Polygon4" type="Polygon2D" parent="BackgroundPolygons" unique_id=1976831445]
-z_index = 20
-position = Vector2(38, 35)
-scale = Vector2(1.5, 1.5)
-color = Color(0.47058824, 0.34901962, 0.39607844, 1)
-polygon = PackedVector2Array(4.5, -11.2, 4.5, 11.2, -16.666668, 1.333334)
-
-[node name="MarginContainer" type="MarginContainer" parent="." unique_id=1047701100]
+[node name="MarginContainer" type="MarginContainer" parent="." unique_id=1568462507]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -85,17 +57,17 @@ theme_override_constants/margin_top = 16
 theme_override_constants/margin_right = 16
 theme_override_constants/margin_bottom = 16
 
-[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer" unique_id=1654878921]
+[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer" unique_id=933098245]
 layout_mode = 2
 theme_override_constants/separation = 16
 alignment = 1
 
-[node name="TitleContainer" type="MarginContainer" parent="MarginContainer/VBoxContainer" unique_id=299307561]
+[node name="TitleContainer" type="MarginContainer" parent="MarginContainer/VBoxContainer" unique_id=1310938149]
 layout_mode = 2
 theme_override_constants/margin_top = -11
 theme_override_constants/margin_bottom = 0
 
-[node name="Title" type="Label" parent="MarginContainer/VBoxContainer/TitleContainer" unique_id=698050229]
+[node name="Title" type="Label" parent="MarginContainer/VBoxContainer/TitleContainer" unique_id=249883142]
 texture_filter = 1
 layout_mode = 2
 theme_override_fonts/font = SubResource("FontVariation_28flt")
@@ -104,12 +76,12 @@ text = "Menu"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Buttons" type="VBoxContainer" parent="MarginContainer/VBoxContainer" unique_id=313706290]
+[node name="Buttons" type="VBoxContainer" parent="MarginContainer/VBoxContainer" unique_id=27575301]
 layout_mode = 2
 theme_override_constants/separation = 4
 alignment = 1
 
-[node name="Options" type="Button" parent="MarginContainer/VBoxContainer/Buttons" unique_id=285520668]
+[node name="Continue" type="Button" parent="MarginContainer/VBoxContainer/Buttons" unique_id=1261689846]
 texture_filter = 1
 custom_minimum_size = Vector2(60, 16)
 layout_mode = 2
@@ -122,16 +94,16 @@ theme_override_styles/normal = SubResource("StyleBoxFlat_iukft")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_28flt")
 theme_override_styles/hover = SubResource("StyleBoxFlat_48xlc")
 theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
-text = "Options"
-script = ExtResource("1_nardx")
+text = "Continue"
+script = ExtResource("1_558m1")
 
-[node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/Buttons/Options" unique_id=599608558]
+[node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/Buttons/Continue" unique_id=1392050018]
 z_index = -1
-position = Vector2(29, 7)
+position = Vector2(30, 7.5)
 color = Color(0.99215686, 0.5921569, 0.12156863, 1)
 polygon = PackedVector2Array(-27, -6, 32, -6, 27, 6, -32, 6)
 
-[node name="Levels" type="Button" parent="MarginContainer/VBoxContainer/Buttons" unique_id=1961364440]
+[node name="Restart" type="Button" parent="MarginContainer/VBoxContainer/Buttons" unique_id=245718215]
 texture_filter = 1
 custom_minimum_size = Vector2(60, 16)
 layout_mode = 2
@@ -144,16 +116,16 @@ theme_override_styles/normal = SubResource("StyleBoxFlat_iukft")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_28flt")
 theme_override_styles/hover = SubResource("StyleBoxFlat_48xlc")
 theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
-text = "Levels"
-script = ExtResource("1_nardx")
+text = "Restart"
+script = ExtResource("1_558m1")
 
-[node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/Buttons/Levels" unique_id=1352383645]
+[node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/Buttons/Restart" unique_id=280124216]
 z_index = -1
-position = Vector2(29, 7)
+position = Vector2(26.5, 7.5)
 color = Color(0.99215686, 0.5921569, 0.12156863, 1)
 polygon = PackedVector2Array(-27, -6, 32, -6, 27, 6, -32, 6)
 
-[node name="About" type="Button" parent="MarginContainer/VBoxContainer/Buttons" unique_id=1220142075]
+[node name="ToMain" type="Button" parent="MarginContainer/VBoxContainer/Buttons" unique_id=1107752254]
 texture_filter = 1
 custom_minimum_size = Vector2(60, 16)
 layout_mode = 2
@@ -166,27 +138,27 @@ theme_override_styles/normal = SubResource("StyleBoxFlat_iukft")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_28flt")
 theme_override_styles/hover = SubResource("StyleBoxFlat_48xlc")
 theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
-text = "About"
-script = ExtResource("1_nardx")
+text = "To Main"
+script = ExtResource("1_558m1")
 
-[node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/Buttons/About" unique_id=1655520037]
+[node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/Buttons/ToMain" unique_id=1731447134]
 z_index = -1
-position = Vector2(29, 7)
+position = Vector2(19.5, 7.5)
 color = Color(0.99215686, 0.5921569, 0.12156863, 1)
 polygon = PackedVector2Array(-27, -6, 32, -6, 27, 6, -32, 6)
 
-[node name="Selection" type="Control" parent="." unique_id=1018753960]
+[node name="Selection" type="Control" parent="." unique_id=1342491684]
 anchors_preset = 0
 offset_left = 94.0
 offset_top = 59.0
 offset_right = 94.0
 offset_bottom = 59.0
-script = ExtResource("3_lyihy")
+script = ExtResource("3_b80q1")
 
-[node name="Polygon" type="Polygon2D" parent="Selection" unique_id=1197726933]
+[node name="Polygon" type="Polygon2D" parent="Selection" unique_id=1605207106]
 color = Color(0.4, 0.8509804, 0.9372549, 1)
 polygon = PackedVector2Array(-2, -3, -2, 3, 4, 0)
 
-[node name="UIShadowGenerator" type="Node" parent="." unique_id=2076053606]
+[node name="UIShadowGenerator" type="Node" parent="." unique_id=1629246354]
 unique_name_in_owner = true
-script = ExtResource("4_jm5y7")
+script = ExtResource("4_s0hmg")
