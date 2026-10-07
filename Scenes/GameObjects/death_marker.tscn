@@ -1,0 +1,27 @@
+[gd_scene format=4 uid="uid://sleqtujj6e5r"]
+
+[ext_resource type="Texture2D" uid="uid://f46y8ybq7i1y" path="res://Assets/UI and Tilemap/Tilemap.png" id="1_f1gwp"]
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_io2ud"]
+texture = ExtResource("1_f1gwp")
+texture_region_size = Vector2i(1, 1)
+0:0/0 = 0
+1:0/0 = 0
+2:0/0 = 0
+3:0/0 = 0
+4:0/0 = 0
+5:0/0 = 0
+6:0/0 = 0
+7:0/0 = 0
+
+[sub_resource type="TileSet" id="TileSet_nyhde"]
+tile_size = Vector2i(1, 1)
+sources/0 = SubResource("TileSetAtlasSource_io2ud")
+
+[node name="DeathMarker" type="Node2D" unique_id=2119223874]
+z_index = 1000
+
+[node name="Visual" type="TileMapLayer" parent="." unique_id=784025031]
+modulate = Color(1, 1, 1, 0.54901963)
+tile_map_data = PackedByteArray("AAACAAEAAAABAAAAAAD+//3/AAABAAAAAAACAP3/AAABAAAAAAD+/wEAAAABAAAAAAABAAAAAAABAAAAAAD//wAAAAABAAAAAAD///7/AAABAAAAAAABAP7/AAABAAAAAAAAAP//AAABAAAAAAA=")
+tile_set = SubResource("TileSet_nyhde")
