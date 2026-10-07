@@ -11,6 +11,7 @@
 [ext_resource type="PackedScene" uid="uid://b8f4vdlwvh7rk" path="res://Scenes/GameObjects/JumpPad.tscn" id="jump_pad"]
 
 [node name="Test" type="Node2D" unique_id=439141177]
+position = Vector2(-482, 1)
 script = ExtResource("1_detqq")
 
 [node name="Camera" type="Camera2D" parent="." unique_id=336216461]
@@ -43,6 +44,7 @@ position = Vector2(-71, 33)
 
 [node name="ShadowTilemap" parent="ShadowTilemapCanvas" index="0"]
 modulate = Color(1, 1, 1, 0.25)
+position = Vector2(-482, 1)
 
 [node name="DeathMarkers" type="CanvasLayer" parent="." unique_id=639508986]
 layer = 129

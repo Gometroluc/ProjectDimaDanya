@@ -21,11 +21,21 @@ func update_process(delta: float):
 	if death_timer > 0.0:
 		death_timer -= delta
 	else:
+		if is_any_ball_exploding():
+			return
+			
 		Global.register_death(player.global_position)
 		if Global.has_method("pick_random_theme"):
 			Global.pick_random_theme()
 		get_tree().reload_current_scene()
-	
+
+func is_any_ball_exploding() -> bool:
+	var balls = get_tree().get_nodes_in_group("exploding_ball")
+	for ball in balls:
+		if is_instance_valid(ball) and "exploding" in ball and ball.exploding:
+			return true
+	return false
+
 func handle_input(event: InputEvent):
 	pass
 
