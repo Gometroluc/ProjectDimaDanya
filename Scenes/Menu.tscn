@@ -9,4 +9,3 @@ layer = 200
 script = ExtResource("1_6pedr")
 
 [node name="Main" parent="." unique_id=323909169 instance=ExtResource("2_6pedr")]
-visible = false

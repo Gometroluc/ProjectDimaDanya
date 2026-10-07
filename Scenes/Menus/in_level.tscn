@@ -1,7 +1,9 @@
 [gd_scene format=3 uid="uid://d1a4o86bxccfo"]
 
-[ext_resource type="Script" uid="uid://im677v40po14" path="res://Scripts/Button.gd" id="1_558m1"]
+[ext_resource type="Script" uid="uid://im677v40po14" path="res://Scripts/UI/Objects/Button.gd" id="1_558m1"]
 [ext_resource type="FontFile" uid="uid://dmsa1vytebkfv" path="res://Fonts/slkscr.ttf" id="1_snj4h"]
+[ext_resource type="Script" uid="uid://dh8pkm04xip5x" path="res://Scripts/UI/Objects/Selection.gd" id="3_b80q1"]
+[ext_resource type="Script" uid="uid://bu0stepnoi6kd" path="res://Scripts/UI/IUShadowGenerator.gd" id="4_s0hmg"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bg"]
 bg_color = Color(0.12156863, 0.1254902, 0.105882354, 0.23921569)
@@ -28,7 +30,6 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("1_558m1")
 
 [node name="Background" type="Panel" parent="." unique_id=1455462818]
 z_index = -10
@@ -77,13 +78,15 @@ vertical_alignment = 1
 
 [node name="Buttons" type="VBoxContainer" parent="MarginContainer/VBoxContainer" unique_id=27575301]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 4
 alignment = 1
 
 [node name="Continue" type="Button" parent="MarginContainer/VBoxContainer/Buttons" unique_id=1261689846]
 texture_filter = 1
+custom_minimum_size = Vector2(60, 16)
 layout_mode = 2
 size_flags_horizontal = 4
+offset_transform_enabled = true
 theme_override_colors/font_color = Color(0.9384497, 0.9384497, 0.93844944, 1)
 theme_override_fonts/font = SubResource("FontVariation_28flt")
 theme_override_font_sizes/font_size = 9
@@ -92,17 +95,20 @@ theme_override_styles/pressed = SubResource("StyleBoxFlat_28flt")
 theme_override_styles/hover = SubResource("StyleBoxFlat_48xlc")
 theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
 text = "Continue"
+script = ExtResource("1_558m1")
 
 [node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/Buttons/Continue" unique_id=1392050018]
 z_index = -1
-position = Vector2(21, -1.5)
+position = Vector2(30, 7.5)
 color = Color(0.99215686, 0.5921569, 0.12156863, 1)
-polygon = PackedVector2Array(-23, 0, 28, 0, 23, 12, -28, 12)
+polygon = PackedVector2Array(-27, -6, 32, -6, 27, 6, -32, 6)
 
 [node name="Restart" type="Button" parent="MarginContainer/VBoxContainer/Buttons" unique_id=245718215]
 texture_filter = 1
+custom_minimum_size = Vector2(60, 16)
 layout_mode = 2
 size_flags_horizontal = 4
+offset_transform_enabled = true
 theme_override_colors/font_color = Color(0.9384497, 0.9384497, 0.93844944, 1)
 theme_override_fonts/font = SubResource("FontVariation_28flt")
 theme_override_font_sizes/font_size = 9
@@ -111,17 +117,20 @@ theme_override_styles/pressed = SubResource("StyleBoxFlat_28flt")
 theme_override_styles/hover = SubResource("StyleBoxFlat_48xlc")
 theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
 text = "Restart"
+script = ExtResource("1_558m1")
 
 [node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/Buttons/Restart" unique_id=280124216]
 z_index = -1
-position = Vector2(17.5, -1.5)
+position = Vector2(26.5, 7.5)
 color = Color(0.99215686, 0.5921569, 0.12156863, 1)
-polygon = PackedVector2Array(-23, 0, 28, 0, 23, 12, -28, 12)
+polygon = PackedVector2Array(-27, -6, 32, -6, 27, 6, -32, 6)
 
 [node name="ToMain" type="Button" parent="MarginContainer/VBoxContainer/Buttons" unique_id=1107752254]
 texture_filter = 1
+custom_minimum_size = Vector2(60, 16)
 layout_mode = 2
 size_flags_horizontal = 4
+offset_transform_enabled = true
 theme_override_colors/font_color = Color(0.9384497, 0.9384497, 0.93844944, 1)
 theme_override_fonts/font = SubResource("FontVariation_28flt")
 theme_override_font_sizes/font_size = 9
@@ -130,12 +139,13 @@ theme_override_styles/pressed = SubResource("StyleBoxFlat_28flt")
 theme_override_styles/hover = SubResource("StyleBoxFlat_48xlc")
 theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
 text = "To Main"
+script = ExtResource("1_558m1")
 
 [node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/Buttons/ToMain" unique_id=1731447134]
 z_index = -1
-position = Vector2(10.5, -1.5)
+position = Vector2(19.5, 7.5)
 color = Color(0.99215686, 0.5921569, 0.12156863, 1)
-polygon = PackedVector2Array(-23, 0, 28, 0, 23, 12, -28, 12)
+polygon = PackedVector2Array(-27, -6, 32, -6, 27, 6, -32, 6)
 
 [node name="Selection" type="Control" parent="." unique_id=1342491684]
 anchors_preset = 0
@@ -143,7 +153,12 @@ offset_left = 94.0
 offset_top = 59.0
 offset_right = 94.0
 offset_bottom = 59.0
+script = ExtResource("3_b80q1")
 
 [node name="Polygon" type="Polygon2D" parent="Selection" unique_id=1605207106]
 color = Color(0.4, 0.8509804, 0.9372549, 1)
 polygon = PackedVector2Array(-2, -3, -2, 3, 4, 0)
+
+[node name="UIShadowGenerator" type="Node" parent="." unique_id=1629246354]
+unique_name_in_owner = true
+script = ExtResource("4_s0hmg")
