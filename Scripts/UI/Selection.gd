@@ -11,7 +11,7 @@ var click_tween: Tween
 var current_target: Control = null
 
 @onready var polygon: Polygon2D = $Polygon
-@onready var shadow_generator: UIShadowGenerator = %UIShadowGenerator
+@onready var shadow_generator = %UIShadowGenerator
 
 func _ready() -> void:
 	get_viewport().gui_focus_changed.connect(_on_focus_changed)
