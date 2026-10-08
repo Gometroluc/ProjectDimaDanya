@@ -1,6 +1,6 @@
 extends Node2D
 
-@export var shadow_opacity: float = 0.4
+@export var shadow_opacity: float = 0.25
 @export var force_black: bool = true
 
 @onready var player = get_parent().get_parent()

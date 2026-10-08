@@ -1,0 +1,32 @@
+[gd_scene format=4 uid="uid://b28472a283741"]
+
+[ext_resource type="Script" uid="uid://cyrogal0mcd8t" path="res://Scripts/Environment/Level.gd" id="1_level"]
+[ext_resource type="Script" uid="uid://p16pu7bgm7e6" path="res://Scripts/Objects/Camera.gd" id="2_camera"]
+[ext_resource type="PackedScene" uid="uid://cdj34qbaf502a" path="res://Scenes/GameObjects/Player.tscn" id="3_player"]
+[ext_resource type="PackedScene" uid="uid://ifjs51reb143" path="res://Scenes/GameObjects/Environment/tilemap.tscn" id="4_tilemap"]
+[ext_resource type="PackedScene" uid="uid://d1a4o86bxccfo" path="res://Scenes/UI/in_level.tscn" id="5_pause"]
+[ext_resource type="PackedScene" path="res://Scenes/GameObjects/Environment/ShadowTilemap.tscn" id="6_shadow"]
+
+[node name="Level2" type="Node2D" unique_id=987123987]
+script = ExtResource("1_level")
+
+[node name="PauseUI" type="CanvasLayer" parent="." unique_id=811946264]
+layer = 150
+
+[node name="InLevel" parent="PauseUI" unique_id=1729083131 instance=ExtResource("5_pause")]
+visible = true
+
+[node name="Camera" type="Camera2D" parent="." unique_id=336216461]
+unique_name_in_owner = true
+script = ExtResource("2_camera")
+
+[node name="Environment" type="Node2D" parent="." unique_id=370859226]
+
+[node name="Tilemap" parent="Environment" unique_id=676441565 instance=ExtResource("4_tilemap")]
+z_index = -10
+position = Vector2(-81, 53)
+tile_map_data = PackedByteArray("AADd/wsAAgAHAAAAAADd/wwAAgAHAAAAAADd/w0AAgAHAAAAAADd/w4AAgAHAAAAAADd/w8AAgAHAAAAAADb/wsAAgAGAAAAAADb/wwAAgAGAAAAAADb/w0AAgAGAAAAAADb/w4AAgAGAAAAAADb/w8AAgAGAAAAAADZ/wsAAgAFAAAAAADZ/wwAAgAFAAAAAADZ/w0AAgAFAAAAAADZ/w4AAgAFAAAAAADZ/w8AAgAFAAAAAADX/wsAAgAEAAAAAADX/wwAAgAEAAAAAADX/w0AAgAEAAAAAADX/w4AAgAEAAAAAADX/w8AAgAEAAAAAADV/wsAAgADAAAAAADV/wwAAgADAAAAAADV/w0AAgADAAAAAADV/w4AAgADAAAAAADV/w8AAgADAAAAAAA=")
+
+[node name="ShadowTilemapCanvas" parent="Environment" unique_id=1751406468 instance=ExtResource("6_shadow")]
+
+[node name="Player" parent="." unique_id=129384756 instance=ExtResource("3_player")]

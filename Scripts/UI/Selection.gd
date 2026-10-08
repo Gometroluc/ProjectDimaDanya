@@ -16,7 +16,20 @@ var current_target: Control = null
 func _ready() -> void:
 	get_viewport().gui_focus_changed.connect(_on_focus_changed)
 	
-	shadow_generator.generate_shadow(self, polygon)
+	if shadow_generator:
+		shadow_generator.generate_shadow(self, polygon)
+		
+	var global_node = get_node_or_null("/root/Global")
+	if global_node:
+		if global_node.has_signal("theme_color_changed"):
+			global_node.theme_color_changed.connect(_on_theme_color_changed)
+		if "current_theme_colors" in global_node and not global_node.current_theme_colors.is_empty():
+			if global_node.current_theme_colors.has("caret") and is_instance_valid(polygon):
+				polygon.color = global_node.current_theme_colors["caret"]
+
+func _on_theme_color_changed(color_key: String, color: Color) -> void:
+	if color_key == "caret" and is_instance_valid(polygon):
+		polygon.color = color
 
 func _on_focus_changed(node: Control) -> void:
 	if current_target:
@@ -44,6 +57,12 @@ func move_to(target: Control) -> void:
 	tween = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tween.tween_property(self, "global_position", target_pos, anim_duration)
 	
+func _process(delta: float) -> void:
+	if is_instance_valid(current_target) and "polygon" in current_target and is_instance_valid(current_target.polygon):
+		if not (tween and tween.is_running()) and not (click_tween and click_tween.is_running()):
+			var target_pos = current_target.polygon.global_position + offset
+			global_position = global_position.lerp(target_pos, 20.0 * delta)
+
 func click() -> void:
 	if not current_target:
 		return

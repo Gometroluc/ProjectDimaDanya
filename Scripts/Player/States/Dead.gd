@@ -16,6 +16,11 @@ func enter():
 	tween = create_tween().set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_CUBIC)
 	tween.tween_property(player.visuals, "scale", Vector2.ZERO, 0.6)
 	
+	var balls = get_tree().get_nodes_in_group("exploding_ball")
+	for ball in balls:
+		if is_instance_valid(ball) and ball.has_method("disappear"):
+			ball.disappear(0.5)
+			
 	play_death_sound()
 	
 	if Global.has_method("pick_random_theme"):
@@ -42,10 +47,10 @@ func update_process(delta: float):
 		if is_any_ball_exploding():
 			return
 			
-		Global.register_death(player.global_position)
-		var level = get_tree().current_scene
-		if is_instance_valid(level) and level.has_method("add_death_marker"):
-			level.add_death_marker(player.global_position)
+		# Global.register_death(player.global_position)
+		# var level = get_tree().current_scene
+		# if is_instance_valid(level) and level.has_method("add_death_marker"):
+		# 	level.add_death_marker(player.global_position)
 			
 		var balls = get_tree().get_nodes_in_group("exploding_ball")
 		for ball in balls:

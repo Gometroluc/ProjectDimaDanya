@@ -2,8 +2,26 @@ extends Node
 
 #region ThemesManagement
 var current_theme_idx: int = 0
-var current_shape_index: int = 0
+const SAVE_PATH: String = "user://settings.cfg"
+
+var current_shape_index: int = 0:
+	set(val):
+		current_shape_index = val
+		save_shape()
+
+func save_shape() -> void:
+	var config = ConfigFile.new()
+	config.load(SAVE_PATH)
+	config.set_value("player", "shape_index", current_shape_index)
+	config.save(SAVE_PATH)
+
+func load_shape() -> void:
+	var config = ConfigFile.new()
+	var err = config.load(SAVE_PATH)
+	if err == OK:
+		current_shape_index = config.get_value("player", "shape_index", 0)
 signal theme_color_changed(color_key: String, color: Color)
+var saved_level_path: String = "res://Scenes/Levels/Test.tscn"
 var start_pos: Vector2 = Vector2.ZERO
 
 var palette_shader: ShaderMaterial
@@ -161,6 +179,8 @@ var color_tween: Tween
 
 
 func _ready():
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	load_shape()
 	var canvas = CanvasLayer.new()
 	canvas.layer = 128 
 	
@@ -191,10 +211,6 @@ func _ready():
 	randomize()
 	current_theme_idx = randi() % themes.size()
 	var final_theme = themes[current_theme_idx].duplicate()
-	if final_theme["bg"].get_luminance() < final_theme["subAlt"].get_luminance():
-		var temp = final_theme["bg"]
-		final_theme["bg"] = final_theme["subAlt"]
-		final_theme["subAlt"] = temp
 
 	for key in final_theme.keys():
 		if key != "name" and typeof(final_theme[key]) == TYPE_COLOR:
@@ -205,11 +221,16 @@ func _ready():
 	if mouse_instance and mouse_instance.has_method("set_cursor_color"):
 		mouse_instance.set_cursor_color(current_mouse_color)
 
+var theme_locked: bool = false
+signal theme_lock_changed(is_locked: bool)
+
 func cycle_theme() -> void:
 	current_theme_idx = (current_theme_idx + 1) % themes.size()
 	apply_theme(themes[current_theme_idx])
 
 func pick_random_theme() -> void:
+	if theme_locked:
+		return
 	if themes.size() <= 1:
 		return
 	var next_idx = randi() % themes.size()
@@ -218,35 +239,20 @@ func pick_random_theme() -> void:
 	current_theme_idx = next_idx
 	apply_theme(themes[current_theme_idx])
 
+func toggle_theme_lock() -> bool:
+	theme_locked = !theme_locked
+	theme_lock_changed.emit(theme_locked)
+	return theme_locked
+
 func get_contrasting_cursor_color(theme: Dictionary) -> Color:
-	var brightest = Color.BLACK
-	var darkest = Color.WHITE
-	var max_lum = -1.0
-	var min_lum = 2.0
-	
-	for key in theme.keys():
-		if key != "name" and typeof(theme[key]) == TYPE_COLOR:
-			var lum = theme[key].get_luminance()
-			if lum > max_lum:
-				max_lum = lum
-				brightest = theme[key]
-			if lum < min_lum:
-				min_lum = lum
-				darkest = theme[key]
-				
-	# If background is bright use darkest color. if not use the brightest.
-	if theme["bg"].get_luminance() > 0.5:
-		return darkest
+	var bg_color = theme.get("bg", Color.BLACK)
+	if bg_color.get_luminance() < 0.5:
+		return Color.WHITE
 	else:
-		return brightest
+		return Color.BLACK
 
 func apply_theme(theme: Dictionary) -> void:
 	var final_theme = theme.duplicate()
-	
-	if final_theme["bg"].get_luminance() < final_theme["subAlt"].get_luminance():
-		var temp = final_theme["bg"]
-		final_theme["bg"] = final_theme["subAlt"]
-		final_theme["subAlt"] = temp
 
 	var target_mouse_color = get_contrasting_cursor_color(final_theme)
 	
@@ -254,30 +260,26 @@ func apply_theme(theme: Dictionary) -> void:
 		color_tween.kill()
 		
 	color_tween = create_tween()
+	color_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	color_tween.set_parallel(true)
 	color_tween.set_trans(Tween.TRANS_CUBIC)
 	color_tween.set_ease(Tween.EASE_IN_OUT)
 
+	shadow_tilemaps = shadow_tilemaps.filter(func(tm): return is_instance_valid(tm))
+
 	for key in final_theme.keys():
 		if key != "name" and typeof(final_theme[key]) == TYPE_COLOR:
+			var color_key = key
 			color_tween.tween_method(
 				func(c: Color):
-					current_theme_colors[key] = c
-					palette_shader.set_shader_parameter("new_" + key, c)
-					theme_color_changed.emit(key, c)
+					current_theme_colors[color_key] = c
+					palette_shader.set_shader_parameter("new_" + color_key, c)
 					for tm in shadow_tilemaps:
 						if is_instance_valid(tm):
-							tm.set_shader_parameter("new_" + key, c)
-							if tm.has_method("set_lava_colors"):
-								tm.set_lava_colors([
-									current_theme_colors.get("error", Color.RED),
-									current_theme_colors.get("errorExtra", Color.RED),
-									current_theme_colors.get("colorfulError", Color.RED),
-									current_theme_colors.get("colorfulErrorExtra", Color.RED),
-									current_theme_colors.get("main", Color.RED)
-								]),
-				current_theme_colors[key],
-				final_theme[key],
+							tm.set_shader_parameter("new_" + color_key, c)
+					theme_color_changed.emit(color_key, c),
+				current_theme_colors[color_key],
+				final_theme[color_key],
 				1.5
 			)
 			
@@ -300,15 +302,6 @@ func register_shadow_tilemap(tm) -> void:
 	for key in BASE_REFERENCE_COLORS.keys():
 		tm.set_shader_parameter("base_" + key, BASE_REFERENCE_COLORS[key])
 		tm.set_shader_parameter("new_" + key, current_theme_colors[key])
-		
-	if tm.has_method("set_lava_colors"):
-		tm.set_lava_colors([
-			current_theme_colors.get("error", Color.RED),
-			current_theme_colors.get("errorExtra", Color.RED),
-			current_theme_colors.get("colorfulError", Color.RED),
-			current_theme_colors.get("colorfulErrorExtra", Color.RED),
-			current_theme_colors.get("main", Color.RED)
-		])
 
 #endregion
 
@@ -325,4 +318,124 @@ func register_death(position: Vector2) -> void:
 	
 	death_markers[level_path].append(position)
 	print(death_markers)
+#endregion
+
+#region SceneTransitions
+var is_scene_transitioning: bool = false
+
+func change_scene_smooth(target_path: String, duration: float = 0.55) -> void:
+	if is_scene_transitioning:
+		return
+	is_scene_transitioning = true
+	
+	ResourceLoader.load_threaded_request(target_path)
+	
+	var canvas = CanvasLayer.new()
+	canvas.layer = 210
+	canvas.process_mode = Node.PROCESS_MODE_ALWAYS
+	
+	var rect = ColorRect.new()
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.color = current_theme_colors.get("bg", Color.BLACK)
+	rect.modulate.a = 0.0
+	rect.process_mode = Node.PROCESS_MODE_ALWAYS
+	
+	canvas.add_child(rect)
+	add_child(canvas)
+	
+	var fade_in = create_tween()
+	fade_in.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	fade_in.tween_property(rect, "modulate:a", 1.0, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	await fade_in.finished
+	
+	while ResourceLoader.load_threaded_get_status(target_path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		await get_tree().process_frame
+		
+	get_tree().paused = false
+	var packed_scene = ResourceLoader.load_threaded_get(target_path)
+	if packed_scene is PackedScene:
+		get_tree().change_scene_to_packed(packed_scene)
+	else:
+		get_tree().change_scene_to_file(target_path)
+		
+	await get_tree().process_frame
+	
+	rect.color = current_theme_colors.get("bg", Color.BLACK)
+	
+	var fade_out = create_tween()
+	fade_out.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	fade_out.tween_property(rect, "modulate:a", 0.0, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	await fade_out.finished
+	
+	canvas.queue_free()
+	is_scene_transitioning = false
+
+func reload_scene_smooth(duration: float = 0.55) -> void:
+	if is_scene_transitioning:
+		return
+	is_scene_transitioning = true
+	
+	var canvas = CanvasLayer.new()
+	canvas.layer = 210
+	canvas.process_mode = Node.PROCESS_MODE_ALWAYS
+	
+	var rect = ColorRect.new()
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.color = current_theme_colors.get("bg", Color.BLACK)
+	rect.modulate.a = 0.0
+	rect.process_mode = Node.PROCESS_MODE_ALWAYS
+	
+	canvas.add_child(rect)
+	add_child(canvas)
+	
+	var fade_in = create_tween()
+	fade_in.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	fade_in.tween_property(rect, "modulate:a", 1.0, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	await fade_in.finished
+	
+	get_tree().paused = false
+	get_tree().reload_current_scene()
+	
+	await get_tree().process_frame
+	
+	rect.color = current_theme_colors.get("bg", Color.BLACK)
+	
+	var fade_out = create_tween()
+	fade_out.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	fade_out.tween_property(rect, "modulate:a", 0.0, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	await fade_out.finished
+	
+	canvas.queue_free()
+	is_scene_transitioning = false
+
+func play_level_start_transition(duration: float = 0.35) -> void:
+	if is_scene_transitioning:
+		return
+	is_scene_transitioning = true
+	
+	var canvas = CanvasLayer.new()
+	canvas.layer = 210
+	canvas.process_mode = Node.PROCESS_MODE_ALWAYS
+	
+	var rect = ColorRect.new()
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.color = current_theme_colors.get("bg", Color.BLACK)
+	rect.modulate.a = 1.0
+	rect.process_mode = Node.PROCESS_MODE_ALWAYS
+	
+	canvas.add_child(rect)
+	add_child(canvas)
+	
+	await get_tree().process_frame
+	
+	var fade_out = create_tween()
+	fade_out.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	fade_out.tween_property(rect, "modulate:a", 0.0, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	await fade_out.finished
+	
+	canvas.queue_free()
+	is_scene_transitioning = false
 #endregion

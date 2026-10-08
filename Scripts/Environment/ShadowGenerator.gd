@@ -12,7 +12,7 @@ func set_poly(polygon):
 		shadow = Polygon2D.new()
 		shadow.polygon = poly.polygon
 		shadow.color = Color.BLACK
-		shadow.modulate.a = 0.2
+		shadow.modulate.a = 0.25
 		var group = canvas.get_node_or_null("ShadowGroup")
 		if group:
 			group.call_deferred("add_child", shadow)
@@ -23,9 +23,9 @@ func _process(delta):
 	if poly == null: return
 	if is_instance_valid(shadow) and is_instance_valid(poly):
 		shadow.visible = poly.visible and poly.is_visible_in_tree()
-		shadow.global_transform = poly.global_transform
-		var current_offset = Vector2(3, 3)
-		var final_pos = shadow.global_position + current_offset
+		shadow.global_rotation = poly.global_rotation
+		shadow.global_scale = poly.global_scale
+		var final_pos = poly.global_position + Vector2(3, 3)
 		
 		var lava_offset = Vector2.ZERO
 		var lavas = get_tree().get_nodes_in_group("enemy")

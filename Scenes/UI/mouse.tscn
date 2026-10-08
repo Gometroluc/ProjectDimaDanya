@@ -4,10 +4,11 @@
 
 [node name="Mouse" type="CanvasLayer" unique_id=613730847]
 process_mode = 3
-layer = 129
+layer = 1024
 script = ExtResource("1_3ber4")
 
 [node name="CursorPolygon" type="Polygon2D" parent="." unique_id=2004109044]
+z_index = 4096
 rotation = -2.35619
 scale = Vector2(0.2971491, 0.23071148)
 offset = Vector2(-6, 0)

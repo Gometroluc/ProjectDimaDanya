@@ -3,6 +3,8 @@ extends CanvasLayer
 @onready var tilemap = $ShadowTilemap
 
 func _ready() -> void:
+	if tilemap:
+		tilemap.modulate.a = 0.25
 	if Global.has_method("register_shadow_tilemap"):
 		Global.register_shadow_tilemap(self)
 	call_deferred("generate_lava_shadows")

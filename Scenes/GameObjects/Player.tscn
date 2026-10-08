@@ -45,7 +45,7 @@ remote_path = NodePath("../PlayerCanvas/ForegroundVisuals")
 [node name="Shadows" type="Node2D" parent="Visuals" unique_id=636248462]
 z_index = -1
 script = ExtResource("2_3eois")
-shadow_opacity = 0.2
+shadow_opacity = 0.25
 
 [node name="SquareShadow" type="Polygon2D" parent="Visuals/Shadows" unique_id=1946209562]
 rotation = 0.7853982

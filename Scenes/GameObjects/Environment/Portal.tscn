@@ -1,0 +1,38 @@
+[gd_scene format=3 uid="uid://c8v412j817029"]
+
+[ext_resource type="Script" uid="uid://m4osgh8covbx" path="res://Scripts/Environment/Portal.gd" id="1_portal"]
+[ext_resource type="Script" uid="uid://yvlgfgpo386j" path="res://Scripts/Environment/ShadowGenerator.gd" id="2_shadow_gen"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_portal"]
+radius = 8.0
+
+[node name="Portal" type="Area2D" unique_id=741098231]
+collision_layer = 0
+script = ExtResource("1_portal")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=987123456]
+shape = SubResource("CircleShape2D_portal")
+
+[node name="ShadowGenerator" type="Node" parent="." unique_id=129384756]
+script = ExtResource("2_shadow_gen")
+
+[node name="RemoteTransform2D" type="RemoteTransform2D" parent="." unique_id=892347102]
+remote_path = NodePath("../PortalCanvas/Visuals")
+
+[node name="PortalCanvas" type="CanvasLayer" parent="." unique_id=901823746]
+layer = 130
+follow_viewport_enabled = true
+
+[node name="Visuals" type="Node2D" parent="PortalCanvas" unique_id=561928374]
+
+[node name="OuterRing" type="Polygon2D" parent="PortalCanvas/Visuals" unique_id=238471928]
+color = Color(0.4, 0.851, 0.937, 1)
+polygon = PackedVector2Array(0, -9, 4, -6, 9, 0, 4, 6, 0, 9, -4, 6, -9, 0, -4, -6)
+
+[node name="InnerRing" type="Polygon2D" parent="PortalCanvas/Visuals" unique_id=384719283]
+color = Color(0.902, 0.859, 0.455, 1)
+polygon = PackedVector2Array(0, -6, 6, 0, 0, 6, -6, 0)
+
+[node name="CoreRing" type="Polygon2D" parent="PortalCanvas/Visuals" unique_id=485719284]
+color = Color(0.651, 0.886, 0.18, 1)
+polygon = PackedVector2Array(0, -3, 3, 0, 0, 3, -3, 0)

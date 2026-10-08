@@ -3,6 +3,9 @@ extends Camera2D
 var shake_decay: float = 15.0
 var shake_strength: float = 0.0
 
+func _ready() -> void:
+	add_to_group("camera")
+
 func _process(delta: float) -> void:
 	if shake_strength > 0.0:
 		shake_strength = move_toward(shake_strength, 0.0, shake_decay * delta)

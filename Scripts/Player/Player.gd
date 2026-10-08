@@ -28,8 +28,20 @@ var spin_velocity: float = 0.08
 var is_dashing: bool = false
 var is_jumping: bool = false
 var dead: bool = false
+@export var is_preview: bool = false:
+	set(val):
+		is_preview = val
+		if is_preview:
+			spin_velocity = 0.03
+			if is_node_ready() and is_instance_valid(fsm):
+				fsm.process_mode = Node.PROCESS_MODE_DISABLED
 
 func _ready() -> void:
+	if is_preview:
+		spin_velocity = 0.03
+		if is_instance_valid(fsm):
+			fsm.process_mode = Node.PROCESS_MODE_DISABLED
+	add_to_group("player")
 	Global.start_pos = global_position
 	Global.theme_color_changed.connect(_on_theme_color_changed)
 	
@@ -62,6 +74,11 @@ func _on_theme_color_changed(color_key: String, color: Color) -> void:
 		direction_triangle_shadow.color = color
 
 func _process(delta: float) -> void:
+	if is_preview:
+		shadows.update_shadows(shadows_offset, delta)
+		apply_spinning(delta)
+		return
+
 	if velocity != Vector2.ZERO:
 		absolute_direction = velocity.normalized()
 		
@@ -88,8 +105,16 @@ var current_shape_index: int = 0
 var shape_names: Array = ["Square", "Circle", "Triangle", "Star"]
 
 func _unhandled_input(event: InputEvent) -> void:
+	if is_preview:
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_1:
+		if event.keycode == KEY_R:
+			var global_node = get_node_or_null("/root/Global")
+			if is_instance_valid(global_node) and global_node.has_method("reload_scene_smooth"):
+				global_node.reload_scene_smooth()
+			else:
+				get_tree().reload_current_scene()
+		elif event.keycode == KEY_1:
 			current_shape_index = (current_shape_index + 1) % shape_names.size()
 			Global.current_shape_index = current_shape_index
 			set_shape(shape_names[current_shape_index])
@@ -110,9 +135,43 @@ func _unhandled_input(event: InputEvent) -> void:
 				swoosh.volume_db = 2.0
 				swoosh.play()
 				swoosh.finished.connect(swoosh.queue_free)
-		elif event.keycode == KEY_R:
-			if not dead:
-				fsm.change_state(fsm.dead)
+
+var last_pan_time: float = 0.0
+
+func handle_rotation_input(event: InputEvent) -> void:
+	if dead or is_preview:
+		return
+		
+	var current_time = Time.get_ticks_msec() / 1000.0
+	
+	# macOS two-finger trackpad pan gesture
+	if event is InputEventPanGesture:
+		if abs(event.delta.x) > 0.15 or abs(event.delta.y) > 0.15:
+			if current_time - last_pan_time > 0.15:
+				last_pan_time = current_time
+				if abs(event.delta.x) > abs(event.delta.y):
+					spin_dir = 1.0 if event.delta.x > 0 else -1.0
+				else:
+					spin_dir = 1.0 if event.delta.y > 0 else -1.0
+			return
+
+	if event.is_action_pressed("change_dir"):
+		spin_dir = -spin_dir
+	elif event is InputEventMouseButton and event.pressed:
+		if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_LEFT, MOUSE_BUTTON_WHEEL_RIGHT]:
+			if current_time - last_pan_time > 0.15:
+				last_pan_time = current_time
+				spin_dir = -spin_dir
+			return
+	elif event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_A or event.keycode == KEY_LEFT:
+			spin_dir = -1.0
+		elif event.keycode == KEY_D or event.keycode == KEY_RIGHT:
+			spin_dir = 1.0
+	elif event.is_action_pressed("ui_left"):
+		spin_dir = -1.0
+	elif event.is_action_pressed("ui_right"):
+		spin_dir = 1.0
 
 func play_spin_switch_sound() -> void:
 	if not is_instance_valid(dash_sound):
@@ -139,7 +198,8 @@ func respawn() -> void:
 	is_dashing = false
 	dead = false
 	current_spin_velocity = 0.0
-	visuals.rotation = 0.0
+	visuals.rotation = randf_range(0.0, TAU)
+	direction = Vector2.from_angle(visuals.rotation)
 	
 	if visuals:
 		visuals.scale = Vector2.ZERO
@@ -174,6 +234,7 @@ func set_shape(shape_name: String, skip_tween: bool = false) -> void:
 			active_shadow.scale = Vector2.ZERO
 			
 			var t = create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_ELASTIC)
+			t.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 			t.tween_property(active_shape, "scale", Vector2.ONE, 0.6)
 
 func check_pads_collisions():
@@ -193,7 +254,7 @@ func check_pads_collisions():
 	return false
 
 func check_lava_death() -> bool:
-	if dead or is_jumping:
+	if is_preview or dead or is_jumping:
 		return false
 	var lavas = get_tree().get_nodes_in_group("lava")
 	if lavas.is_empty():

@@ -61,12 +61,7 @@ func update_process(delta: float):
 				fsm.change_state(fsm.dead)
 
 func handle_input(event: InputEvent):
-	if event.is_action_pressed("ui_left"):
-		player.spin_dir = -1
-	if event.is_action_pressed("ui_right"):
-		player.spin_dir = 1
-	if event.is_action_pressed("change_dir"):
-		player.spin_dir = -player.spin_dir
+	player.handle_rotation_input(event)
 
 func exit():
 	if tween and tween.is_valid():

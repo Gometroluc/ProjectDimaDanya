@@ -1,0 +1,92 @@
+extends Area2D
+
+@export_file("*.tscn") var next_level_path: String = "res://Scenes/Levels/Level2.tscn"
+@export var rotation_speed_outer: float = 1.2
+@export var rotation_speed_inner: float = -1.8
+@export var bob_speed: float = 1.5
+@export var bob_height: float = 1.2
+
+@onready var outer_ring: Polygon2D = $PortalCanvas/Visuals/OuterRing
+@onready var inner_ring: Polygon2D = $PortalCanvas/Visuals/InnerRing
+@onready var core_ring: Polygon2D = $PortalCanvas/Visuals/CoreRing
+@onready var shadow_generator: Node = $ShadowGenerator
+
+var base_position: Vector2
+var time: float = 0.0
+var is_triggered: bool = false
+
+func _ready() -> void:
+	base_position = position
+	body_entered.connect(_on_body_entered)
+	add_to_group("portal")
+	
+	if is_instance_valid(outer_ring) and is_instance_valid(shadow_generator):
+		shadow_generator.set_poly(outer_ring)
+		
+	var global_node = get_node_or_null("/root/Global")
+	if is_instance_valid(global_node):
+		if global_node.has_signal("theme_color_changed"):
+			global_node.theme_color_changed.connect(_on_theme_color_changed)
+		if "current_theme_colors" in global_node and not global_node.current_theme_colors.is_empty():
+			_update_theme_colors(global_node.current_theme_colors)
+
+func _process(delta: float) -> void:
+	time += delta
+	if is_instance_valid(outer_ring):
+		outer_ring.rotation += rotation_speed_outer * delta
+	if is_instance_valid(inner_ring):
+		inner_ring.rotation += rotation_speed_inner * delta
+	if is_instance_valid(core_ring):
+		core_ring.rotation += rotation_speed_outer * 1.5 * delta
+		var pulse = 1.0 + sin(time * 3.0) * 0.08
+		core_ring.scale = Vector2(pulse, pulse)
+		
+	var bob = sin(time * bob_speed) * bob_height
+	position = base_position + Vector2(0, bob)
+
+func _on_body_entered(body: Node2D) -> void:
+	if is_triggered:
+		return
+	if body.is_in_group("player") or body.name.begins_with("Player") or body is CharacterBody2D:
+		is_triggered = true
+		play_portal_sound()
+		
+		var global_node = get_node_or_null("/root/Global")
+		if is_instance_valid(global_node):
+			global_node.saved_level_path = next_level_path
+			if global_node.has_method("change_scene_smooth"):
+				global_node.change_scene_smooth(next_level_path)
+			else:
+				get_tree().change_scene_to_file(next_level_path)
+
+func play_portal_sound() -> void:
+	var audio_stream = load("res://Assets/Sounds/dash.wav")
+	if audio_stream:
+		var sound = AudioStreamPlayer.new()
+		sound.stream = audio_stream
+		sound.bus = &"Master"
+		sound.volume_db = 2.0
+		sound.pitch_scale = 0.5
+		sound.process_mode = Node.PROCESS_MODE_ALWAYS
+		get_tree().root.add_child(sound)
+		sound.play()
+		
+		var tw = sound.create_tween()
+		tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		tw.tween_property(sound, "pitch_scale", 2.2, 0.4).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		sound.finished.connect(sound.queue_free)
+
+func _on_theme_color_changed(color_key: String, color: Color) -> void:
+	_apply_color(color_key, color)
+
+func _update_theme_colors(colors: Dictionary) -> void:
+	for key in colors.keys():
+		_apply_color(key, colors[key])
+
+func _apply_color(color_key: String, color: Color) -> void:
+	if color_key == "caret" and is_instance_valid(outer_ring):
+		outer_ring.color = color
+	elif color_key == "sub" and is_instance_valid(inner_ring):
+		inner_ring.color = color
+	elif color_key == "main" and is_instance_valid(core_ring):
+		core_ring.color = color
