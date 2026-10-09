@@ -1,0 +1,53 @@
+[gd_scene format=4 uid="uid://c444444444444"]
+
+[ext_resource type="Script" uid="uid://cyrogal0mcd8t" path="res://Scripts/Environment/Level.gd" id="1_level"]
+[ext_resource type="Script" uid="uid://p16pu7bgm7e6" path="res://Scripts/Objects/Camera.gd" id="2_camera"]
+[ext_resource type="PackedScene" uid="uid://cdj34qbaf502a" path="res://Scenes/GameObjects/Player.tscn" id="3_player"]
+[ext_resource type="PackedScene" uid="uid://ifjs51reb143" path="res://Scenes/GameObjects/Environment/tilemap.tscn" id="4_tilemap"]
+[ext_resource type="PackedScene" uid="uid://d1a4o86bxccfo" path="res://Scenes/UI/in_level.tscn" id="5_pause"]
+[ext_resource type="PackedScene" path="res://Scenes/GameObjects/Environment/ShadowTilemap.tscn" id="6_shadow"]
+[ext_resource type="PackedScene" uid="uid://o58wk21voyow" path="res://Scenes/GameObjects/Hazards/Lava.tscn" id="7_f8qf7"]
+[ext_resource type="PackedScene" uid="uid://c8v412j81703a" path="res://Scenes/GameObjects/Environment/Portal.tscn" id="8_lmdar"]
+[ext_resource type="PackedScene" uid="uid://b8f4vdlwvh7rk" path="res://Scenes/GameObjects/Pads/JumpPad.tscn" id="9_jump"]
+[ext_resource type="PackedScene" uid="uid://d18jy8tytbs5q" path="res://Scenes/GameObjects/Hazards/Cannon.tscn" id="10_cannon"]
+
+[node name="Level4" type="Node2D" unique_id=987123989]
+script = ExtResource("1_level")
+
+[node name="PauseUI" type="CanvasLayer" parent="." unique_id=811946264]
+layer = 150
+
+[node name="InLevel" parent="PauseUI" unique_id=1729083131 instance=ExtResource("5_pause")]
+visible = true
+metadata/_edit_use_anchors_ = true
+
+[node name="Camera" type="Camera2D" parent="." unique_id=336216461]
+unique_name_in_owner = true
+position = Vector2(-129, 0)
+script = ExtResource("2_camera")
+
+[node name="Environment" type="Node2D" parent="." unique_id=370859226]
+position = Vector2(-129, 0)
+
+[node name="Tilemap" parent="Environment" unique_id=676441565 instance=ExtResource("4_tilemap")]
+z_index = -10
+position = Vector2(-81, 53)
+tile_map_data = PackedByteArray("AADd/wsAAgAHAAAAAADd/wwAAgAHAAAAAADd/w0AAgAHAAAAAADd/w4AAgAHAAAAAADd/w8AAgAHAAAAAADb/wsAAgAGAAAAAADb/wwAAgAGAAAAAADb/w0AAgAGAAAAAADb/w4AAgAGAAAAAADb/w8AAgAGAAAAAADZ/wsAAgAFAAAAAADZ/wwAAgAFAAAAAADZ/w0AAgAFAAAAAADZ/w4AAgAFAAAAAADZ/w8AAgAFAAAAAADX/wsAAgAEAAAAAADX/wwAAgAEAAAAAADX/w0AAgAEAAAAAADX/w4AAgAEAAAAAADX/w8AAgAEAAAAAADV/wsAAgADAAAAAADV/wwAAgADAAAAAADV/w0AAgADAAAAAADV/w4AAgADAAAAAADV/w8AAgADAAAAAAA=")
+
+[node name="ShadowTilemapCanvas" parent="Environment" unique_id=1751406468 instance=ExtResource("6_shadow")]
+
+[node name="Player" parent="." unique_id=129384756 instance=ExtResource("3_player")]
+position = Vector2(-231, 52)
+
+[node name="JumpPad" parent="." unique_id=661239872 instance=ExtResource("9_jump")]
+position = Vector2(-100, 52)
+
+[node name="Cannon" parent="." unique_id=771239873 instance=ExtResource("10_cannon")]
+position = Vector2(-20, 20)
+
+[node name="Lava" parent="." unique_id=1438139418 instance=ExtResource("7_f8qf7")]
+position = Vector2(-131, 5)
+
+[node name="Portal" parent="." unique_id=741098231 instance=ExtResource("8_lmdar")]
+position = Vector2(80, -59)
+next_level_path = "res://Scenes/Levels/Level5.tscn"

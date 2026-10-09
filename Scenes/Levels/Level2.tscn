@@ -43,3 +43,4 @@ tile_map_data = PackedByteArray("AAB6/+P/AAACAAAAAAB7/+T/AAACAAAAAAB7/+X/AAACAAA
 
 [node name="Portal" parent="." unique_id=741098231 instance=ExtResource("8_lmdar")]
 position = Vector2(-16, -59)
+next_level_path = "res://Scenes/Levels/Level3.tscn"

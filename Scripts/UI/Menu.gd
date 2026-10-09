@@ -12,6 +12,9 @@ extends Node2D
 @onready var levels_buttons_container: VBoxContainer = main_control.find_child("LevelsButtons", true, false) if is_instance_valid(main_control) else null
 @onready var btn_level1: Button = main_control.find_child("Level1", true, false) if is_instance_valid(main_control) else null
 @onready var btn_level2: Button = main_control.find_child("Level2", true, false) if is_instance_valid(main_control) else null
+@onready var btn_level3: Button = main_control.find_child("Level3", true, false) if is_instance_valid(main_control) else null
+@onready var btn_level4: Button = main_control.find_child("Level4", true, false) if is_instance_valid(main_control) else null
+@onready var btn_level5: Button = main_control.find_child("Level5", true, false) if is_instance_valid(main_control) else null
 @onready var btn_back_levels: Button = main_control.find_child("BackLevels", true, false) if is_instance_valid(main_control) else null
 
 @onready var options_buttons_container: VBoxContainer = main_control.find_child("OptionsButtons", true, false) if is_instance_valid(main_control) else null
@@ -65,6 +68,12 @@ func _ready() -> void:
 		btn_level1.pressed.connect(func(): _load_level("res://Scenes/Levels/Test.tscn"))
 	if is_instance_valid(btn_level2):
 		btn_level2.pressed.connect(func(): _load_level("res://Scenes/Levels/Level2.tscn"))
+	if is_instance_valid(btn_level3):
+		btn_level3.pressed.connect(func(): _load_level("res://Scenes/Levels/Level3.tscn"))
+	if is_instance_valid(btn_level4):
+		btn_level4.pressed.connect(func(): _load_level("res://Scenes/Levels/Level4.tscn"))
+	if is_instance_valid(btn_level5):
+		btn_level5.pressed.connect(func(): _load_level("res://Scenes/Levels/Level5.tscn"))
 	if is_instance_valid(btn_back_levels):
 		btn_back_levels.pressed.connect(_on_back_to_main)
 		
