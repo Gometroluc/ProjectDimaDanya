@@ -245,6 +245,7 @@ func check_collisions():
 			if not is_jumping:
 				current_teleporter = i
 				fsm.change_state(fsm.teleporting)
+			return true
 		if i.is_in_group("jump_pad"):
 			if not is_jumping:
 				current_jump_pad = i

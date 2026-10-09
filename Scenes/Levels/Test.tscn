@@ -47,15 +47,15 @@ position = Vector2(1, 10)
 
 [node name="ExplodingBall2" parent="Hazards" unique_id=1018254429 instance=ExtResource("9_yo840")]
 position = Vector2(17, 27)
-explosion_timer = 3.4
+explosion_timer = 7.0
 
 [node name="ExplodingBall3" parent="Hazards" unique_id=913885037 instance=ExtResource("9_yo840")]
 position = Vector2(32, 19)
-explosion_timer = 3.8
+explosion_timer = 7.0
 
 [node name="ExplodingBall4" parent="Hazards" unique_id=1261661940 instance=ExtResource("9_yo840")]
 position = Vector2(49, 30)
-explosion_timer = 4.2
+explosion_timer = 7.0
 
 [node name="JumpPad" parent="." unique_id=134614378 instance=ExtResource("jump_pad")]
 z_index = -5
@@ -82,9 +82,33 @@ rotation = -1.43117
 position = Vector2(-111, -54)
 
 [node name="Teleporter" parent="." unique_id=525788152 node_paths=PackedStringArray("target_teleporter") instance=ExtResource("12_6h7jm")]
-position = Vector2(-65, 12)
+position = Vector2(-61, 10)
 target_teleporter = NodePath("../Teleporter2")
 
 [node name="Teleporter2" parent="." unique_id=1306677173 node_paths=PackedStringArray("target_teleporter") instance=ExtResource("12_6h7jm")]
-position = Vector2(7, -21)
+position = Vector2(-56, -10)
 target_teleporter = NodePath("../Teleporter")
+
+[node name="Teleporter3" parent="." unique_id=1598179499 node_paths=PackedStringArray("target_teleporter") instance=ExtResource("12_6h7jm")]
+position = Vector2(-43, -47)
+target_teleporter = NodePath("../Teleporter4")
+
+[node name="Teleporter4" parent="." unique_id=43941665 node_paths=PackedStringArray("target_teleporter") instance=ExtResource("12_6h7jm")]
+position = Vector2(30, 12)
+target_teleporter = NodePath("../Teleporter3")
+
+[node name="Teleporter5" parent="." unique_id=382283422 node_paths=PackedStringArray("target_teleporter") instance=ExtResource("12_6h7jm")]
+position = Vector2(64, 39)
+target_teleporter = NodePath("../Teleporter6")
+
+[node name="Teleporter6" parent="." unique_id=2041581528 node_paths=PackedStringArray("target_teleporter") instance=ExtResource("12_6h7jm")]
+position = Vector2(52, -6)
+target_teleporter = NodePath("../Teleporter5")
+
+[node name="Teleporter7" parent="." unique_id=948690071 node_paths=PackedStringArray("target_teleporter") instance=ExtResource("12_6h7jm")]
+position = Vector2(39, -43)
+target_teleporter = NodePath("../Teleporter8")
+
+[node name="Teleporter8" parent="." unique_id=1001072894 node_paths=PackedStringArray("target_teleporter") instance=ExtResource("12_6h7jm")]
+position = Vector2(-67, -54)
+target_teleporter = NodePath("../Teleporter7")

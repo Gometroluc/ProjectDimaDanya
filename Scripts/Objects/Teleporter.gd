@@ -31,6 +31,8 @@ func _ready():
 	initial_pos = global_position
 	visuals.scale = Vector2.ZERO
 	
+	spawn_appearance()
+	
 	shadow_generator.set_poly(poly)
 		
 	Global.theme_color_changed.connect(_on_theme_color_changed)

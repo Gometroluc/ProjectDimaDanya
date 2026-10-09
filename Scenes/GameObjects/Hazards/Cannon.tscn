@@ -1,39 +1,8 @@
 [gd_scene format=3 uid="uid://d18jy8tytbs5q"]
 
-[sub_resource type="Gradient" id="Gradient_pa3fa"]
-offsets = PackedFloat32Array(0.79518074)
-colors = PackedColorArray(0.9764706, 0.14901961, 0.44705883, 1)
-
-[sub_resource type="GradientTexture2D" id="GradientTexture2D_nyhde"]
-gradient = SubResource("Gradient_pa3fa")
-width = 2
-height = 1
-
-[sub_resource type="Curve" id="Curve_3vt4i"]
-_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
-point_count = 2
-
 [node name="Cannon" type="Node2D" unique_id=1085355559]
 
 [node name="Visuals" type="Node2D" parent="." unique_id=1825551068]
-
-[node name="Particles" type="CPUParticles2D" parent="Visuals" unique_id=1823688479]
-visible = false
-position = Vector2(-6, 0)
-rotation = -3.1415927
-emitting = false
-amount = 15
-texture = SubResource("GradientTexture2D_nyhde")
-lifetime = 0.05
-one_shot = true
-explosiveness = 1.0
-emission_shape = 3
-emission_rect_extents = Vector2(1, 2)
-spread = 16.0
-gravity = Vector2(0, 10)
-initial_velocity_min = 400.0
-initial_velocity_max = 500.0
-scale_amount_curve = SubResource("Curve_3vt4i")
 
 [node name="Polygon" type="Polygon2D" parent="Visuals" unique_id=1888824418]
 color = Color(0.9019608, 0.85882354, 0.45490196, 1)

@@ -42,7 +42,8 @@ func update_process(delta: float):
 		jump_timer -= delta
 	else:
 		player.is_jumping = false
-		fsm.change_state(fsm.idle)
+		if not player.check_collisions():
+			fsm.change_state(fsm.idle)
 	
 	player.apply_spinning(delta)
 	player.apply_friction(delta)
@@ -55,6 +56,7 @@ func exit():
 		tween.kill()
 	player.visuals.scale = Vector2.ONE
 	player.friction = 4.0
+	player.is_jumping = false
 	var fg = player.get_node_or_null("PlayerCanvas/ForegroundVisuals")
 	if fg:
 		fg.scale = Vector2.ONE

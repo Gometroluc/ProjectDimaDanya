@@ -7,7 +7,7 @@ var jump_velocity: float = 120.0
 var jump_timer: float = 0.6
 var direction: Vector2 = Vector2.ZERO
 
-var player_tween: Tween = null
+var tween: Tween = null
 
 func enter():
 	if not is_instance_valid(player.current_teleporter):
@@ -30,9 +30,6 @@ func enter():
 	
 
 func update_process(delta: float):
-	var current_teleporter = player.current_teleporter
-	var target_teleporter = player.current_teleporter.target_teleporter
-	print(current_teleporter.global_position, target_teleporter.global_position, player.global_position)
 	if not player.is_jumping:
 		return
 	
@@ -40,15 +37,16 @@ func update_process(delta: float):
 		jump_timer -= delta
 	else:
 		player.is_jumping = false
-		fsm.change_state(fsm.idle)
+		if not player.check_collisions():
+			fsm.change_state(fsm.idle)
 	
 	player.apply_spinning(delta)
 	player.apply_friction(delta)
-	
-func handle_input(event: InputEvent):
-	pass
 
 func exit():
+	if tween and tween.is_valid():
+		tween.kill()
+		
 	player.jump_scale = 1.0
 	player.shadows_offset = Vector2(3, 3)
 	player.visuals.scale = Vector2.ONE
@@ -58,44 +56,44 @@ func exit():
 		fg.scale = Vector2.ONE
 
 func animate_to_pos(start, target, dir):
-	if player_tween and player_tween.is_valid():
-		player_tween.kill()
+	if tween and tween.is_valid():
+		tween.kill()
 	
 	var current_teleporter = player.current_teleporter
 	var target_teleporter = player.current_teleporter.target_teleporter
 	
-	player_tween = create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+	tween = create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
 	
-	player_tween.tween_property(player, "global_position", start, 0.1)
-	player_tween.parallel().tween_property(player.visuals, "scale", Vector2.ZERO, 0.1)
+	tween.tween_property(player, "global_position", start, 0.1)
+	tween.parallel().tween_property(player.visuals, "scale", Vector2.ZERO, 0.1)
 	
-	player_tween.parallel().tween_property(current_teleporter, "global_position", start - dir * 4, 0.2)
+	tween.parallel().tween_property(current_teleporter, "global_position", start - dir * 4, 0.2)
 	
-	await player_tween.finished
-	player_tween = create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+	await tween.finished
+	tween = create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
 	current_teleporter.disappear(0.1)
 	
-	player_tween.tween_property(player, "global_position", target, 0.2)
-	player_tween.parallel().tween_property(player.visuals, "scale", Vector2.ONE, 0.2)
-	player_tween.parallel().tween_property(current_teleporter, "global_position", start, 0.1)
+	tween.tween_property(player, "global_position", target, 0.2)
+	tween.parallel().tween_property(player.visuals, "scale", Vector2.ONE, 0.2)
+	tween.parallel().tween_property(current_teleporter, "global_position", start, 0.1)
 	
-	await player_tween.finished
+	await tween.finished
 
 	target_teleporter.disappear(0.1)
 	player.velocity = jump_velocity * dir
 	player.is_jumping = true
 	
-	player_tween = create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+	tween = create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
 	
-	player_tween.tween_property(player.visuals, "scale", Vector2(1.4, 1.4), 0.3)
-	player_tween.parallel().tween_property(player, "jump_scale", 1.8, 0.3)
-	player_tween.parallel().tween_property(player, "shadows_offset", Vector2(7, 7), 0.3)
+	tween.tween_property(player.visuals, "scale", Vector2(1.4, 1.4), 0.3)
+	tween.parallel().tween_property(player, "jump_scale", 1.8, 0.3)
+	tween.parallel().tween_property(player, "shadows_offset", Vector2(7, 7), 0.3)
 	
 	
-	player_tween.set_ease(Tween.EASE_IN)
+	tween.set_ease(Tween.EASE_IN)
 	
-	player_tween.tween_property(player.visuals, "scale", Vector2.ONE, 0.3)
-	player_tween.parallel().tween_property(player, "jump_scale", 1.0, 0.3)
-	player_tween.parallel().tween_property(player, "shadows_offset", Vector2(3, 3), 0.3)
+	tween.tween_property(player.visuals, "scale", Vector2.ONE, 0.3)
+	tween.parallel().tween_property(player, "jump_scale", 1.0, 0.3)
+	tween.parallel().tween_property(player, "shadows_offset", Vector2(3, 3), 0.3)
 	
 	
