@@ -17,7 +17,7 @@ extends Area2D
 var initial_pos: Vector2 = Vector2.ZERO
 
 @onready var visuals: Node2D = $TeleporterCanvas/Visuals
-@onready var poly = $TeleporterCanvas/Visuals/Polygon
+@onready var polygon = $TeleporterCanvas/Visuals/Polygon
 @onready var center: Polygon2D = $TeleporterCanvas/Visuals/Center
 @onready var shadow_generator: Node = $ShadowGenerator
 @onready var shape: CollisionShape2D = $Shape
@@ -33,7 +33,7 @@ func _ready():
 	
 	spawn_appearance()
 	
-	shadow_generator.set_poly(poly)
+	shadow_generator.set_poly(polygon)
 		
 	Global.theme_color_changed.connect(_on_theme_color_changed)
 	if not Global.current_theme_colors.is_empty():
@@ -42,7 +42,7 @@ func _ready():
 
 func _on_theme_color_changed(key: String, color: Color) -> void:
 	if key == main_color_key:
-		poly.color = color
+		polygon.color = color
 	if key == secondary_color_key:
 		center.color = color
 
@@ -67,7 +67,7 @@ func disappear(duration: float = 0.5) -> void:
 
 func spawn_appearance():
 	visuals.visible = false
-	shadow_generator.set_poly(center)
+	shadow_generator.set_poly(polygon)
 	shadow_generator.modulate(Color(1, 1, 1, 0))
 	
 	await get_tree().create_timer(0.5).timeout
