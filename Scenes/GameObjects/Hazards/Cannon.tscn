@@ -18,6 +18,7 @@ point_count = 2
 [node name="Visuals" type="Node2D" parent="." unique_id=1825551068]
 
 [node name="Particles" type="CPUParticles2D" parent="Visuals" unique_id=1823688479]
+visible = false
 position = Vector2(-6, 0)
 rotation = -3.1415927
 emitting = false

@@ -20,6 +20,11 @@ func enter():
 	for ball in balls:
 		if is_instance_valid(ball) and ball.has_method("disappear"):
 			ball.disappear(0.5)
+	
+	var teleporters = get_tree().get_nodes_in_group("teleporter")
+	for teleporter in teleporters:
+		if is_instance_valid(teleporter) and teleporter.has_method("reset_teleporter"):
+			teleporter.disappear(0.5)
 			
 	play_death_sound()
 	
@@ -56,6 +61,11 @@ func update_process(delta: float):
 		for ball in balls:
 			if is_instance_valid(ball) and ball.has_method("reset_ball"):
 				ball.reset_ball()
+		
+		var teleporters = get_tree().get_nodes_in_group("teleporter")
+		for teleporter in teleporters:
+			if is_instance_valid(teleporter) and teleporter.has_method("reset_teleporter"):
+				teleporter.reset_teleporter()
 				
 		player.respawn()
 

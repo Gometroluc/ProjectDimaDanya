@@ -10,7 +10,7 @@ func update_process(delta: float):
 	player.apply_spinning(delta)
 	player.apply_friction(delta)
 	
-	if not player.check_pads_collisions():
+	if not player.check_collisions():
 		if player.check_lava_death():
 			if not player.dead:
 				fsm.change_state(fsm.dead)

@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://c8v412j817029"]
+[gd_scene format=3 uid="uid://c8v412j81703a"]
 
 [ext_resource type="Script" uid="uid://m4osgh8covbx" path="res://Scripts/Environment/Portal.gd" id="1_portal"]
 [ext_resource type="Script" uid="uid://yvlgfgpo386j" path="res://Scripts/Environment/ShadowGenerator.gd" id="2_shadow_gen"]

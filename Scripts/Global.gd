@@ -317,7 +317,6 @@ func register_death(position: Vector2) -> void:
 		death_markers[level_path] = []
 	
 	death_markers[level_path].append(position)
-	print(death_markers)
 #endregion
 
 #region SceneTransitions

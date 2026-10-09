@@ -8,6 +8,7 @@
 [ext_resource type="Script" uid="uid://cxxkm2ky3s0le" path="res://Scripts/Player/States/Dash.gd" id="6_entsh"]
 [ext_resource type="Script" uid="uid://b11rb3hgoiwj3" path="res://Scripts/Player/States/Dead.gd" id="7_4qtyd"]
 [ext_resource type="Script" uid="uid://bqssjegyj3mn8" path="res://Scripts/Player/States/Bounced.gd" id="7_q1p12"]
+[ext_resource type="Script" uid="uid://cf6pp0cutxbg0" path="res://Scripts/Player/States/Teleporting.gd" id="10_dv6dr"]
 [ext_resource type="Script" uid="uid://cwjo3ne6wgwgq" path="res://Scripts/Player/States/Jumped.gd" id="jumped_script"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_3eois"]
@@ -34,7 +35,7 @@ collision_mask = 2
 shape = SubResource("CircleShape2D_nyhde")
 
 [node name="BouncePadDetection" type="Area2D" parent="." unique_id=1535518684]
-collision_mask = 4
+collision_mask = 12
 
 [node name="Shape" type="CollisionShape2D" parent="BouncePadDetection" unique_id=714826324]
 shape = SubResource("CircleShape2D_pyiqt")
@@ -45,7 +46,6 @@ remote_path = NodePath("../PlayerCanvas/ForegroundVisuals")
 [node name="Shadows" type="Node2D" parent="Visuals" unique_id=636248462]
 z_index = -1
 script = ExtResource("2_3eois")
-shadow_opacity = 0.25
 
 [node name="SquareShadow" type="Polygon2D" parent="Visuals/Shadows" unique_id=1946209562]
 rotation = 0.7853982
@@ -136,6 +136,10 @@ script = ExtResource("7_4qtyd")
 
 [node name="Jumped" type="Node" parent="FSM" unique_id=1651975930]
 script = ExtResource("jumped_script")
+metadata/_custom_type_script = "uid://qqxwo02hsqk6"
+
+[node name="Teleporting" type="Node" parent="FSM" unique_id=1114589999]
+script = ExtResource("10_dv6dr")
 metadata/_custom_type_script = "uid://qqxwo02hsqk6"
 
 [connection signal="body_entered" from="Hitbox" to="." method="_on_hitbox_body_entered"]

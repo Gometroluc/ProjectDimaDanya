@@ -8,6 +8,7 @@
 [ext_resource type="PackedScene" uid="uid://o58wk21voyow" path="res://Scenes/GameObjects/Hazards/Lava.tscn" id="3_jrtxw"]
 [ext_resource type="PackedScene" path="res://Scenes/GameObjects/Environment/ShadowTilemap.tscn" id="5_1hdcq"]
 [ext_resource type="PackedScene" uid="uid://dmc7pqeov4tdi" path="res://Scenes/GameObjects/Hazards/exploding_ball.tscn" id="9_yo840"]
+[ext_resource type="PackedScene" uid="uid://20e5wuaix7tk" path="res://Scenes/GameObjects/Teleporter.tscn" id="12_6h7jm"]
 [ext_resource type="PackedScene" uid="uid://b8f4vdlwvh7rk" path="res://Scenes/GameObjects/Pads/JumpPad.tscn" id="jump_pad"]
 [ext_resource type="PackedScene" uid="uid://d1a4o86bxccfo" path="res://Scenes/UI/in_level.tscn" id="pause_menu_scene"]
 [ext_resource type="PackedScene" uid="uid://c8v412j81703a" path="res://Scenes/GameObjects/Environment/Portal.tscn" id="portal_scene"]
@@ -15,9 +16,6 @@
 [node name="Test" type="Node2D" unique_id=439141177]
 position = Vector2(-482, 1)
 script = ExtResource("1_detqq")
-
-[node name="Portal" parent="." unique_id=741098231 instance=ExtResource("portal_scene")]
-position = Vector2(-280, 50)
 
 [node name="PauseUI" type="CanvasLayer" parent="." unique_id=811946264]
 layer = 150
@@ -59,9 +57,6 @@ explosion_timer = 3.8
 position = Vector2(49, 30)
 explosion_timer = 4.2
 
-[node name="Portal" parent="Hazards" unique_id=987363989 instance=ExtResource("portal_scene")]
-position = Vector2(-111, -54)
-
 [node name="JumpPad" parent="." unique_id=134614378 instance=ExtResource("jump_pad")]
 z_index = -5
 position = Vector2(-40, 32)
@@ -82,3 +77,14 @@ follow_viewport_enabled = true
 [node name="BouncePad" parent="Pads" unique_id=136547111 instance=ExtResource("3_1hdcq")]
 position = Vector2(53.999996, 1.0000001)
 rotation = -1.43117
+
+[node name="Portal" parent="." unique_id=987363989 instance=ExtResource("portal_scene")]
+position = Vector2(-111, -54)
+
+[node name="Teleporter" parent="." unique_id=525788152 node_paths=PackedStringArray("target_teleporter") instance=ExtResource("12_6h7jm")]
+position = Vector2(-65, 12)
+target_teleporter = NodePath("../Teleporter2")
+
+[node name="Teleporter2" parent="." unique_id=1306677173 node_paths=PackedStringArray("target_teleporter") instance=ExtResource("12_6h7jm")]
+position = Vector2(7, -21)
+target_teleporter = NodePath("../Teleporter")

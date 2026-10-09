@@ -1,3 +1,4 @@
+class_name Player
 extends CharacterBody2D
 
 @onready var visuals: Node2D = $Visuals
@@ -13,6 +14,7 @@ extends CharacterBody2D
 
 var current_bounce_pad: Area2D = null
 var current_jump_pad: Area2D = null
+var current_teleporter: Area2D = null
 var jump_scale: float = 1.0
 var shadows_offset: Vector2 = Vector2(3,3)
 var friction: float = 4.0
@@ -237,8 +239,12 @@ func set_shape(shape_name: String, skip_tween: bool = false) -> void:
 			t.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 			t.tween_property(active_shape, "scale", Vector2.ONE, 0.6)
 
-func check_pads_collisions():
+func check_collisions():
 	for i in bounce_pad_detection.get_overlapping_areas():
+		if i.is_in_group("teleporter"):
+			if not is_jumping:
+				current_teleporter = i
+				fsm.change_state(fsm.teleporting)
 		if i.is_in_group("jump_pad"):
 			if not is_jumping:
 				current_jump_pad = i

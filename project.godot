@@ -31,6 +31,7 @@ window/stretch/mode="viewport"
 
 bounce_pad=""
 enemy=""
+teleporter=""
 
 [input]
 
@@ -53,6 +54,7 @@ change_dir={
 2d_physics/layer_1="World"
 2d_physics/layer_2="Enemies | Lava"
 2d_physics/layer_3="BouncePads"
+2d_physics/layer_4="Teleporter"
 
 [physics]
 

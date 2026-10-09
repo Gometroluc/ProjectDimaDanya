@@ -41,7 +41,7 @@ func update_process(delta: float):
 		
 	player.apply_spinning(delta)
 	player.apply_friction(delta)
-	player.check_pads_collisions()
+	player.check_collisions()
 	
 	for i in player.hitbox.get_overlapping_bodies():
 		if i.is_in_group('enemy') and not (i is TileMapLayer and i.name.begins_with("Lava")):
