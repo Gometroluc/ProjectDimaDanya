@@ -20,6 +20,7 @@ var initial_pos: Vector2 = Vector2.ZERO
 @onready var poly = $TeleporterCanvas/Visuals/Polygon
 @onready var center: Polygon2D = $TeleporterCanvas/Visuals/Center
 @onready var shadow_generator: Node = $ShadowGenerator
+@onready var shape: CollisionShape2D = $Shape
 
 var tween: Tween = null
 
@@ -44,12 +45,15 @@ func _on_theme_color_changed(key: String, color: Color) -> void:
 		center.color = color
 
 func reset_teleporter():
+	shape.disabled = false
 	global_position = initial_pos
 	scale = Vector2.ONE
 	visuals.scale = Vector2.ZERO
 	spawn_appearance()
 
 func disappear(duration: float = 0.5) -> void:
+	shape.disabled = true
+	
 	if tween and tween.is_valid():
 		tween.kill()
 		

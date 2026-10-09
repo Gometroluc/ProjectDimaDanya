@@ -71,13 +71,17 @@ func animate_to_pos(start, target, dir):
 	
 	player_tween.parallel().tween_property(current_teleporter, "global_position", start - dir * 4, 0.2)
 	
+	await player_tween.finished
+	player_tween = create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+	current_teleporter.disappear(0.1)
+	
 	player_tween.tween_property(player, "global_position", target, 0.2)
 	player_tween.parallel().tween_property(player.visuals, "scale", Vector2.ONE, 0.2)
 	player_tween.parallel().tween_property(current_teleporter, "global_position", start, 0.1)
-	player_tween.parallel().tween_property(current_teleporter, "scale", Vector2.ZERO, 0.1)
 	
 	await player_tween.finished
 
+	target_teleporter.disappear(0.1)
 	player.velocity = jump_velocity * dir
 	player.is_jumping = true
 	
@@ -87,7 +91,6 @@ func animate_to_pos(start, target, dir):
 	player_tween.parallel().tween_property(player, "jump_scale", 1.8, 0.3)
 	player_tween.parallel().tween_property(player, "shadows_offset", Vector2(7, 7), 0.3)
 	
-	player_tween.parallel().tween_property(target_teleporter, "scale", Vector2.ZERO, 0.1)
 	
 	player_tween.set_ease(Tween.EASE_IN)
 	

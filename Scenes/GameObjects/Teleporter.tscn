@@ -25,12 +25,12 @@ follow_viewport_enabled = true
 [node name="Polygon" type="Polygon2D" parent="TeleporterCanvas/Visuals" unique_id=1391252520]
 z_index = 20
 color = Color(0.4, 0.8509804, 0.9372549, 1)
-polygon = PackedVector2Array(0, -4, 4, 0, 0, 4, -4, 0)
+polygon = PackedVector2Array(-1, -3, 1, -3, 1, -2, 2, -2, 2, -1, 3, -1, 3, 1, 2, 1, 2, 2, 1, 2, 1, 3, -1, 3, -1, 2, -2, 2, -2, 1, -3, 1, -3, -1, -2, -1, -2, -2, -1, -2)
 
 [node name="Center" type="Polygon2D" parent="TeleporterCanvas/Visuals" unique_id=1728027186]
 z_index = 20
 color = Color(0.99215686, 0.5921569, 0.12156863, 1)
-polygon = PackedVector2Array(0, -2, 2, 0, 0, 2, -2, 0)
+polygon = PackedVector2Array(1, -1, 1, 1, -1, 1, -1, -1)
 
 [node name="ShadowGenerator" type="Node" parent="." unique_id=1779076611]
 script = ExtResource("1_nw1m8")
