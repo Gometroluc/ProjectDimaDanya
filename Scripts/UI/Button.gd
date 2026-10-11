@@ -100,19 +100,16 @@ func play_press_sound() -> void:
 	var sound = AudioStreamPlayer.new()
 	sound.stream = audio_stream
 	sound.bus = &"Master"
-	sound.volume_db = -2.0
-	sound.pitch_scale = randf_range(1.4, 1.6)
+	sound.volume_db = -4.0
+	sound.pitch_scale = randf_range(2.0, 2.2)
 	sound.process_mode = Node.PROCESS_MODE_ALWAYS
 	
-	var parent_node = get_tree().current_scene
-	if not is_instance_valid(parent_node):
-		parent_node = get_tree().root
-	parent_node.add_child(sound)
+	get_tree().root.add_child(sound)
 	sound.play()
 	
 	var tw = sound.create_tween()
 	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	tw.tween_property(sound, "pitch_scale", randf_range(0.65, 0.75), 0.08).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(sound, "pitch_scale", randf_range(1.6, 1.8), 0.06).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	sound.finished.connect(sound.queue_free)
 
 func animate_state(target_offset):

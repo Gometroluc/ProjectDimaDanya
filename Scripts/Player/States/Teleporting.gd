@@ -62,8 +62,8 @@ func animate_to_pos(start, target, dir):
 	var current_teleporter = player.current_teleporter
 	var target_teleporter = player.current_teleporter.target_teleporter
 	
+	play_teleport_enter_sound()
 	tween = create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
-	
 	tween.tween_property(player, "global_position", start, 0.1)
 	tween.parallel().tween_property(player.visuals, "scale", Vector2.ZERO, 0.1)
 	
@@ -79,6 +79,7 @@ func animate_to_pos(start, target, dir):
 	
 	await tween.finished
 
+	play_teleport_exit_sound()
 	target_teleporter.disappear(0.1)
 	player.velocity = jump_velocity * dir
 	player.is_jumping = true
@@ -95,5 +96,45 @@ func animate_to_pos(start, target, dir):
 	tween.tween_property(player.visuals, "scale", Vector2.ONE, 0.3)
 	tween.parallel().tween_property(player, "jump_scale", 1.0, 0.3)
 	tween.parallel().tween_property(player, "shadows_offset", Vector2(3, 3), 0.3)
+
+func play_teleport_enter_sound() -> void:
+	var audio_stream = load("res://Assets/Sounds/dash.wav")
+	if not audio_stream:
+		return
+	var sound = AudioStreamPlayer.new()
+	sound.stream = audio_stream
+	sound.bus = &"Master"
+	sound.volume_db = -8.0
+	sound.pitch_scale = 0.58
+	sound.process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().root.add_child(sound)
+	sound.play()
 	
+	# Smooth suction-in envelope: soften attack to avoid clicks, swell inward then fade
+	var tw = sound.create_tween()
+	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tw.tween_property(sound, "pitch_scale", 1.25, 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.parallel().tween_property(sound, "volume_db", 1.5, 0.08).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_property(sound, "volume_db", -14.0, 0.14).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	sound.finished.connect(sound.queue_free)
+
+func play_teleport_exit_sound() -> void:
+	var audio_stream = load("res://Assets/Sounds/dash.wav")
+	if not audio_stream:
+		return
+	var sound = AudioStreamPlayer.new()
+	sound.stream = audio_stream
+	sound.bus = &"Master"
+	sound.volume_db = -6.0
+	sound.pitch_scale = 1.3
+	sound.process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().root.add_child(sound)
+	sound.play()
 	
+	# Complementary release envelope: counterpart of the suck-in sweep, softening transient click
+	var tw = sound.create_tween()
+	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tw.tween_property(sound, "pitch_scale", 0.65, 0.24).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(sound, "volume_db", 2.0, 0.05).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_property(sound, "volume_db", -14.0, 0.19).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	sound.finished.connect(sound.queue_free)
