@@ -14,6 +14,7 @@ var current_target: Control = null
 @onready var shadow_generator = %UIShadowGenerator
 
 func _ready() -> void:
+	visible = false
 	get_viewport().gui_focus_changed.connect(_on_focus_changed)
 	
 	if shadow_generator:
@@ -38,13 +39,12 @@ func _on_focus_changed(node: Control) -> void:
 
 	if not node is UIButton:
 		current_target = null
+		visible = false
 		return
 
+	visible = true
 	current_target = node
-	
-	if current_target is UIButton:
-		current_target.action_triggered.connect(click)
-
+	current_target.action_triggered.connect(click)
 	move_to(current_target)
 
 func move_to(target: Control) -> void:

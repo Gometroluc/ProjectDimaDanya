@@ -9,7 +9,7 @@ var anim_duration: float = 0.15
 var shadow: Polygon2D = null
 
 @onready var polygon: Polygon2D = get_node_or_null("Polygon") if has_node("Polygon") else get_node_or_null("../Ground")
-@onready var shadow_generator = %UIShadowGenerator
+@onready var shadow_generator = get_node_or_null("%UIShadowGenerator") if has_node("%UIShadowGenerator") else (get_tree().root.find_child("UIShadowGenerator", true, false) if is_inside_tree() else null)
 
 var tween: Tween
 

@@ -17,6 +17,7 @@
 [node name="Test" type="Node2D" unique_id=439141177]
 position = Vector2(-482, 1)
 script = ExtResource("1_detqq")
+level_title = "idk placeholder"
 
 [node name="PauseUI" type="CanvasLayer" parent="." unique_id=811946264]
 layer = 150

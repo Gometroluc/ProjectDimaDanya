@@ -1,5 +1,7 @@
 class_name Level extends Node2D
 
+@export var level_title: String = ""
+
 var death_marker_scene = preload("res://Scenes/GameObjects/Environment/death_marker.tscn")
 @onready var death_markers_container: CanvasLayer = $DeathMarkers
 

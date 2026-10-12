@@ -6,6 +6,7 @@
 [ext_resource type="Script" uid="uid://bu0stepnoi6kd" path="res://Scripts/UI/IUShadowGenerator.gd" id="4_jm5y7"]
 [ext_resource type="PackedScene" uid="uid://o58wk21voyow" path="res://Scenes/GameObjects/Hazards/Lava.tscn" id="5_40bib"]
 [ext_resource type="PackedScene" path="res://Scenes/GameObjects/Environment/ShadowTilemap.tscn" id="6_shadow_tm"]
+[ext_resource type="PackedScene" path="res://Scenes/UI/LevelSelect.tscn" id="7_level_select"]
 
 [sub_resource type="FontVariation" id="FontVariation_28flt"]
 base_font = ExtResource("1_ojkwd")
@@ -150,81 +151,6 @@ position = Vector2(30, 8)
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)
 polygon = PackedVector2Array(-30, -8, 30, -8, 30, 8, -30, 8)
 
-[node name="LevelsButtons" type="VBoxContainer" parent="MarginContainer/VBoxContainer" unique_id=778811223]
-visible = false
-layout_mode = 2
-theme_override_constants/separation = 4
-alignment = 1
-
-[node name="Level1" type="Button" parent="MarginContainer/VBoxContainer/LevelsButtons" unique_id=998877112]
-texture_filter = 1
-custom_minimum_size = Vector2(60, 16)
-layout_mode = 2
-size_flags_horizontal = 4
-offset_transform_enabled = true
-theme_override_colors/font_color = Color(0.9384497, 0.9384497, 0.93844944, 1)
-theme_override_fonts/font = SubResource("FontVariation_28flt")
-theme_override_font_sizes/font_size = 9
-theme_override_styles/normal = SubResource("StyleBoxFlat_iukft")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_28flt")
-theme_override_styles/hover = SubResource("StyleBoxFlat_48xlc")
-theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
-text = "Level 1"
-script = ExtResource("1_nardx")
-enable_slide = true
-
-[node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/LevelsButtons/Level1" unique_id=998877113]
-z_index = -1
-position = Vector2(30, 8)
-color = Color(0.15294118, 0.15686275, 0.13333334, 1)
-polygon = PackedVector2Array(-30, -8, 30, -8, 30, 8, -30, 8)
-
-[node name="Level2" type="Button" parent="MarginContainer/VBoxContainer/LevelsButtons" unique_id=998877114]
-texture_filter = 1
-custom_minimum_size = Vector2(60, 16)
-layout_mode = 2
-size_flags_horizontal = 4
-offset_transform_enabled = true
-theme_override_colors/font_color = Color(0.9384497, 0.9384497, 0.93844944, 1)
-theme_override_fonts/font = SubResource("FontVariation_28flt")
-theme_override_font_sizes/font_size = 9
-theme_override_styles/normal = SubResource("StyleBoxFlat_iukft")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_28flt")
-theme_override_styles/hover = SubResource("StyleBoxFlat_48xlc")
-theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
-text = "Level 2"
-script = ExtResource("1_nardx")
-enable_slide = true
-
-[node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/LevelsButtons/Level2" unique_id=998877115]
-z_index = -1
-position = Vector2(30, 8)
-color = Color(0.15294118, 0.15686275, 0.13333334, 1)
-polygon = PackedVector2Array(-30, -8, 30, -8, 30, 8, -30, 8)
-
-[node name="BackLevels" type="Button" parent="MarginContainer/VBoxContainer/LevelsButtons" unique_id=998877116]
-texture_filter = 1
-custom_minimum_size = Vector2(60, 16)
-layout_mode = 2
-size_flags_horizontal = 4
-offset_transform_enabled = true
-theme_override_colors/font_color = Color(0.9384497, 0.9384497, 0.93844944, 1)
-theme_override_fonts/font = SubResource("FontVariation_28flt")
-theme_override_font_sizes/font_size = 9
-theme_override_styles/normal = SubResource("StyleBoxFlat_iukft")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_28flt")
-theme_override_styles/hover = SubResource("StyleBoxFlat_48xlc")
-theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
-text = "Back"
-script = ExtResource("1_nardx")
-enable_slide = true
-
-[node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/LevelsButtons/BackLevels" unique_id=998877117]
-z_index = -1
-position = Vector2(30, 8)
-color = Color(0.15294118, 0.15686275, 0.13333334, 1)
-polygon = PackedVector2Array(-30, -8, 30, -8, 30, 8, -30, 8)
-
 [node name="OptionsButtons" type="VBoxContainer" parent="MarginContainer/VBoxContainer" unique_id=987123984]
 visible = false
 layout_mode = 2
@@ -340,3 +266,6 @@ unique_name_in_owner = true
 script = ExtResource("4_jm5y7")
 
 [node name="ShadowTilemapCanvas" parent="." unique_id=1751406468 instance=ExtResource("6_shadow_tm")]
+
+[node name="LevelSelect" parent="." instance=ExtResource("7_level_select")]
+visible = false

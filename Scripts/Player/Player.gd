@@ -271,9 +271,10 @@ func set_shape(shape_name: String, skip_tween: bool = false) -> void:
 			active_shape.scale = Vector2.ZERO
 			active_shadow.scale = Vector2.ZERO
 			
-			var t = create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_ELASTIC)
+			var t = create_tween().set_parallel(true).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_ELASTIC)
 			t.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 			t.tween_property(active_shape, "scale", Vector2.ONE, 0.6)
+			t.tween_property(active_shadow, "scale", Vector2.ONE, 0.6)
 
 func check_collisions():
 	for i in bounce_pad_detection.get_overlapping_areas():

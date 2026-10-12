@@ -23,10 +23,12 @@ func _ready() -> void:
 	initial_state.enter()
 
 func _physics_process(delta: float) -> void:
-	current_state.update_process(delta)
+	if current_state:
+		current_state.update_process(delta)
 
 func _unhandled_input(event: InputEvent) -> void:
-	current_state.handle_input(event)
+	if current_state:
+		current_state.handle_input(event)
 
 func change_state(new_state):
 	current_state.exit()
