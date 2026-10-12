@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" uid="uid://bff65i64y6ycf" path="res://Scenes/GameObjects/Pads/BouncePad.tscn" id="3_1hdcq"]
 [ext_resource type="PackedScene" uid="uid://o58wk21voyow" path="res://Scenes/GameObjects/Hazards/Lava.tscn" id="3_jrtxw"]
 [ext_resource type="PackedScene" path="res://Scenes/GameObjects/Environment/ShadowTilemap.tscn" id="5_1hdcq"]
+[ext_resource type="PackedScene" uid="uid://eh0hv6ug4qr6" path="res://Scenes/GameObjects/Environment/collision_tilemap.tscn" id="5_eh4jw"]
 [ext_resource type="PackedScene" uid="uid://dmc7pqeov4tdi" path="res://Scenes/GameObjects/Hazards/exploding_ball.tscn" id="9_yo840"]
 [ext_resource type="PackedScene" uid="uid://20e5wuaix7tk" path="res://Scenes/GameObjects/Teleporter.tscn" id="12_6h7jm"]
 [ext_resource type="PackedScene" uid="uid://b8f4vdlwvh7rk" path="res://Scenes/GameObjects/Pads/JumpPad.tscn" id="jump_pad"]
@@ -33,6 +34,10 @@ script = ExtResource("1_yo840")
 z_index = -10
 position = Vector2(-81, 53)
 tile_map_data = PackedByteArray("AADd/wsAAgAHAAAAAADd/wwAAgAHAAAAAADd/w0AAgAHAAAAAADd/w4AAgAHAAAAAADd/w8AAgAHAAAAAADb/wsAAgAGAAAAAADb/wwAAgAGAAAAAADb/w0AAgAGAAAAAADb/w4AAgAGAAAAAADb/w8AAgAGAAAAAADZ/wsAAgAFAAAAAADZ/wwAAgAFAAAAAADZ/w0AAgAFAAAAAADZ/w4AAgAFAAAAAADZ/w8AAgAFAAAAAADX/wsAAgAEAAAAAADX/wwAAgAEAAAAAADX/w0AAgAEAAAAAADX/w4AAgAEAAAAAADX/w8AAgAEAAAAAADV/wsAAgADAAAAAADV/wwAAgADAAAAAADV/w0AAgADAAAAAADV/w4AAgADAAAAAADV/w8AAgADAAAAAAA=")
+
+[node name="CollisionTilemap" parent="Environment" unique_id=676441566 instance=ExtResource("5_eh4jw")]
+position = Vector2(-84, 32)
+tile_map_data = PackedByteArray("AADy/x0AAgAEAAAAAADz/x0AAgAEAAAAAAD0/x0AAgAEAAAAAAD1/x4AAgAEAAAAAAD2/x4AAgAEAAAAAAD3/x4AAgAEAAAAAAD4/x4AAgAEAAAAAAD5/x8AAgAEAAAAAAD6/x8AAgAEAAAAAAD7/x8AAgAEAAAAAAD8/x8AAgAEAAAAAAD9/x8AAgAEAAAAAAD+/yAAAgAEAAAAAAD//yAAAgAEAAAAAAAAACAAAgAEAAAAAAABACAAAgAEAAAAAAACACAAAgAEAAAAAAADACEAAgAEAAAAAAAEACEAAgAEAAAAAAAFACEAAgAEAAAAAAAGACEAAgAEAAAAAAAHACIAAgAEAAAAAAAIACIAAgAEAAAAAAAJACIAAgAEAAAAAAAKACIAAgAEAAAAAAALACIAAgAEAAAAAAAMACMAAgAEAAAAAAANACMAAgAEAAAAAAAOACMAAgAEAAAAAAAPACMAAgAEAAAAAAAQACMAAgAEAAAAAAARACQAAgAEAAAAAAASACQAAgAEAAAAAAATACQAAgAEAAAAAAAUACQAAgAEAAAAAAAVACUAAgAEAAAAAAAWACUAAgAEAAAAAAAXACUAAgAEAAAAAADz/xwAAgAEAAAAAADz/xsAAgAEAAAAAADz/xoAAgAEAAAAAADy/xkAAgAEAAAAAADy/xgAAgAEAAAAAADy/xcAAgAEAAAAAADy/xYAAgAEAAAAAADy/xUAAgAEAAAAAADy/xQAAgAEAAAAAADx/xMAAgAEAAAAAADx/xIAAgAEAAAAAADx/xEAAgAEAAAAAADx/xAAAgAEAAAAAADx/w8AAgAEAAAAAADx/w4AAgAEAAAAAADw/w0AAgAEAAAAAADw/wwAAgAEAAAAAADw/wsAAgAEAAAAAADv/wwAAgAEAAAAAADu/w0AAgAEAAAAAADt/w0AAgAEAAAAAADs/w4AAgAEAAAAAADr/w8AAgAEAAAAAADq/xAAAgAEAAAAAADp/xAAAgAEAAAAAADo/xEAAgAEAAAAAADn/xIAAgAEAAAAAAA=")
 
 [node name="ShadowTilemapCanvas" parent="Environment" unique_id=1751406468 instance=ExtResource("5_1hdcq")]
 

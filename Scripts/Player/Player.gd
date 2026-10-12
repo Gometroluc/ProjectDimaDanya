@@ -30,6 +30,8 @@ var spin_velocity: float = 0.08
 var is_dashing: bool = false
 var is_jumping: bool = false
 var dead: bool = false
+var last_wall_bounce_time: float = 0.0
+@export var wall_bounce_multiplier: float = 0.45
 @export var is_preview: bool = false:
 	set(val):
 		is_preview = val
@@ -86,7 +88,41 @@ func _process(delta: float) -> void:
 		
 	shadows.update_shadows(shadows_offset, delta)
 	
+	var pre_velocity = velocity
 	move_and_slide()
+	_handle_wall_bounce(pre_velocity)
+
+func _handle_wall_bounce(pre_velocity: Vector2) -> void:
+	if dead or is_preview:
+		return
+	if get_slide_collision_count() > 0 and pre_velocity.length() > 20.0:
+		var current_time = Time.get_ticks_msec() / 1000.0
+		if current_time - last_wall_bounce_time < 0.06:
+			return
+		
+		var collision = get_slide_collision(0)
+		var normal = collision.get_normal()
+		
+		if pre_velocity.dot(normal) < -5.0:
+			last_wall_bounce_time = current_time
+			var bounce_speed = clamp(pre_velocity.length() * wall_bounce_multiplier, 35.0, 140.0)
+			velocity = pre_velocity.bounce(normal).normalized() * bounce_speed
+			play_wall_bounce_effect(normal)
+
+func play_wall_bounce_effect(_normal: Vector2) -> void:
+	if is_instance_valid(visuals):
+		var tw = visuals.create_tween()
+		tw.set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+		tw.tween_property(visuals, "scale", Vector2(1.2, 0.8), 0.05)
+		tw.tween_property(visuals, "scale", Vector2.ONE, 0.25)
+		
+	if is_instance_valid(dash_sound):
+		var bounce_snd = dash_sound.duplicate()
+		add_child(bounce_snd)
+		bounce_snd.volume_db = -10.0
+		bounce_snd.pitch_scale = randf_range(1.6, 1.9)
+		bounce_snd.play()
+		bounce_snd.finished.connect(bounce_snd.queue_free)
 
 func apply_friction(delta):
 	velocity = velocity.lerp(Vector2.ZERO, friction * delta)
