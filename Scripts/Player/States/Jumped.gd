@@ -10,6 +10,13 @@ func enter():
 	player.friction = 2.0
 	jump_timer = 0.8
 	
+	if is_instance_valid(player.player_canvas):
+		player.player_canvas.layer = 145
+	
+	# Jump over regular collision walls (layer 1), but collide with invisible walls (layer 5)
+	player.set_collision_mask_value(1, false)
+	player.set_collision_mask_value(5, true)
+	
 	player.velocity = jump_velocity * player.absolute_direction
 	
 	player.dash_sound.pitch_scale = randf_range(1.2, 1.4)
@@ -18,6 +25,8 @@ func enter():
 	
 	if tween and tween.is_valid():
 		tween.kill()
+	if player.landing_tween and player.landing_tween.is_valid():
+		player.landing_tween.kill()
 		
 	tween = create_tween()
 	
@@ -42,8 +51,11 @@ func update_process(delta: float):
 		jump_timer -= delta
 	else:
 		player.is_jumping = false
+		player.set_collision_mask_value(1, true)
 		if not player.check_collisions():
 			fsm.change_state(fsm.idle)
+			player.play_landing_effect()
+		return
 	
 	player.apply_spinning(delta)
 	player.apply_friction(delta)
@@ -54,6 +66,9 @@ func handle_input(event: InputEvent):
 func exit():
 	if tween and tween.is_valid():
 		tween.kill()
+	if is_instance_valid(player.player_canvas):
+		player.player_canvas.layer = 135
+	player.set_collision_mask_value(1, true)
 	player.visuals.scale = Vector2.ONE
 	player.friction = 4.0
 	player.is_jumping = false

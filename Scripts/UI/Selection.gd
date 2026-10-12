@@ -47,9 +47,11 @@ func _on_focus_changed(node: Control) -> void:
 	current_target.action_triggered.connect(click)
 	move_to(current_target)
 
+func get_target_caret_pos(target: Control) -> Vector2:
+	return Vector2(target.global_position.x - 4.0, target.global_position.y + target.size.y * 0.5)
+
 func move_to(target: Control) -> void:
-	var target_poly = target.polygon
-	var target_pos = target_poly.global_position + offset
+	var target_pos = get_target_caret_pos(target)
 
 	if tween and tween.is_running():
 		tween.kill()
@@ -58,18 +60,16 @@ func move_to(target: Control) -> void:
 	tween.tween_property(self, "global_position", target_pos, anim_duration)
 	
 func _process(delta: float) -> void:
-	if is_instance_valid(current_target) and "polygon" in current_target and is_instance_valid(current_target.polygon):
+	if is_instance_valid(current_target):
 		if not (tween and tween.is_running()) and not (click_tween and click_tween.is_running()):
-			var target_pos = current_target.polygon.global_position + offset
+			var target_pos = get_target_caret_pos(current_target)
 			global_position = global_position.lerp(target_pos, 20.0 * delta)
 
 func click() -> void:
 	if not current_target:
 		return
 		
-	var target_poly = current_target.polygon
-	var base_pos = target_poly.global_position + offset
-	
+	var base_pos = get_target_caret_pos(current_target)
 	var punched_pos = base_pos + Vector2(click_punch_x, 0)
 
 	if click_tween and click_tween.is_running():

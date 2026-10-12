@@ -14,6 +14,8 @@ func enter():
 	
 	if tween and tween.is_valid():
 		tween.kill()
+	if player.landing_tween and player.landing_tween.is_valid():
+		player.landing_tween.kill()
 		
 	tween = create_tween().set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
 	

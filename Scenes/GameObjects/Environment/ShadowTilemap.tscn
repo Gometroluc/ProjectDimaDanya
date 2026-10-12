@@ -30,5 +30,5 @@ script = ExtResource("1_script")
 
 [node name="ShadowTilemap" type="TileMapLayer" parent="."]
 material = SubResource("ShaderMaterial_shadow")
-modulate = Color(1, 1, 1, 0.25)
+modulate = Color(1, 1, 1, 0.35)
 tile_set = SubResource("TileSet_shadow")

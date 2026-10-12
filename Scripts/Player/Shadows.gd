@@ -1,6 +1,6 @@
 extends Node2D
 
-@export var shadow_opacity: float = 0.25
+@export var shadow_opacity: float = 0.35
 @export var force_black: bool = true
 
 @onready var player = get_parent().get_parent()
@@ -11,10 +11,10 @@ func _ready():
 		get_parent().call_deferred("remove_child", self)
 		canvas.call_deferred("add_child", self)
 			
-		if force_black:
-			self.modulate = Color(0, 0, 0, shadow_opacity)
-		else:
-			self.modulate.a = shadow_opacity
+	if force_black:
+		self.modulate = Color(0, 0, 0, shadow_opacity)
+	else:
+		self.modulate.a = shadow_opacity
 
 func update_shadows(offset, delta: float) -> void:
 	var lava_offset = Vector2.ZERO

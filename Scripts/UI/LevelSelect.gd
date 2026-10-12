@@ -206,6 +206,10 @@ func open() -> void:
 	is_launching = false
 	visible = true
 
+	var focus_owner = get_viewport().gui_get_focus_owner()
+	if is_instance_valid(focus_owner):
+		focus_owner.release_focus()
+
 	_apply_colors()
 	_update_display(false)
 
@@ -217,7 +221,6 @@ func open() -> void:
 	menu_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	menu_tween.tween_property(self, "modulate:a", 1.0, 0.22)
 
-	# Smooth gentle float-in on title
 	if is_instance_valid(title_label) and title_label.visible:
 		title_label.position.y = 26.0
 		var tw = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -225,6 +228,9 @@ func open() -> void:
 
 func close() -> void:
 	is_active = false
+	var focus_owner = get_viewport().gui_get_focus_owner()
+	if is_instance_valid(focus_owner):
+		focus_owner.release_focus()
 	if menu_tween and menu_tween.is_valid():
 		menu_tween.kill()
 

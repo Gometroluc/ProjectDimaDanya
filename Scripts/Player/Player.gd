@@ -2,6 +2,7 @@ class_name Player
 extends CharacterBody2D
 
 @onready var visuals: Node2D = $Visuals
+@onready var player_canvas: CanvasLayer = $PlayerCanvas
 @onready var foreground_visuals: Node2D = $PlayerCanvas/ForegroundVisuals
 @onready var shadows: Node2D = $Visuals/Shadows
 @onready var collider: CollisionShape2D = $Collider
@@ -56,6 +57,9 @@ func _ready() -> void:
 	current_shape_index = Global.current_shape_index
 	set_shape(shape_names[current_shape_index], true)
 	
+	set_collision_mask_value(1, true)
+	set_collision_mask_value(5, true)
+	
 	visuals.scale = Vector2.ZERO
 	visuals.modulate.a = 0.0
 	var spawn_tween = create_tween().set_parallel(true).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
@@ -109,12 +113,35 @@ func _handle_wall_bounce(pre_velocity: Vector2) -> void:
 			velocity = pre_velocity.bounce(normal).normalized() * bounce_speed
 			play_wall_bounce_effect(normal)
 
-func play_wall_bounce_effect(_normal: Vector2) -> void:
+var landing_tween: Tween = null
+
+func play_landing_effect() -> void:
+	if dead:
+		return
 	if is_instance_valid(visuals):
-		var tw = visuals.create_tween()
-		tw.set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
-		tw.tween_property(visuals, "scale", Vector2(1.2, 0.8), 0.05)
-		tw.tween_property(visuals, "scale", Vector2.ONE, 0.25)
+		if landing_tween and landing_tween.is_valid():
+			landing_tween.kill()
+		landing_tween = visuals.create_tween()
+		landing_tween.tween_property(visuals, "scale", Vector2(1.28, 0.76), 0.05).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		landing_tween.tween_property(visuals, "scale", Vector2.ONE, 0.28).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+		
+	if is_instance_valid(dash_sound):
+		var land_snd = dash_sound.duplicate()
+		add_child(land_snd)
+		land_snd.volume_db = -8.0
+		land_snd.pitch_scale = randf_range(0.85, 1.05)
+		land_snd.play()
+		land_snd.finished.connect(land_snd.queue_free)
+
+func play_wall_bounce_effect(_normal: Vector2) -> void:
+	if not is_jumping:
+		if landing_tween and landing_tween.is_valid():
+			landing_tween.kill()
+		if is_instance_valid(visuals):
+			var tw = visuals.create_tween()
+			tw.set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+			tw.tween_property(visuals, "scale", Vector2(1.2, 0.8), 0.05)
+			tw.tween_property(visuals, "scale", Vector2.ONE, 0.25)
 		
 	if is_instance_valid(dash_sound):
 		var bounce_snd = dash_sound.duplicate()
@@ -235,9 +262,20 @@ func respawn() -> void:
 	is_jumping = false
 	is_dashing = false
 	dead = false
+	jump_scale = 1.0
+	shadows_offset = Vector2(3, 3)
+	if is_instance_valid(player_canvas):
+		player_canvas.layer = 135
+	set_collision_mask_value(1, true)
+	set_collision_mask_value(5, true)
 	current_spin_velocity = 0.0
 	visuals.rotation = randf_range(0.0, TAU)
+	visuals.position = Vector2.ZERO
 	direction = Vector2.from_angle(visuals.rotation)
+	
+	if is_instance_valid(shadows):
+		shadows.modulate.a = shadows.shadow_opacity
+		shadows.update_shadows(shadows_offset, 0.0)
 	
 	if visuals:
 		visuals.scale = Vector2.ZERO
@@ -250,31 +288,31 @@ func respawn() -> void:
 
 func set_shape(shape_name: String, skip_tween: bool = false) -> void:
 	var active_shape = null
-	var active_shadow = null
 	
 	for shape in shape_names:
 		var is_active = (shape == shape_name)
 		if foreground_visuals.has_node(shape):
 			var s = foreground_visuals.get_node(shape)
 			s.visible = is_active
-			if is_active: active_shape = s
+			if is_active:
+				active_shape = s
+			else:
+				s.scale = Vector2.ONE
 		if shadows.has_node(shape + "Shadow"):
 			var sh = shadows.get_node(shape + "Shadow")
 			sh.visible = is_active
-			if is_active: active_shadow = sh
 			
-	if active_shape and active_shadow:
+	if active_shape:
 		if skip_tween:
 			active_shape.scale = Vector2.ONE
-			active_shadow.scale = Vector2.ONE
 		else:
 			active_shape.scale = Vector2.ZERO
-			active_shadow.scale = Vector2.ZERO
-			
 			var t = create_tween().set_parallel(true).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_ELASTIC)
 			t.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 			t.tween_property(active_shape, "scale", Vector2.ONE, 0.6)
-			t.tween_property(active_shadow, "scale", Vector2.ONE, 0.6)
+
+	if is_instance_valid(shadows) and shadows.has_method("update_shadows"):
+		shadows.update_shadows(shadows_offset, 0.0)
 
 func check_collisions():
 	for i in bounce_pad_detection.get_overlapping_areas():

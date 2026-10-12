@@ -49,12 +49,15 @@ func _ready() -> void:
 	if is_instance_valid(global_node):
 		if global_node.has_signal("theme_color_changed"):
 			global_node.theme_color_changed.connect(_on_theme_color_changed)
+			global_node.theme_color_changed.connect(func(_k, _c): _update_theme_button_text())
 		if global_node.has_signal("theme_lock_changed"):
 			global_node.theme_lock_changed.connect(_on_theme_lock_changed)
 		if "theme_locked" in global_node:
 			_update_lock_text(global_node.theme_locked)
 		if "current_theme_colors" in global_node and not global_node.current_theme_colors.is_empty():
 			_update_theme_colors(global_node.current_theme_colors)
+		_update_theme_button_text()
+	_update_shape_button_text()
 
 func _on_theme_color_changed(color_key: String, color: Color) -> void:
 	if color_key == "text" and is_instance_valid(title):
@@ -71,9 +74,36 @@ func _update_lock_text(is_locked: bool) -> void:
 	if is_instance_valid(btn_lock):
 		btn_lock.text = "Lock: ON" if is_locked else "Lock: OFF"
 
+func _clear_focus() -> void:
+	var focus_owner = get_viewport().gui_get_focus_owner()
+	if is_instance_valid(focus_owner):
+		focus_owner.release_focus()
+
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_P):
+	if event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_P or event.keycode == KEY_ESCAPE)):
+		if is_instance_valid(customize_buttons_container) and customize_buttons_container.visible:
+			_on_back_customize_pressed()
+			get_viewport().set_input_as_handled()
+			return
 		toggle_pause()
+		get_viewport().set_input_as_handled()
+		return
+
+	if get_tree().paused:
+		if event.is_action_pressed("ui_up") or event.is_action_pressed("ui_down") or event.is_action_pressed("ui_focus_next") or event.is_action_pressed("ui_focus_prev") or (event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_W or event.keycode == KEY_S or event.keycode == KEY_UP or event.keycode == KEY_DOWN or event.keycode == KEY_TAB)):
+			var current_focus = get_viewport().gui_get_focus_owner()
+			if not is_instance_valid(current_focus):
+				if is_instance_valid(customize_buttons_container) and customize_buttons_container.visible:
+					if is_instance_valid(btn_shape):
+						btn_shape.grab_focus()
+						get_viewport().set_input_as_handled()
+						return
+				else:
+					if is_instance_valid(main_buttons_container) and main_buttons_container.visible:
+						if is_instance_valid(btn_continue):
+							btn_continue.grab_focus()
+							get_viewport().set_input_as_handled()
+							return
 
 var menu_tween: Tween = null
 var _pending_shape_change: bool = false
@@ -114,6 +144,9 @@ func toggle_pause() -> void:
 		scale = Vector2(0.95, 0.95)
 		
 		_on_back_customize_pressed()
+		_update_shape_button_text()
+		_update_theme_button_text()
+		_clear_focus()
 		
 		var global_node = get_node_or_null("/root/Global")
 		if is_instance_valid(global_node) and "theme_locked" in global_node:
@@ -130,8 +163,7 @@ func toggle_pause() -> void:
 		
 		await menu_tween.finished
 		_is_transitioning = false
-		if is_instance_valid(btn_continue):
-			btn_continue.grab_focus()
+		_clear_focus()
 
 func _on_continue_pressed() -> void:
 	toggle_pause()
@@ -149,22 +181,29 @@ func _on_customize_pressed() -> void:
 		main_buttons_container.hide()
 	if is_instance_valid(customize_buttons_container):
 		customize_buttons_container.show()
-	if is_instance_valid(btn_shape):
-		btn_shape.grab_focus()
+	_clear_focus()
 
 func _on_back_customize_pressed() -> void:
 	if is_instance_valid(customize_buttons_container):
 		customize_buttons_container.hide()
 	if is_instance_valid(main_buttons_container):
 		main_buttons_container.show()
-	if is_instance_valid(btn_continue):
-		btn_continue.grab_focus()
+	_clear_focus()
 
 func _on_shape_pressed() -> void:
 	var shapes = ["Square", "Circle", "Triangle", "Star"]
 	var next_idx = (Global.current_shape_index + 1) % shapes.size()
-	Global.current_shape_index = next_idx # persistent save
+	Global.current_shape_index = next_idx
 	_pending_shape_change = true
+	_update_shape_button_text()
+
+func _update_shape_button_text() -> void:
+	if is_instance_valid(btn_shape):
+		btn_shape.text = "Shape"
+
+func _update_theme_button_text() -> void:
+	if is_instance_valid(btn_theme):
+		btn_theme.text = "Theme"
 
 func _apply_pending_shape_change() -> void:
 	var player = get_tree().get_first_node_in_group("player")
@@ -186,6 +225,7 @@ func _on_theme_pressed() -> void:
 	var global_node = get_node_or_null("/root/Global")
 	if is_instance_valid(global_node) and global_node.has_method("cycle_theme"):
 		global_node.cycle_theme()
+		_update_theme_button_text()
 
 func _on_lock_pressed() -> void:
 	var global_node = get_node_or_null("/root/Global")

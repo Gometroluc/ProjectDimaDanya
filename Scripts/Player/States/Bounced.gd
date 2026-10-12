@@ -10,6 +10,9 @@ func enter():
 	player.is_jumping = true
 	bounce_timer = 0.6
 	
+	if is_instance_valid(player.player_canvas):
+		player.player_canvas.layer = 145
+	
 	var pad = player.current_bounce_pad
 	var normal = Vector2.UP.rotated(pad.rotation)
 	target_dir = player.absolute_direction.bounce(normal).normalized()
@@ -22,21 +25,22 @@ func enter():
 	
 	if tween and tween.is_valid():
 		tween.kill()
+	if player.landing_tween and player.landing_tween.is_valid():
+		player.landing_tween.kill()
 		
 	tween = create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_ELASTIC)
 	
-	tween.tween_property(player, "shadows_offset", Vector2(6,6), 0.05)
+	tween.tween_property(player, "shadows_offset", Vector2(4, 4), 0.05)
 	tween.parallel().tween_property(player.visuals, "scale", Vector2(1.2, 0.8), 0.05)
 	
-	tween.tween_property(player, "shadows_offset", Vector2(3,3), 0.4)
+	tween.tween_property(player, "shadows_offset", Vector2(3, 3), 0.4)
 	tween.parallel().tween_property(player.visuals, "scale", Vector2.ONE, 0.4)
 	
-	if player.current_bounce_pad.has_node("PadCanvas/Polygon"):
+	if player.current_bounce_pad and player.current_bounce_pad.has_node("PadCanvas/Polygon"):
 		var pad_poly = player.current_bounce_pad.get_node("PadCanvas/Polygon")
 		var pad_tween = create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_ELASTIC)
 		pad_tween.tween_property(pad_poly, "scale", Vector2(1.2, 0.3), 0.05)
 		pad_tween.tween_property(pad_poly, "scale", Vector2.ONE, 0.5)
-	
 
 var ghost_timer: float = 0.0
 
@@ -54,11 +58,6 @@ func update_process(delta: float):
 	player.apply_spinning(delta)
 	player.apply_friction(delta)
 	player.check_collisions()
-	
-	for i in player.hitbox.get_overlapping_bodies():
-		if i.is_in_group('enemy') and not (i is TileMapLayer and i.name.begins_with("Lava")):
-			if not player.dead:
-				fsm.change_state(fsm.dead)
 
 func handle_input(event: InputEvent):
 	player.handle_rotation_input(event)
@@ -66,3 +65,12 @@ func handle_input(event: InputEvent):
 func exit():
 	if tween and tween.is_valid():
 		tween.kill()
+	player.is_jumping = false
+	if is_instance_valid(player.player_canvas):
+		player.player_canvas.layer = 135
+	player.visuals.scale = Vector2.ONE
+	var fg = player.get_node_or_null("PlayerCanvas/ForegroundVisuals")
+	if fg:
+		fg.scale = Vector2.ONE
+	player.jump_scale = 1.0
+	player.shadows_offset = Vector2(3, 3)

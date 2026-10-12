@@ -22,6 +22,7 @@ radius = 16.0
 
 [node name="Player" type="CharacterBody2D" unique_id=1778119575]
 scale = Vector2(0.28, 0.28)
+collision_mask = 17
 script = ExtResource("1_plyr")
 
 [node name="Collider" type="CollisionShape2D" parent="." unique_id=1297460058]

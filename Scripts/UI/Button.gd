@@ -17,8 +17,8 @@ var tween: Tween
 @export var font_color_key: String = "text"
 
 func _ready() -> void:
-	if has_node("Polygon") and is_instance_valid(polygon):
-		polygon.position = size * 0.5
+	resized.connect(_on_resized)
+	_update_polygon_size()
 	
 	focus_entered.connect(_on_focus_entered)
 	focus_exited.connect(_on_focus_exited)
@@ -26,7 +26,7 @@ func _ready() -> void:
 	button_down.connect(_on_button_down)
 	
 	if shadow_generator and is_instance_valid(polygon):
-		shadow_generator.generate_shadow(self, polygon)
+		shadow = shadow_generator.generate_shadow(self, polygon)
 		
 	var global_node = get_node_or_null("/root/Global")
 	if is_instance_valid(global_node):
@@ -118,3 +118,16 @@ func animate_state(target_offset):
 		
 	tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tween.tween_property(self, "offset_transform_position", target_offset, anim_duration)
+
+func _on_resized() -> void:
+	_update_polygon_size()
+
+func _update_polygon_size() -> void:
+	if has_node("Polygon") and is_instance_valid(polygon):
+		var hw = maxf(size.x, custom_minimum_size.x) * 0.5
+		var hh = maxf(size.y, custom_minimum_size.y) * 0.5
+		polygon.position = size * 0.5
+		polygon.polygon = PackedVector2Array([Vector2(-hw, -hh), Vector2(hw, -hh), Vector2(hw, hh), Vector2(-hw, hh)])
+		if shadow and is_instance_valid(shadow):
+			shadow.polygon = polygon.polygon
+			shadow.position = polygon.position + Vector2(2, 2)

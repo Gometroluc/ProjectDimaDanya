@@ -6,8 +6,9 @@ func generate_shadow(parent, poly: Polygon2D, shadow_offset := Vector2(2,2)):
 		return
 	var shadow = Polygon2D.new()
 	shadow.color = Color.BLACK
-	shadow.modulate.a = 0.25
+	shadow.modulate.a = 0.35
 	shadow.z_index = -8
 	parent.add_child(shadow)
 	shadow.polygon = poly.polygon
 	shadow.position = poly.position + shadow_offset
+	return shadow

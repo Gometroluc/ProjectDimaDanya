@@ -55,6 +55,7 @@ change_dir={
 2d_physics/layer_2="Enemies | Lava"
 2d_physics/layer_3="BouncePads"
 2d_physics/layer_4="Teleporter"
+2d_physics/layer_5="InvisibleWalls"
 
 [physics]
 

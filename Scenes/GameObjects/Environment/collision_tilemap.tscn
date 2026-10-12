@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://eh0hv6ug4qr6"]
 
 [ext_resource type="Texture2D" uid="uid://f46y8ybq7i1y" path="res://Assets/UI and Tilemap/Tilemap.png" id="1_uiwmd"]
+[ext_resource type="Script" path="res://Scripts/Environment/CollisionTilemap.gd" id="2_col_script"]
 
 [sub_resource type="OccluderPolygon2D" id="OccluderPolygon2D_uiwmd"]
 polygon = PackedVector2Array(-0.5, -0.5, 0.5, -0.5, 0.5, 0.5, -0.5, 0.5)
@@ -41,3 +42,4 @@ sources/2 = SubResource("TileSetAtlasSource_uiwmd")
 
 [node name="CollisionTilemap" type="TileMapLayer" unique_id=676441566]
 tile_set = SubResource("TileSet_hwb8s")
+script = ExtResource("2_col_script")

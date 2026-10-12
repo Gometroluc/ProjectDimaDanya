@@ -31,7 +31,6 @@ var player_zoom_pos: Vector2 = Vector2(-62, 14)
 var player_zoom_scale: Vector2 = Vector2(0.78, 0.78)
 
 var magnification_tween: Tween
-var shape_cycle_tween: Tween
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -57,7 +56,6 @@ func _ready() -> void:
 	if is_instance_valid(bg):
 		bg.visible = false
 		
-	# Use PlayerPreview from scene if present, so position can be adjusted in editor
 	player_preview = find_child("PlayerPreview", true, false)
 	if not is_instance_valid(player_preview):
 		var player_scene = load("res://Scenes/GameObjects/Player.tscn")
@@ -72,10 +70,9 @@ func _ready() -> void:
 		player_preview.is_preview = true
 		player_preview.set_physics_process(false)
 		
-		# Set PlayerCanvas layer to 160 so it renders on top of UI layer (150)
 		var player_canvas = player_preview.get_node_or_null("PlayerCanvas")
 		if is_instance_valid(player_canvas):
-			player_canvas.layer = 160
+			player_canvas.layer = 135
 			
 		var visuals = player_preview.get_node_or_null("Visuals")
 		if is_instance_valid(visuals):
@@ -102,6 +99,7 @@ func _ready() -> void:
 		_update_shape_button_text()
 	if is_instance_valid(btn_theme):
 		btn_theme.pressed.connect(_on_theme_pressed)
+		_update_theme_button_text()
 	if is_instance_valid(btn_lock):
 		btn_lock.pressed.connect(_on_lock_pressed)
 	if is_instance_valid(btn_back_options):
@@ -109,10 +107,20 @@ func _ready() -> void:
 		
 	var global_node = get_node_or_null("/root/Global")
 	if is_instance_valid(global_node):
+		if global_node.has_signal("theme_color_changed"):
+			global_node.theme_color_changed.connect(func(_k, _c): _update_theme_button_text())
 		if global_node.has_signal("theme_lock_changed"):
 			global_node.theme_lock_changed.connect(_on_theme_lock_changed)
 		if "theme_locked" in global_node:
 			_update_lock_text(global_node.theme_locked)
+		_update_theme_button_text()
+
+	_clear_focus()
+
+func _clear_focus() -> void:
+	var focus_owner = get_viewport().gui_get_focus_owner()
+	if is_instance_valid(focus_owner):
+		focus_owner.release_focus()
 
 func _on_theme_lock_changed(is_locked: bool) -> void:
 	_update_lock_text(is_locked)
@@ -125,7 +133,6 @@ func _process(_delta: float) -> void:
 	if not is_instance_valid(player_preview) or not player_preview.visible:
 		return
 
-	# Only check hover over shape in customize mode (or allow hovering player)
 	var global_mouse = get_global_mouse_position()
 	var threshold: float = 38.0 if is_magnified else 20.0
 	is_mouse_over_player = global_mouse.distance_to(player_preview.global_position) < threshold
@@ -169,7 +176,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 
-	# If no button currently has focus, pressing a navigation key focuses the first button
+	if event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE):
+		if is_customizing:
+			_on_back_to_main()
+			get_viewport().set_input_as_handled()
+			return
+
 	if event.is_action_pressed("ui_up") or event.is_action_pressed("ui_down") or event.is_action_pressed("ui_focus_next") or event.is_action_pressed("ui_focus_prev") or (event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_W or event.keycode == KEY_S or event.keycode == KEY_UP or event.keycode == KEY_DOWN or event.keycode == KEY_TAB)):
 		var current_focus = get_viewport().gui_get_focus_owner()
 		if not is_instance_valid(current_focus):
@@ -215,43 +227,21 @@ func _cycle_player_shape() -> void:
 		switch_snd.play()
 		switch_snd.finished.connect(switch_snd.queue_free)
 		
-	if is_customizing:
-		_animate_shape_switch_pop()
-
 	_update_shape_button_text()
-
-func _animate_shape_switch_pop() -> void:
-	if not is_instance_valid(player_preview):
-		return
-
-	if shape_cycle_tween and shape_cycle_tween.is_valid():
-		shape_cycle_tween.kill()
-
-	var base_scale = player_zoom_scale if is_magnified else player_idle_scale
-	var squash_scale = Vector2(base_scale.x * 1.38, base_scale.y * 0.72)
-	var stretch_scale = Vector2(base_scale.x * 0.78, base_scale.y * 1.34)
-
-	shape_cycle_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	shape_cycle_tween.tween_property(player_preview, "scale", squash_scale, 0.07)
-	shape_cycle_tween.chain().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	shape_cycle_tween.tween_property(player_preview, "scale", stretch_scale, 0.10)
-	shape_cycle_tween.chain().set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
-	shape_cycle_tween.tween_property(player_preview, "scale", base_scale, 0.32)
-
-	# Dynamic spin kick on player
-	var orig_spin = 0.03
-	player_preview.spin_velocity = 0.20
-	var spin_tw = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	spin_tw.tween_property(player_preview, "spin_velocity", orig_spin, 0.35)
 
 func _update_shape_button_text() -> void:
 	if is_instance_valid(btn_shape):
 		btn_shape.text = "Shape"
 
+func _update_theme_button_text() -> void:
+	if is_instance_valid(btn_theme):
+		btn_theme.text = "Theme"
+
 func _on_theme_pressed() -> void:
 	var global_node = get_node_or_null("/root/Global")
 	if is_instance_valid(global_node) and global_node.has_method("cycle_theme"):
 		global_node.cycle_theme()
+		_update_theme_button_text()
 		
 		if is_instance_valid(player_preview) and "dash_sound" in player_preview and is_instance_valid(player_preview.dash_sound):
 			var swoosh = player_preview.dash_sound.duplicate()
@@ -299,6 +289,7 @@ func _on_levels_pressed() -> void:
 			player_canvas.visible = false
 	if is_instance_valid(level_select):
 		level_select.open()
+	_clear_focus()
 
 func _on_options_pressed() -> void:
 	is_customizing = true
@@ -314,6 +305,7 @@ func _on_options_pressed() -> void:
 		selection_indicator.show()
 
 	_enter_customization_view()
+	_clear_focus()
 
 func _enter_customization_view() -> void:
 	if not is_instance_valid(player_preview):
@@ -325,7 +317,6 @@ func _enter_customization_view() -> void:
 	if is_instance_valid(player_canvas):
 		player_canvas.visible = true
 
-	# Keep direction triangle visible with the player
 	var dir_triangle = player_preview.get_node_or_null("PlayerCanvas/ForegroundVisuals/DirectionTriangle")
 	if is_instance_valid(dir_triangle):
 		dir_triangle.visible = true
@@ -333,7 +324,6 @@ func _enter_customization_view() -> void:
 	if is_instance_valid(dir_shadow):
 		dir_shadow.visible = true
 
-	# Shape only magnifies when hovering over shape (or Shape button), starts unmagnified
 	set_magnified(is_btn_shape_hovered or is_mouse_over_player)
 
 func _on_back_to_main() -> void:
@@ -352,6 +342,7 @@ func _on_back_to_main() -> void:
 		selection_indicator.show()
 	if is_instance_valid(main_buttons_container):
 		main_buttons_container.show()
+	_clear_focus()
 
 	_exit_customization_view()
 
@@ -370,7 +361,6 @@ func _exit_customization_view() -> void:
 		magnification_tween.tween_property(player_preview, "position", player_idle_pos, 0.30)
 		magnification_tween.tween_property(player_preview, "scale", player_idle_scale, 0.30)
 
-		# Restore direction triangle
 		var dir_triangle = player_preview.get_node_or_null("PlayerCanvas/ForegroundVisuals/DirectionTriangle")
 		if is_instance_valid(dir_triangle):
 			dir_triangle.visible = true

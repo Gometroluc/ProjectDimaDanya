@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://c38x4s5g321pl"]
+
+[ext_resource type="Script" path="res://Scripts/Hazards/exploding_ball_spawner.gd" id="1_spawner"]
+
+[node name="ExplodingBallSpawner" type="Node2D" unique_id=741289145]
+script = ExtResource("1_spawner")
