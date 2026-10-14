@@ -1,8 +1,10 @@
 extends Node
 
-#region ThemesManagement
 var current_theme_idx: int = 0
 const SAVE_PATH: String = "user://settings.cfg"
+
+var current_style: String = "pixel"
+signal style_changed(new_style: String)
 
 var current_shape_index: int = 0:
 	set(val):
@@ -20,10 +22,52 @@ func load_shape() -> void:
 	var err = config.load(SAVE_PATH)
 	if err == OK:
 		current_shape_index = config.get_value("player", "shape_index", 0)
+
+func save_style() -> void:
+	var config = ConfigFile.new()
+	config.load(SAVE_PATH)
+	config.set_value("display", "style", current_style)
+	config.save(SAVE_PATH)
+
+func load_style() -> void:
+	var config = ConfigFile.new()
+	var err = config.load(SAVE_PATH)
+	if err == OK:
+		current_style = config.get_value("display", "style", "pixel")
+
+func toggle_style() -> String:
+	if current_style == "pixel":
+		set_style("paper")
+	else:
+		set_style("pixel")
+	return current_style
+
+func set_style(new_style: String) -> void:
+	current_style = new_style
+	save_style()
+	_apply_style(current_style)
+	style_changed.emit(current_style)
+
+func _apply_style(style_name: String) -> void:
+	var root = get_tree().root
+	if style_name == "paper":
+		if is_instance_valid(palette_canvas):
+			palette_canvas.visible = false
+		if is_instance_valid(root):
+			root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+		RenderingServer.set_default_clear_color(Color(0.92156863, 0.9098039, 0.8784314, 1))
+	else:
+		if is_instance_valid(palette_canvas):
+			palette_canvas.visible = true
+		if is_instance_valid(root):
+			root.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
+		RenderingServer.set_default_clear_color(Color(0.15294118, 0.15686275, 0.13333334, 1))
+
 signal theme_color_changed(color_key: String, color: Color)
 var saved_level_path: String = "res://Scenes/Levels/Test.tscn"
 var start_pos: Vector2 = Vector2.ZERO
 
+var palette_canvas: CanvasLayer
 var palette_shader: ShaderMaterial
 
 const BASE_REFERENCE_COLORS = {
@@ -181,8 +225,9 @@ var color_tween: Tween
 func _ready():
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	load_shape()
-	var canvas = CanvasLayer.new()
-	canvas.layer = 128 
+	load_style()
+	palette_canvas = CanvasLayer.new()
+	palette_canvas.layer = 128 
 	
 	var rect = ColorRect.new()
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -192,8 +237,9 @@ func _ready():
 	palette_shader.shader = load("res://Shaders/palette_swap.gdshader")
 	rect.material = palette_shader
 	
-	canvas.add_child(rect)
-	add_child(canvas)
+	palette_canvas.add_child(rect)
+	add_child(palette_canvas)
+	_apply_style(current_style)
 	
 	# Spawn mouse
 	var mouse_scene = load("res://Scenes/UI/mouse.tscn")

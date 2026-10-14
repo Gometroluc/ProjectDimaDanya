@@ -17,6 +17,17 @@ func _ready() -> void:
 	if window.has_signal("mouse_entered"):
 		window.mouse_entered.connect(_on_mouse_entered)
 		window.mouse_exited.connect(_on_mouse_exited)
+		
+	var global_node = get_node_or_null("/root/Global")
+	if is_instance_valid(global_node):
+		if global_node.has_signal("style_changed"):
+			global_node.style_changed.connect(_update_cursor_style)
+		if "current_style" in global_node:
+			_update_cursor_style(global_node.current_style)
+
+func _update_cursor_style(style: String) -> void:
+	if is_instance_valid(poly):
+		poly.material = preload("res://Assets/Textures/Paper/mat_paper_portal.tres") if style == "paper" else null
 
 func _on_mouse_entered() -> void:
 	Input.set_mouse_mode(Input.MOUSE_MODE_HIDDEN)

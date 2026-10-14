@@ -44,27 +44,60 @@ func _ready() -> void:
 	active_label = number_label
 	incoming_label = number_label_alt
 
+	if is_instance_valid(left_arrow_btn):
+		if not left_arrow_btn.gui_input.is_connected(_on_left_arrow_input):
+			left_arrow_btn.gui_input.connect(_on_left_arrow_input)
+		if not left_arrow_btn.mouse_entered.is_connected(_on_left_arrow_mouse_entered):
+			left_arrow_btn.mouse_entered.connect(_on_left_arrow_mouse_entered)
+		if not left_arrow_btn.mouse_exited.is_connected(_on_left_arrow_mouse_exited):
+			left_arrow_btn.mouse_exited.connect(_on_left_arrow_mouse_exited)
+
+	if is_instance_valid(right_arrow_btn):
+		if not right_arrow_btn.gui_input.is_connected(_on_right_arrow_input):
+			right_arrow_btn.gui_input.connect(_on_right_arrow_input)
+		if not right_arrow_btn.mouse_entered.is_connected(_on_right_arrow_mouse_entered):
+			right_arrow_btn.mouse_entered.connect(_on_right_arrow_mouse_entered)
+		if not right_arrow_btn.mouse_exited.is_connected(_on_right_arrow_mouse_exited):
+			right_arrow_btn.mouse_exited.connect(_on_right_arrow_mouse_exited)
+
+	if is_instance_valid(number_container):
+		if not number_container.gui_input.is_connected(_on_number_input):
+			number_container.gui_input.connect(_on_number_input)
+		if not number_container.mouse_entered.is_connected(_on_number_mouse_entered):
+			number_container.mouse_entered.connect(_on_number_mouse_entered)
+		if not number_container.mouse_exited.is_connected(_on_number_mouse_exited):
+			number_container.mouse_exited.connect(_on_number_mouse_exited)
+
+	if is_instance_valid(back_button):
+		if not back_button.pressed.is_connected(_on_back_clicked):
+			back_button.pressed.connect(_on_back_clicked)
+
 	_setup_theme_colors()
 	_connect_theme_signal()
 	discover_levels()
 
-	if is_instance_valid(left_arrow_btn):
-		left_arrow_btn.gui_input.connect(_on_left_arrow_input)
-		left_arrow_btn.mouse_entered.connect(_on_left_arrow_mouse_entered)
-		left_arrow_btn.mouse_exited.connect(_on_left_arrow_mouse_exited)
+	var global_node = get_node_or_null("/root/Global")
+	if is_instance_valid(global_node):
+		if global_node.has_signal("style_changed"):
+			global_node.style_changed.connect(_update_style)
+		if "current_style" in global_node:
+			_update_style(global_node.current_style)
 
-	if is_instance_valid(right_arrow_btn):
-		right_arrow_btn.gui_input.connect(_on_right_arrow_input)
-		right_arrow_btn.mouse_entered.connect(_on_right_arrow_mouse_entered)
-		right_arrow_btn.mouse_exited.connect(_on_right_arrow_mouse_exited)
-
-	if is_instance_valid(number_container):
-		number_container.gui_input.connect(_on_number_input)
-		number_container.mouse_entered.connect(_on_number_mouse_entered)
-		number_container.mouse_exited.connect(_on_number_mouse_exited)
-
-	if is_instance_valid(back_button):
-		back_button.pressed.connect(_on_back_clicked)
+func _update_style(style: String) -> void:
+	var text_mat = preload("res://Assets/Textures/Paper/mat_paper_text.tres") if style == "paper" else null
+	var paper_mat = preload("res://Assets/Textures/Paper/mat_paper_portal.tres") if style == "paper" else null
+	if is_instance_valid(title_label):
+		title_label.material = text_mat
+	if is_instance_valid(number_label):
+		number_label.material = text_mat
+	if is_instance_valid(number_label_alt):
+		number_label_alt.material = text_mat
+	if is_instance_valid(left_arrow_poly):
+		left_arrow_poly.material = paper_mat
+	if is_instance_valid(right_arrow_poly):
+		right_arrow_poly.material = paper_mat
+	if is_instance_valid(bg_rect):
+		bg_rect.material = paper_mat
 
 	_update_display(false)
 

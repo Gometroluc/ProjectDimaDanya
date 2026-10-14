@@ -74,12 +74,20 @@ func _ready():
 		if global_node:
 			if global_node.has_signal("theme_color_changed"):
 				global_node.theme_color_changed.connect(_on_theme_color_changed)
+			if global_node.has_signal("style_changed"):
+				global_node.style_changed.connect(_update_style)
+			if "current_style" in global_node:
+				_update_style(global_node.current_style)
 			if "current_theme_colors" in global_node and not global_node.current_theme_colors.is_empty():
 				for key in global_node.current_theme_colors.keys():
 					_on_theme_color_changed(key, global_node.current_theme_colors[key])
 	else:
 		if poly:
 			poly.visible = false
+
+func _update_style(style: String) -> void:
+	if is_instance_valid(poly):
+		poly.material = preload("res://Assets/Textures/Paper/mat_paper_ball.tres") if style == "paper" else null
 
 var is_waiting_for_radius_trigger: bool = false
 

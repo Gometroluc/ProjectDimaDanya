@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://Shaders/paper_material.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://Assets/Textures/Paper/paper_crumpled_lined.png" id="2_tex"]
+
+[resource]
+shader = ExtResource("1_shader")
+shader_parameter/paper_texture = ExtResource("2_tex")
+shader_parameter/uv_scale = Vector2(0.06, 0.06)
+shader_parameter/uv_offset = Vector2(0, 0)
+shader_parameter/texture_strength = 0.9
+shader_parameter/use_world_uv = false
+shader_parameter/paper_darkness = 1.0

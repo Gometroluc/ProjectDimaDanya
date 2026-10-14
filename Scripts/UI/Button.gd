@@ -32,8 +32,26 @@ func _ready() -> void:
 	if is_instance_valid(global_node):
 		if global_node.has_signal("theme_color_changed"):
 			global_node.theme_color_changed.connect(_on_theme_color_changed)
+		if global_node.has_signal("style_changed"):
+			global_node.style_changed.connect(_update_style)
+		if "current_style" in global_node:
+			_update_style(global_node.current_style)
 		if "current_theme_colors" in global_node and not global_node.current_theme_colors.is_empty():
 			_update_theme_colors(global_node.current_theme_colors)
+
+func _update_style(style: String) -> void:
+	if style == "paper":
+		if is_instance_valid(polygon):
+			polygon.material = preload("res://Assets/Textures/Paper/mat_paper_portal.tres")
+		material = preload("res://Assets/Textures/Paper/mat_paper_text.tres")
+		add_theme_font_override("font", preload("res://Fonts/Sniglet-ExtraBold.ttf"))
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	else:
+		if is_instance_valid(polygon):
+			polygon.material = null
+		material = null
+		add_theme_font_override("font", preload("res://Fonts/slkscr.ttf"))
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 func _on_theme_color_changed(color_key: String, color: Color) -> void:
 	if color_key == polygon_color_key and is_instance_valid(polygon):

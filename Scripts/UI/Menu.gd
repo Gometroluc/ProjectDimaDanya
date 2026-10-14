@@ -15,12 +15,18 @@ extends Node2D
 @onready var options_buttons_container: VBoxContainer = main_control.find_child("OptionsButtons", true, false) if is_instance_valid(main_control) else null
 @onready var btn_shape: Button = main_control.find_child("Shape", true, false) if is_instance_valid(main_control) else null
 @onready var btn_theme: Button = main_control.find_child("Theme", true, false) if is_instance_valid(main_control) else null
-@onready var btn_lock: Button = main_control.find_child("LockTheme", true, false) if is_instance_valid(main_control) else null
 @onready var btn_back_options: Button = main_control.find_child("BackOptions", true, false) if is_instance_valid(main_control) else null
+
+@onready var theme_buttons_container: VBoxContainer = main_control.find_child("ThemeMenuButtons", true, false) if is_instance_valid(main_control) else null
+@onready var btn_palette: Button = main_control.find_child("Palette", true, false) if is_instance_valid(main_control) else null
+@onready var btn_style: Button = main_control.find_child("Style", true, false) if is_instance_valid(main_control) else null
+@onready var btn_lock: Button = main_control.find_child("LockTheme", true, false) if is_instance_valid(main_control) else null
+@onready var btn_back_theme: Button = main_control.find_child("BackTheme", true, false) if is_instance_valid(main_control) else null
 
 var player_preview: Node2D = null
 
 var is_customizing: bool = false
+var is_in_theme_menu: bool = false
 var is_magnified: bool = false
 var is_mouse_over_player: bool = false
 var is_btn_shape_hovered: bool = false
@@ -33,6 +39,7 @@ var player_zoom_scale: Vector2 = Vector2(0.78, 0.78)
 var magnification_tween: Tween
 
 func _ready() -> void:
+	_setup_paper_background()
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().paused = false
 	
@@ -50,8 +57,12 @@ func _ready() -> void:
 		options_buttons_container = main_control.find_child("OptionsButtons", true, false)
 		btn_shape = main_control.find_child("Shape", true, false)
 		btn_theme = main_control.find_child("Theme", true, false)
-		btn_lock = main_control.find_child("LockTheme", true, false)
 		btn_back_options = main_control.find_child("BackOptions", true, false)
+		theme_buttons_container = main_control.find_child("ThemeMenuButtons", true, false)
+		btn_palette = main_control.find_child("Palette", true, false)
+		btn_style = main_control.find_child("Style", true, false)
+		btn_lock = main_control.find_child("LockTheme", true, false)
+		btn_back_theme = main_control.find_child("BackTheme", true, false)
 	
 	if is_instance_valid(bg):
 		bg.visible = false
@@ -100,22 +111,105 @@ func _ready() -> void:
 	if is_instance_valid(btn_theme):
 		btn_theme.pressed.connect(_on_theme_pressed)
 		_update_theme_button_text()
-	if is_instance_valid(btn_lock):
-		btn_lock.pressed.connect(_on_lock_pressed)
 	if is_instance_valid(btn_back_options):
 		btn_back_options.pressed.connect(_on_back_to_main)
+
+	if is_instance_valid(btn_palette):
+		btn_palette.pressed.connect(_on_palette_pressed)
+	if is_instance_valid(btn_style):
+		btn_style.pressed.connect(_on_style_pressed)
+		_update_style_button_text()
+	if is_instance_valid(btn_lock):
+		btn_lock.pressed.connect(_on_lock_pressed)
+	if is_instance_valid(btn_back_theme):
+		btn_back_theme.pressed.connect(_on_back_theme)
 		
 	var global_node = get_node_or_null("/root/Global")
 	if is_instance_valid(global_node):
 		if global_node.has_signal("theme_color_changed"):
-			global_node.theme_color_changed.connect(func(_k, _c): _update_theme_button_text())
+			global_node.theme_color_changed.connect(_on_theme_color_changed)
 		if global_node.has_signal("theme_lock_changed"):
 			global_node.theme_lock_changed.connect(_on_theme_lock_changed)
+		if global_node.has_signal("style_changed"):
+			global_node.style_changed.connect(_on_style_changed)
 		if "theme_locked" in global_node:
 			_update_lock_text(global_node.theme_locked)
+		if "current_style" in global_node:
+			_update_style_visuals(global_node.current_style)
 		_update_theme_button_text()
+		_update_style_button_text()
+		_update_title_contrast()
 
 	_clear_focus()
+
+func _on_theme_color_changed(_k: String, _c: Color) -> void:
+	_update_theme_button_text()
+	_update_title_contrast()
+
+func _on_style_changed(new_style: String) -> void:
+	_update_style_button_text()
+	_update_style_visuals(new_style)
+
+func _update_style_visuals(style: String) -> void:
+	var is_paper = (style == "paper")
+	var bg_canvas = get_node_or_null("PaperBackgroundCanvas")
+	if is_instance_valid(bg_canvas):
+		bg_canvas.visible = is_paper
+
+	if is_instance_valid(title):
+		if is_paper:
+			title.material = preload("res://Assets/Textures/Paper/mat_paper_text.tres")
+			title.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			title.add_theme_font_override("font", preload("res://Fonts/Sniglet-ExtraBold.ttf"))
+			title.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
+			title.add_theme_constant_override("shadow_offset_x", 1)
+			title.add_theme_constant_override("shadow_offset_y", 1)
+			title.add_theme_constant_override("outline_size", 2)
+			_update_title_contrast()
+		else:
+			title.material = null
+			title.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			title.add_theme_font_override("font", preload("res://Fonts/slkscr.ttf"))
+			title.remove_theme_color_override("font_shadow_color")
+			title.remove_theme_constant_override("shadow_offset_x")
+			title.remove_theme_constant_override("shadow_offset_y")
+			title.remove_theme_constant_override("outline_size")
+			title.remove_theme_color_override("font_color")
+			title.remove_theme_color_override("font_outline_color")
+
+func _setup_paper_background() -> void:
+	if has_node("PaperBackgroundCanvas"):
+		return
+	var bg_canvas = CanvasLayer.new()
+	bg_canvas.name = "PaperBackgroundCanvas"
+	bg_canvas.layer = -120
+	var bg_tex = TextureRect.new()
+	bg_tex.texture = preload("res://Assets/Textures/Paper/paper_crumpled_graph.jpg")
+	bg_tex.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	bg_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bg_canvas.add_child(bg_tex)
+	add_child(bg_canvas)
+	bg_canvas.visible = (Global.current_style == "paper")
+
+func _update_title_contrast() -> void:
+	if not is_instance_valid(title):
+		return
+	var global_node = get_node_or_null("/root/Global")
+	if not is_instance_valid(global_node) or global_node.current_theme_colors.is_empty():
+		return
+	if global_node.current_style != "paper":
+		return
+	var caret_color: Color = global_node.current_theme_colors.get("caret", Color.WHITE)
+	var text_color: Color = global_node.current_theme_colors.get("text", Color.WHITE)
+	var bg_color: Color = global_node.current_theme_colors.get("bg", Color(0.12, 0.12, 0.14))
+	if caret_color.get_luminance() > 0.45:
+		title.add_theme_color_override("font_color", bg_color)
+		title.add_theme_color_override("font_outline_color", Color(0.95, 0.95, 0.92, 0.9))
+	else:
+		title.add_theme_color_override("font_color", text_color)
+		title.add_theme_color_override("font_outline_color", Color(0.1, 0.1, 0.12, 0.9))
 
 func _clear_focus() -> void:
 	var focus_owner = get_viewport().gui_get_focus_owner()
@@ -172,12 +266,16 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 		elif event.keycode == KEY_2:
-			_on_theme_pressed()
+			_on_palette_pressed()
 			get_viewport().set_input_as_handled()
 			return
 
 	if event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE):
-		if is_customizing:
+		if is_in_theme_menu:
+			_on_back_theme()
+			get_viewport().set_input_as_handled()
+			return
+		elif is_customizing:
 			_on_back_to_main()
 			get_viewport().set_input_as_handled()
 			return
@@ -185,7 +283,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_up") or event.is_action_pressed("ui_down") or event.is_action_pressed("ui_focus_next") or event.is_action_pressed("ui_focus_prev") or (event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_W or event.keycode == KEY_S or event.keycode == KEY_UP or event.keycode == KEY_DOWN or event.keycode == KEY_TAB)):
 		var current_focus = get_viewport().gui_get_focus_owner()
 		if not is_instance_valid(current_focus):
-			if is_customizing:
+			if is_in_theme_menu:
+				if is_instance_valid(btn_palette):
+					btn_palette.grab_focus()
+					get_viewport().set_input_as_handled()
+					return
+			elif is_customizing:
 				if is_instance_valid(btn_shape):
 					btn_shape.grab_focus()
 					get_viewport().set_input_as_handled()
@@ -237,7 +340,21 @@ func _update_theme_button_text() -> void:
 	if is_instance_valid(btn_theme):
 		btn_theme.text = "Theme"
 
+func _update_style_button_text() -> void:
+	if is_instance_valid(btn_style):
+		var s_name = Global.current_style.capitalize() if "current_style" in Global else "Pixel"
+		btn_style.text = "Style: " + s_name
+
 func _on_theme_pressed() -> void:
+	is_in_theme_menu = true
+	if is_instance_valid(options_buttons_container):
+		options_buttons_container.hide()
+	if is_instance_valid(theme_buttons_container):
+		theme_buttons_container.show()
+	_update_style_button_text()
+	_clear_focus()
+
+func _on_palette_pressed() -> void:
 	var global_node = get_node_or_null("/root/Global")
 	if is_instance_valid(global_node) and global_node.has_method("cycle_theme"):
 		global_node.cycle_theme()
@@ -250,6 +367,20 @@ func _on_theme_pressed() -> void:
 			swoosh.volume_db = 2.0
 			swoosh.play()
 			swoosh.finished.connect(swoosh.queue_free)
+
+func _on_style_pressed() -> void:
+	var global_node = get_node_or_null("/root/Global")
+	if is_instance_valid(global_node) and global_node.has_method("toggle_style"):
+		global_node.toggle_style()
+		_update_style_button_text()
+
+func _on_back_theme() -> void:
+	is_in_theme_menu = false
+	if is_instance_valid(theme_buttons_container):
+		theme_buttons_container.hide()
+	if is_instance_valid(options_buttons_container):
+		options_buttons_container.show()
+	_clear_focus()
 
 func _on_lock_pressed() -> void:
 	var global_node = get_node_or_null("/root/Global")
@@ -278,6 +409,8 @@ func _on_levels_pressed() -> void:
 		main_buttons_container.hide()
 	if is_instance_valid(options_buttons_container):
 		options_buttons_container.hide()
+	if is_instance_valid(theme_buttons_container):
+		theme_buttons_container.hide()
 	if is_instance_valid(title):
 		title.hide()
 	if is_instance_valid(selection_indicator):
@@ -293,10 +426,13 @@ func _on_levels_pressed() -> void:
 
 func _on_options_pressed() -> void:
 	is_customizing = true
+	is_in_theme_menu = false
 	if is_instance_valid(main_buttons_container):
 		main_buttons_container.hide()
 	if is_instance_valid(level_select):
 		level_select.close()
+	if is_instance_valid(theme_buttons_container):
+		theme_buttons_container.hide()
 	if is_instance_valid(options_buttons_container):
 		options_buttons_container.show()
 	if is_instance_valid(title):
@@ -328,12 +464,15 @@ func _enter_customization_view() -> void:
 
 func _on_back_to_main() -> void:
 	is_customizing = false
+	is_in_theme_menu = false
 	is_btn_shape_hovered = false
 	is_mouse_over_player = false
 	set_magnified(false)
 
 	if is_instance_valid(level_select):
 		level_select.close()
+	if is_instance_valid(theme_buttons_container):
+		theme_buttons_container.hide()
 	if is_instance_valid(options_buttons_container):
 		options_buttons_container.hide()
 	if is_instance_valid(title):

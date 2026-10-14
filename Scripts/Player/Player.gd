@@ -49,6 +49,10 @@ func _ready() -> void:
 	add_to_group("player")
 	Global.start_pos = global_position
 	Global.theme_color_changed.connect(_on_theme_color_changed)
+	if Global.has_signal("style_changed"):
+		Global.style_changed.connect(_update_style)
+	if "current_style" in Global:
+		_update_style(Global.current_style)
 	
 	if not Global.current_theme_colors.is_empty():
 		for key in Global.current_theme_colors.keys():
@@ -80,6 +84,14 @@ func _on_theme_color_changed(color_key: String, color: Color) -> void:
 		shadows.get_node("TriangleShadow").color = color
 		shadows.get_node("StarShadow").color = color
 		direction_triangle_shadow.color = color
+
+func _update_style(style: String) -> void:
+	var mat = preload("res://Assets/Textures/Paper/mat_paper_player.tres") if style == "paper" else null
+	var fg_vis = get_node_or_null("PlayerCanvas/ForegroundVisuals")
+	if is_instance_valid(fg_vis):
+		for child in fg_vis.get_children():
+			if child is CanvasItem:
+				child.material = mat
 
 func _process(delta: float) -> void:
 	if is_preview:

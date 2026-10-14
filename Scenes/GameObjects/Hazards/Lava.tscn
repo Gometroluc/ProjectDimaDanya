@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://o58wk21voyow"]
 
 [ext_resource type="Texture2D" uid="uid://f46y8ybq7i1y" path="res://Assets/UI and Tilemap/Tilemap.png" id="1_mrj8q"]
+[ext_resource type="Script" path="res://Scripts/Environment/PaperTilemap.gd" id="2_paper_tm"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_lpejj"]
 texture = ExtResource("1_mrj8q")
@@ -21,3 +22,5 @@ sources/0 = SubResource("TileSetAtlasSource_lpejj")
 
 [node name="Lava" type="TileMapLayer" unique_id=1438139418 groups=["lava"]]
 tile_set = SubResource("TileSet_nyhde")
+script = ExtResource("2_paper_tm")
+color_key = "caret"

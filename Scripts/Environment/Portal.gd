@@ -27,8 +27,18 @@ func _ready() -> void:
 	if is_instance_valid(global_node):
 		if global_node.has_signal("theme_color_changed"):
 			global_node.theme_color_changed.connect(_on_theme_color_changed)
+		if global_node.has_signal("style_changed"):
+			global_node.style_changed.connect(_update_style)
+		if "current_style" in global_node:
+			_update_style(global_node.current_style)
 		if "current_theme_colors" in global_node and not global_node.current_theme_colors.is_empty():
 			_update_theme_colors(global_node.current_theme_colors)
+
+func _update_style(style: String) -> void:
+	var mat = preload("res://Assets/Textures/Paper/mat_paper_portal.tres") if style == "paper" else null
+	if is_instance_valid(outer_ring): outer_ring.material = mat
+	if is_instance_valid(inner_ring): inner_ring.material = mat
+	if is_instance_valid(core_ring): core_ring.material = mat
 
 func _process(delta: float) -> void:
 	time += delta
