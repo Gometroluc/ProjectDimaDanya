@@ -13,7 +13,6 @@ func enter():
 	if is_instance_valid(player.player_canvas):
 		player.player_canvas.layer = 145
 	
-	# Jump over regular collision walls (layer 1), but collide with invisible walls (layer 5)
 	player.set_collision_mask_value(1, false)
 	player.set_collision_mask_value(5, true)
 	
@@ -30,12 +29,10 @@ func enter():
 		
 	tween = create_tween()
 	
-	# Jump UP
 	tween.tween_property(player.visuals, "scale", Vector2(1.8, 1.8), 0.4).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 	tween.parallel().tween_property(player, "jump_scale", 1.8, 0.4).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 	tween.parallel().tween_property(player, "shadows_offset", Vector2(7, 7), 0.4).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 	
-	# Fall DOWN
 	tween.tween_property(player.visuals, "scale", Vector2.ONE, 0.4).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	tween.parallel().tween_property(player, "jump_scale", 1.0, 0.4).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	tween.parallel().tween_property(player, "shadows_offset", Vector2(3, 3), 0.4).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)

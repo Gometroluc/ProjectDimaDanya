@@ -14,6 +14,10 @@ func enter():
 		tween.kill()
 	if player.landing_tween and player.landing_tween.is_valid():
 		player.landing_tween.kill()
+	if player.wall_bounce_tween and player.wall_bounce_tween.is_valid():
+		player.wall_bounce_tween.kill()
+	if is_instance_valid(player.visuals):
+		player.visuals.position = Vector2.ZERO
 	
 	tween = create_tween().set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_CUBIC)
 	tween.tween_property(player.visuals, "scale", Vector2.ZERO, 0.6)

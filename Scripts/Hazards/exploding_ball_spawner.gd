@@ -39,6 +39,12 @@ enum IntervalMode {
 	set(val):
 		explosion_timer = maxf(0.0, val)
 
+@export var trigger_only_on_player_radius: bool = false
+@export var trigger_radius: float = 26.0:
+	set(val):
+		trigger_radius = maxf(5.0, val)
+		queue_redraw()
+
 @export var auto_start: bool = true
 
 @export var repeat: bool = true
@@ -90,8 +96,10 @@ enum IntervalMode {
 @export var ball_scene: PackedScene = preload("res://Scenes/GameObjects/Hazards/exploding_ball.tscn")
 
 var current_active_ball: Node = null
+var active_balls: Array[Node] = []
 var spawn_timer_tween: Tween = null
 var is_spawning_active: bool = false
+var player_was_inside_zone: bool = false
 
 var exploding: bool:
 	get:
@@ -107,11 +115,35 @@ func _ready() -> void:
 		queue_redraw()
 		return
 
-	if auto_start:
+	if auto_start and not trigger_only_on_player_radius:
 		start()
+
+func _process(_delta: float) -> void:
+	if Engine.is_editor_hint():
+		return
+	if trigger_only_on_player_radius:
+		_check_player_trigger_zone()
+
+func _check_player_trigger_zone() -> void:
+	var player = get_tree().get_first_node_in_group("player")
+	if not is_instance_valid(player):
+		player_was_inside_zone = false
+		return
+	if "dead" in player and player.dead:
+		player_was_inside_zone = false
+		return
+	var target_pos = get_target_position()
+	var is_inside = target_pos.distance_to(player.global_position) <= trigger_radius
+	if is_inside and not player_was_inside_zone:
+		player_was_inside_zone = true
+		spawn_ball()
+	elif not is_inside:
+		player_was_inside_zone = false
 
 func start() -> void:
 	is_spawning_active = true
+	if trigger_only_on_player_radius:
+		return
 	if initial_delay > 0.0:
 		_schedule_next_spawn(initial_delay)
 	else:
@@ -126,17 +158,21 @@ func stop() -> void:
 
 func reset_spawner() -> void:
 	stop()
-	if is_instance_valid(current_active_ball):
-		current_active_ball.queue_free()
-		current_active_ball = null
-	if auto_start:
+	for b in active_balls:
+		if is_instance_valid(b):
+			b.queue_free()
+	active_balls.clear()
+	current_active_ball = null
+	player_was_inside_zone = false
+	if auto_start and not trigger_only_on_player_radius:
 		start()
 
-# Interfacing with Dead.gd state machine
 func disappear(duration: float = 0.5) -> void:
 	stop()
-	if is_instance_valid(current_active_ball) and current_active_ball.has_method("disappear"):
-		current_active_ball.disappear(duration)
+	player_was_inside_zone = false
+	for b in active_balls:
+		if is_instance_valid(b) and b.has_method("disappear"):
+			b.disappear(duration)
 
 func reset_ball() -> void:
 	reset_spawner()
@@ -175,9 +211,10 @@ func spawn_ball() -> void:
 	if not is_inside_tree():
 		return
 
-	if is_instance_valid(current_active_ball) and not current_active_ball.is_exploded:
-		if interval_mode == IntervalMode.AFTER_EXPLOSION:
-			return
+	if not trigger_only_on_player_radius:
+		if is_instance_valid(current_active_ball) and not current_active_ball.is_exploded:
+			if interval_mode == IntervalMode.AFTER_EXPLOSION:
+				return
 
 	if ball_scene == null:
 		return
@@ -194,6 +231,7 @@ func spawn_ball() -> void:
 
 	parent_node.add_child(ball)
 	current_active_ball = ball
+	active_balls.append(ball)
 
 	var target_pos = get_target_position()
 	var spawn_pos = target_pos + get_spawn_offset()
@@ -227,10 +265,11 @@ func _on_ball_exploded(ball: Node) -> void:
 			ball.queue_free()
 	)
 
+	active_balls.erase(ball)
 	if current_active_ball == ball:
-		current_active_ball = null
+		current_active_ball = active_balls.back() if active_balls.size() > 0 else null
 
-	if repeat and is_spawning_active:
+	if repeat and is_spawning_active and not trigger_only_on_player_radius:
 		if interval_mode == IntervalMode.AFTER_EXPLOSION:
 			_schedule_next_spawn(interval)
 
@@ -259,9 +298,8 @@ func _draw() -> void:
 	var hazard_color = Color(0.98, 0.15, 0.45, 0.85)
 	var fill_color = Color(0.98, 0.15, 0.45, 0.12)
 
-	#blast radius
-	draw_circle(target_local, 26.0, fill_color)
-	draw_arc(target_local, 26.0, 0, TAU, 32, hazard_color, 1.2, false)
+	draw_circle(target_local, trigger_radius, fill_color)
+	draw_arc(target_local, trigger_radius, 0, TAU, 32, hazard_color, 1.2, false)
 
 	draw_circle(target_local, 3.0, hazard_color)
 	draw_line(target_local + Vector2(-6, 0), target_local + Vector2(6, 0), hazard_color, 1.0)

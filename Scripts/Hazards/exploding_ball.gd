@@ -5,6 +5,12 @@ extends StaticBody2D
 signal exploded
 
 @export var explosion_timer: float = 3
+@export var trigger_only_on_player_radius: bool = false
+@export var shadow_scale_mult: float = 1.6:
+	set(val):
+		shadow_scale_mult = maxf(0.5, val)
+		if is_instance_valid(shadow_generator):
+			shadow_generator.shadow_scale_mult = shadow_scale_mult
 @export_group("Bounce Settings")
 @export var bounce_in_on_start: bool = false
 @export var bounce_from_offset: Vector2 = Vector2(0, -140)
@@ -49,12 +55,20 @@ func _ready():
 	add_to_group("exploding_ball")
 	initial_explosion_timer = explosion_timer
 	_recalc_safe_timer()
+	if is_instance_valid(shadow_generator):
+		shadow_generator.shadow_scale_mult = shadow_scale_mult
 	
 	if not Engine.is_editor_hint():
 		if bounce_in_on_start:
-			bounce_in(global_position, global_position + bounce_from_offset, bounce_duration, bounce_count, max_jump_scale, explosion_timer, explode_on_destination, destination_detonation_delay)
+			if trigger_only_on_player_radius:
+				_wait_for_player_trigger()
+			else:
+				bounce_in(global_position, global_position + bounce_from_offset, bounce_duration, bounce_count, max_jump_scale, explosion_timer, explode_on_destination, destination_detonation_delay)
 		elif auto_spawn_appearance:
-			spawn_appearance()
+			if trigger_only_on_player_radius:
+				_wait_for_player_trigger()
+			else:
+				spawn_appearance()
 		
 		var global_node = get_node_or_null("/root/Global")
 		if global_node:
@@ -66,6 +80,15 @@ func _ready():
 	else:
 		if poly:
 			poly.visible = false
+
+var is_waiting_for_radius_trigger: bool = false
+
+func _wait_for_player_trigger() -> void:
+	is_waiting_for_radius_trigger = true
+	if is_instance_valid(poly):
+		poly.visible = false
+	if is_instance_valid(shadow_generator) and shadow_generator.has_method("hide_shadow"):
+		shadow_generator.hide_shadow()
 
 func _recalc_safe_timer() -> void:
 	if explosion_timer > 1.8:
@@ -146,13 +169,20 @@ func reset_ball():
 		poly.modulate.a = 0.0
 		poly.visible = false
 	if is_instance_valid(shadow_generator):
+		shadow_generator.shadow_scale_mult = shadow_scale_mult
 		shadow_generator.hide_shadow()
 		shadow_generator.height_offset = 0.0
 	
 	if bounce_in_on_start:
-		bounce_in(global_position, global_position + bounce_from_offset, bounce_duration, bounce_count, max_jump_scale, explosion_timer, explode_on_destination, destination_detonation_delay)
+		if trigger_only_on_player_radius:
+			_wait_for_player_trigger()
+		else:
+			bounce_in(global_position, global_position + bounce_from_offset, bounce_duration, bounce_count, max_jump_scale, explosion_timer, explode_on_destination, destination_detonation_delay)
 	elif auto_spawn_appearance:
-		spawn_appearance()
+		if trigger_only_on_player_radius:
+			_wait_for_player_trigger()
+		else:
+			spawn_appearance()
 
 func bounce_in(
 	target_pos: Vector2,
@@ -225,7 +255,7 @@ func bounce_in(
 		shadow_generator.show_shadow()
 		if is_sky_drop:
 			shadow_generator.jump_scale = current_sky_scale
-			shadow_generator.shadows_offset = Vector2(12, 12)
+			shadow_generator.shadows_offset = Vector2(7, 7)
 			shadow_generator.shadow_opacity = 0.0
 		else:
 			shadow_generator.jump_scale = 1.0
@@ -386,9 +416,8 @@ func _animate_bounce_step(progress: float, start_pos: Vector2, target_pos: Vecto
 
 	if is_instance_valid(shadow_generator):
 		shadow_generator.jump_scale = current_jump_scale
-		var off_max: float = 12.0 if is_sky_drop else 7.0
-		var off_x = lerpf(3.0, off_max, normalized_alt)
-		var off_y = lerpf(3.0, off_max, normalized_alt)
+		var off_x = lerpf(3.0, 7.0, normalized_alt)
+		var off_y = lerpf(3.0, 7.0, normalized_alt)
 		shadow_generator.shadows_offset = Vector2(off_x, off_y)
 		shadow_generator.height_offset = -normalized_alt * perspective_lift
 		if is_sky_drop:
@@ -443,19 +472,18 @@ func _on_bounce_landed(target_pos: Vector2) -> void:
 		explode(destination_detonation_delay)
 		return
 
-	# When settling on ground without immediate detonation, restore ground layer
 	if is_instance_valid(ball_canvas):
 		ball_canvas.layer = 130
 	if is_instance_valid(poly):
 		poly.z_index = 20
 
-	# Final juicy landing settling ripple
 	_play_bounce_impact(1.2, true)
 
 	if is_instance_valid(danger_circle):
 		danger_circle.global_position = target_pos
 		var dc_tw = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_STOP)
-		dc_tw.tween_property(danger_circle, "modulate:a", 0.15, 0.25)
+		var target_alpha = 0.15
+		dc_tw.tween_property(danger_circle, "modulate:a", target_alpha, 0.25)
 
 	if is_instance_valid(detonation_area):
 		detonation_area.monitoring = true
@@ -481,11 +509,21 @@ func _process(delta: float) -> void:
 		queue_redraw()
 		return
 	
+	if is_waiting_for_radius_trigger:
+		var player = get_tree().get_first_node_in_group("player")
+		if is_instance_valid(player) and not ("dead" in player and player.dead):
+			if global_position.distance_to(player.global_position) <= 26.0:
+				is_waiting_for_radius_trigger = false
+				if bounce_in_on_start:
+					bounce_in(global_position, global_position + bounce_from_offset, bounce_duration, bounce_count, max_jump_scale, explosion_timer, explode_on_destination, destination_detonation_delay)
+				else:
+					spawn_appearance()
+		return
+	
 	if is_bouncing_in:
 		return
 	
 	if not exploding and not is_exploded and not is_disappearing:
-		# Subtle armed breathing tick so the hazard feels alive rather than frozen
 		idle_pulse_time += delta * 5.0
 		var breath = 1.0 + sin(idle_pulse_time) * 0.02
 		if is_instance_valid(poly):
@@ -505,13 +543,11 @@ func _draw():
 func update_timers(delta):
 	if exploding or is_exploded or is_disappearing: return
 	
-	# EXPLOSION TIMER
 	if explosion_timer > 0.0:
 		explosion_timer -= delta
 	else:
 		explode()
 	
-	# SAFE TIMER
 	if safe_timer > 0.0:
 		safe_timer -= delta
 	else:

@@ -17,25 +17,26 @@ func _ready():
 		self.modulate.a = shadow_opacity
 
 func update_shadows(offset, delta: float) -> void:
-	var lava_offset = Vector2.ZERO
 	var lavas = get_tree().get_nodes_in_group("enemy")
+	var j_scale = player.jump_scale if ("jump_scale" in player and player.jump_scale > 0.001) else 1.0
 	
 	for shadow in get_children():
 		var shape_name = shadow.name.replace("Shadow", "")
 		var shape_node = player.get_node("PlayerCanvas/ForegroundVisuals").get_node_or_null(shape_name)
-		if shape_node:
-			var base_transform = shape_node.global_transform
-			if "jump_scale" in player and abs(player.jump_scale - 1.0) > 0.001:
-				var rel_pos = base_transform.origin - player.global_position
-				rel_pos /= player.jump_scale
-				base_transform.origin = player.global_position + rel_pos
-				base_transform.x /= player.jump_scale
-				base_transform.y /= player.jump_scale
+		if shape_node and shape_node.visible:
+			shadow.visible = true
+			shadow.global_rotation = shape_node.global_rotation
+			if j_scale > 1.001:
+				shadow.global_scale = shape_node.global_scale / j_scale
+			else:
+				shadow.global_scale = shape_node.global_scale
 			
-			shadow.global_transform = base_transform
-			var final_pos = shadow.global_position + offset
+			var base_pos = player.to_global(player.visuals.position)
+			if shape_name == "DirectionTriangle":
+				base_pos += Vector2(40, 0).rotated(player.visuals.global_rotation) * player.global_scale
 			
-			lava_offset = Vector2.ZERO
+			var final_pos = base_pos + offset
+			var lava_offset = Vector2.ZERO
 			for lava in lavas:
 				if lava is TileMapLayer and lava.name.begins_with("Lava"):
 					var local_pos = lava.to_local(final_pos)
@@ -45,3 +46,5 @@ func update_shadows(offset, delta: float) -> void:
 						break
 						
 			shadow.global_position = final_pos + lava_offset
+		else:
+			shadow.visible = false

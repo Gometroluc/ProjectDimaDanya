@@ -90,11 +90,11 @@ func _process(delta: float) -> void:
 	if velocity != Vector2.ZERO:
 		absolute_direction = velocity.normalized()
 		
-	shadows.update_shadows(shadows_offset, delta)
-	
 	var pre_velocity = velocity
 	move_and_slide()
 	_handle_wall_bounce(pre_velocity)
+	
+	shadows.update_shadows(shadows_offset, delta)
 
 func _handle_wall_bounce(pre_velocity: Vector2) -> void:
 	if dead or is_preview:
@@ -121,6 +121,8 @@ func play_landing_effect() -> void:
 	if is_instance_valid(visuals):
 		if landing_tween and landing_tween.is_valid():
 			landing_tween.kill()
+		if wall_bounce_tween and wall_bounce_tween.is_valid():
+			wall_bounce_tween.kill()
 		landing_tween = visuals.create_tween()
 		landing_tween.tween_property(visuals, "scale", Vector2(1.28, 0.76), 0.05).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		landing_tween.tween_property(visuals, "scale", Vector2.ONE, 0.28).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
@@ -133,15 +135,24 @@ func play_landing_effect() -> void:
 		land_snd.play()
 		land_snd.finished.connect(land_snd.queue_free)
 
-func play_wall_bounce_effect(_normal: Vector2) -> void:
-	if not is_jumping:
-		if landing_tween and landing_tween.is_valid():
-			landing_tween.kill()
-		if is_instance_valid(visuals):
-			var tw = visuals.create_tween()
-			tw.set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
-			tw.tween_property(visuals, "scale", Vector2(1.2, 0.8), 0.05)
-			tw.tween_property(visuals, "scale", Vector2.ONE, 0.25)
+var wall_bounce_tween: Tween = null
+
+func play_wall_bounce_effect(normal: Vector2) -> void:
+	if not is_instance_valid(visuals):
+		return
+	if wall_bounce_tween and wall_bounce_tween.is_valid():
+		wall_bounce_tween.kill()
+	if landing_tween and landing_tween.is_valid():
+		landing_tween.kill()
+		
+	visuals.position = Vector2.ZERO
+	
+	var base_scale = Vector2.ONE * jump_scale
+	var squash_target = (Vector2(0.72, 1.28) if abs(normal.x) > abs(normal.y) else Vector2(1.28, 0.72)) * jump_scale
+	
+	wall_bounce_tween = visuals.create_tween()
+	wall_bounce_tween.tween_property(visuals, "scale", squash_target, 0.05).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	wall_bounce_tween.tween_property(visuals, "scale", base_scale, 0.26).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 		
 	if is_instance_valid(dash_sound):
 		var bounce_snd = dash_sound.duplicate()

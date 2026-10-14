@@ -1,6 +1,7 @@
 extends Node
 
 @export var shadow_opacity: float = 0.35
+@export var shadow_scale_mult: float = 1.0
 var shadow: Polygon2D
 var poly = null
 var height_offset: float = 0.0
@@ -42,12 +43,12 @@ func _process(delta):
 		shadow.visible = true
 		shadow.global_rotation = poly.global_rotation
 		if jump_scale > 1.001:
-			shadow.global_scale = poly.global_scale / jump_scale
+			shadow.global_scale = (poly.global_scale / jump_scale) * shadow_scale_mult
 		elif height_offset > 0.0:
 			var scale_factor = clampf(1.0 - (height_offset / 100.0) * 0.35, 0.55, 1.0)
-			shadow.global_scale = poly.global_scale * scale_factor
+			shadow.global_scale = poly.global_scale * scale_factor * shadow_scale_mult
 		else:
-			shadow.global_scale = poly.global_scale
+			shadow.global_scale = poly.global_scale * shadow_scale_mult
 		shadow.modulate.a = shadow_opacity * poly.modulate.a
 		var final_pos = poly.global_position + shadows_offset + Vector2(0, height_offset)
 		
