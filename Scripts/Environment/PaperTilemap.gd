@@ -19,30 +19,70 @@ func _ready() -> void:
 			global_node.theme_color_changed.connect(_on_theme_color_changed)
 		if global_node.has_signal("style_changed"):
 			global_node.style_changed.connect(_on_style_changed)
-		if "current_style" in global_node:
-			_apply_style_state(global_node.current_style)
-		else:
-			self_modulate.a = 1.0
+		if global_node.has_signal("pixelated_changed"):
+			global_node.pixelated_changed.connect(_on_pixelated_changed)
+		_apply_style_state()
 		if not global_node.current_theme_colors.is_empty():
 			if not color_key.is_empty() and global_node.current_theme_colors.has(color_key):
 				_update_poly_colors(global_node.current_theme_colors[color_key])
-			elif name.begins_with("Lava") and global_node.current_theme_colors.has("caret"):
-				_update_poly_colors(global_node.current_theme_colors["caret"])
+			elif (name.begins_with("Lava") or is_in_group("lava")) and global_node.current_theme_colors.has("errorExtra"):
+				var c = global_node.current_theme_colors["errorExtra"]
+				if global_node.current_style == "paper":
+					c = _get_paper_lava_color(c)
+				_update_poly_colors(c)
+			elif global_node.current_theme_colors.has("bg"):
+				_update_poly_colors(global_node.current_theme_colors["bg"])
 	else:
 		self_modulate.a = 1.0
 
-func _on_style_changed(new_style: String) -> void:
-	_apply_style_state(new_style)
+func _on_pixelated_changed(_is_pix: bool) -> void:
+	_apply_style_state()
 
-func _apply_style_state(style: String) -> void:
-	if style == "paper":
+func _on_style_changed(_new_style: String) -> void:
+	_apply_style_state()
+
+func _get_paper_lava_color(base_color: Color) -> Color:
+	var c = base_color
+	c.s = clampf(c.s * 0.65, 0.0, 1.0)
+	c = c.lightened(0.25)
+	return c
+
+func _apply_style_state(_arg = null) -> void:
+	var global_node = get_node_or_null("/root/Global")
+	var is_paper = false
+	var is_pix = true
+	if is_instance_valid(global_node):
+		if "current_style" in global_node:
+			is_paper = (global_node.current_style == "paper")
+		if "pixelated" in global_node:
+			is_pix = global_node.pixelated
+
+	var use_vector_mesh = is_paper or (not is_pix)
+	if use_vector_mesh:
 		self_modulate.a = 0.0
 		if generated_polygons.is_empty():
 			call_deferred("_generate_vector_mesh")
 		else:
+			var active_mat = null
+			if is_paper:
+				if name.begins_with("Lava") or is_in_group("lava"):
+					active_mat = preload("res://Assets/Textures/Paper/mat_paper_lava.tres")
+				else:
+					active_mat = preload("res://Assets/Textures/Paper/mat_paper_walls.tres")
 			for poly in generated_polygons:
 				if is_instance_valid(poly):
 					poly.visible = true
+					poly.material = active_mat
+					if is_paper:
+						if (name.begins_with("Lava") or is_in_group("lava")) and is_instance_valid(global_node) and global_node.current_theme_colors.has("errorExtra"):
+							poly.color = _get_paper_lava_color(global_node.current_theme_colors["errorExtra"])
+					elif not is_paper and is_instance_valid(global_node) and not global_node.current_theme_colors.is_empty():
+						if not color_key.is_empty() and global_node.current_theme_colors.has(color_key):
+							poly.color = global_node.current_theme_colors[color_key]
+						elif (name.begins_with("Lava") or is_in_group("lava")) and global_node.current_theme_colors.has("errorExtra"):
+							poly.color = global_node.current_theme_colors["errorExtra"]
+						elif global_node.current_theme_colors.has("bg"):
+							poly.color = global_node.current_theme_colors["bg"]
 	else:
 		self_modulate.a = 1.0
 		for poly in generated_polygons:
@@ -50,10 +90,17 @@ func _apply_style_state(style: String) -> void:
 				poly.visible = false
 
 func _on_theme_color_changed(key: String, color: Color) -> void:
+	var global_node = get_node_or_null("/root/Global")
 	if key == color_key:
 		_update_poly_colors(color)
-	elif color_key.is_empty() and name.begins_with("Lava") and key == "caret":
-		_update_poly_colors(color)
+	elif color_key.is_empty():
+		if (name.begins_with("Lava") or is_in_group("lava")) and key == "errorExtra":
+			var c = color
+			if is_instance_valid(global_node) and global_node.current_style == "paper":
+				c = _get_paper_lava_color(c)
+			_update_poly_colors(c)
+		elif not (name.begins_with("Lava") or is_in_group("lava")) and key == "bg":
+			_update_poly_colors(color)
 
 func _update_poly_colors(color: Color) -> void:
 	for poly in generated_polygons:
@@ -254,25 +301,34 @@ func _generate_vector_mesh() -> void:
 	island_holes = data["holes"]
 
 	var current_color = Color.WHITE
-	var is_paper = true
+	var is_paper = false
+	var is_pix = true
 	var global_node = get_node_or_null("/root/Global")
 	if is_instance_valid(global_node):
 		if "current_style" in global_node:
 			is_paper = (global_node.current_style == "paper")
+		if "pixelated" in global_node:
+			is_pix = global_node.pixelated
 		if not global_node.current_theme_colors.is_empty():
 			if not color_key.is_empty() and global_node.current_theme_colors.has(color_key):
 				current_color = global_node.current_theme_colors[color_key]
-			elif name.begins_with("Lava") and global_node.current_theme_colors.has("caret"):
-				current_color = global_node.current_theme_colors["caret"]
+			elif (name.begins_with("Lava") or is_in_group("lava")) and global_node.current_theme_colors.has("errorExtra"):
+				var c = global_node.current_theme_colors["errorExtra"]
+				if is_paper:
+					c = _get_paper_lava_color(c)
+				current_color = c
 			elif global_node.current_theme_colors.has("bg"):
 				current_color = global_node.current_theme_colors["bg"]
 
-	var paper_mat = material
-	if paper_mat == null:
-		if name.begins_with("Lava") or is_in_group("lava"):
-			paper_mat = preload("res://Assets/Textures/Paper/mat_paper_lava.tres")
-		else:
-			paper_mat = preload("res://Assets/Textures/Paper/mat_paper_walls.tres")
+	var use_vector_mesh = is_paper or (not is_pix)
+	var active_mat = null
+	if is_paper:
+		active_mat = material
+		if active_mat == null:
+			if name.begins_with("Lava") or is_in_group("lava"):
+				active_mat = preload("res://Assets/Textures/Paper/mat_paper_lava.tres")
+			else:
+				active_mat = preload("res://Assets/Textures/Paper/mat_paper_walls.tres")
 
 	for poly_data in solids:
 		var p: PackedVector2Array = poly_data
@@ -280,10 +336,10 @@ func _generate_vector_mesh() -> void:
 			continue
 		var poly_node = Polygon2D.new()
 		poly_node.polygon = p
-		poly_node.material = paper_mat
+		poly_node.material = active_mat
 		poly_node.color = current_color
 		poly_node.z_index = 0
-		poly_node.visible = is_paper
+		poly_node.visible = use_vector_mesh
 		add_child(poly_node)
 		generated_polygons.append(poly_node)
 

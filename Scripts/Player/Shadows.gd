@@ -5,22 +5,88 @@ extends Node2D
 
 @onready var player = get_parent().get_parent()
 
+var hatch_mat: ShaderMaterial = null
+var original_polygons: Dictionary = {}
+
+func _get_or_create_hatch_mat() -> ShaderMaterial:
+	if hatch_mat == null:
+		hatch_mat = ShaderMaterial.new()
+		hatch_mat.shader = preload("res://Shaders/hatch_pattern.gdshader")
+		hatch_mat.set_shader_parameter("stripe_interval", 2)
+		hatch_mat.set_shader_parameter("transparent_bg", true)
+	hatch_mat.set_shader_parameter("direction", 2)
+	return hatch_mat
+
+func update_shadow_style() -> void:
+	var global_node = get_node_or_null("/root/Global")
+	var is_hatch = is_instance_valid(global_node) and global_node.has_method("is_hatch_theme") and global_node.is_hatch_theme()
+	for shadow in get_children():
+		if shadow is Polygon2D:
+			if is_hatch:
+				shadow.material = _get_or_create_hatch_mat()
+				shadow.color = Color.BLACK
+			else:
+				shadow.material = null
+				shadow.color = Color.BLACK
+				if original_polygons.has(shadow.name):
+					shadow.polygon = original_polygons[shadow.name].duplicate()
+				for c in shadow.get_children():
+					if c.name.begins_with("ExtraHatchBand"):
+						shadow.remove_child(c)
+						c.queue_free()
+	if is_hatch:
+		self.modulate = Color(0, 0, 0, 1.0)
+	else:
+		if force_black:
+			self.modulate = Color(0, 0, 0, shadow_opacity)
+		else:
+			self.modulate.a = shadow_opacity
+
 func _ready():
+	for shadow in get_children():
+		if shadow is Polygon2D:
+			original_polygons[shadow.name] = shadow.polygon.duplicate()
+
 	var canvas = get_tree().get_first_node_in_group("shadow_tilemaps")
 	if canvas:
 		get_parent().call_deferred("remove_child", self)
 		canvas.call_deferred("add_child", self)
-			
-	if force_black:
-		self.modulate = Color(0, 0, 0, shadow_opacity)
-	else:
-		self.modulate.a = shadow_opacity
+
+	var global_node = get_node_or_null("/root/Global")
+	if is_instance_valid(global_node):
+		if global_node.has_signal("hatch_theme_changed"):
+			global_node.hatch_theme_changed.connect(func(_h): update_shadow_style())
+		if global_node.has_signal("style_changed"):
+			global_node.style_changed.connect(func(_s): update_shadow_style())
+	update_shadow_style()
+
+func _apply_clipped_shadow_polygons(shadow: Polygon2D, bands: Array[PackedVector2Array]) -> void:
+	if bands.is_empty():
+		shadow.visible = false
+		return
+	shadow.visible = true
+	shadow.polygon = bands[0]
+	for c in shadow.get_children():
+		if c.name.begins_with("ExtraHatchBand"):
+			shadow.remove_child(c)
+			c.queue_free()
+	for i in range(1, bands.size()):
+		var extra = Polygon2D.new()
+		extra.name = "ExtraHatchBand" + str(i)
+		extra.polygon = bands[i]
+		extra.color = shadow.color
+		extra.material = shadow.material
+		shadow.add_child(extra)
 
 func update_shadows(offset, delta: float) -> void:
+	var global_node = get_node_or_null("/root/Global")
+	var is_hatch = is_instance_valid(global_node) and global_node.has_method("is_hatch_theme") and global_node.is_hatch_theme()
 	var lavas = get_tree().get_nodes_in_group("enemy")
 	var j_scale = player.jump_scale if ("jump_scale" in player and player.jump_scale > 0.001) else 1.0
-	
+
 	for shadow in get_children():
+		if not (shadow is Polygon2D):
+			continue
 		var shape_name = shadow.name.replace("Shadow", "")
 		var shape_node = player.get_node("PlayerCanvas/ForegroundVisuals").get_node_or_null(shape_name)
 		if shape_node and shape_node.visible:
@@ -46,5 +112,31 @@ func update_shadows(offset, delta: float) -> void:
 						break
 						
 			shadow.global_position = final_pos + lava_offset
+			
+			var orig = original_polygons.get(shadow.name, shape_node.polygon)
+			if is_hatch:
+				if shadow.material == null:
+					shadow.material = _get_or_create_hatch_mat()
+				var shape_in_shadow = PackedVector2Array()
+				for pt in shape_node.polygon:
+					shape_in_shadow.append(shadow.to_local(shape_node.to_global(pt)))
+				var bands = Geometry2D.clip_polygons(orig, shape_in_shadow)
+				_apply_clipped_shadow_polygons(shadow, bands)
+			else:
+				if shadow.material != null:
+					shadow.material = null
+				shadow.polygon = orig
+				for c in shadow.get_children():
+					if c.name.begins_with("ExtraHatchBand"):
+						shadow.remove_child(c)
+						c.queue_free()
 		else:
 			shadow.visible = false
+
+	if is_hatch:
+		self.modulate = Color(0, 0, 0, 1.0)
+	else:
+		if force_black:
+			self.modulate = Color(0, 0, 0, shadow_opacity)
+		else:
+			self.modulate.a = shadow_opacity

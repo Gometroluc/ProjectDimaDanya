@@ -3,6 +3,7 @@ extends Node2D
 @onready var main_control: Control = get_node_or_null("UI/Main") if has_node("UI/Main") else find_child("Main", true, false)
 @onready var bg: Control = main_control.get_node_or_null("Background") if is_instance_valid(main_control) else null
 @onready var title: Label = main_control.find_child("Title", true, false) if is_instance_valid(main_control) else null
+@onready var title_container: Control = main_control.find_child("TitleContainer", true, false) if is_instance_valid(main_control) else null
 
 @onready var main_buttons_container: VBoxContainer = main_control.find_child("Buttons", true, false) if is_instance_valid(main_control) else null
 @onready var btn_play: Button = main_control.find_child("Play", true, false) if is_instance_valid(main_control) else null
@@ -50,6 +51,7 @@ func _ready() -> void:
 		selection_indicator = main_control.find_child("Selection", true, false)
 		bg = main_control.get_node_or_null("Background")
 		title = main_control.find_child("Title", true, false)
+		title_container = main_control.find_child("TitleContainer", true, false)
 		main_buttons_container = main_control.find_child("Buttons", true, false)
 		btn_play = main_control.find_child("Play", true, false)
 		btn_levels = main_control.find_child("Levels", true, false)
@@ -154,13 +156,18 @@ func _update_style_visuals(style: String) -> void:
 	var is_paper = (style == "paper")
 	var bg_canvas = get_node_or_null("PaperBackgroundCanvas")
 	if is_instance_valid(bg_canvas):
+		var bg_tex = bg_canvas.get_node_or_null("BackgroundTexture") as TextureRect
+		if is_instance_valid(bg_tex):
+			bg_tex.texture = preload("res://Assets/Textures/Paper/paper_crumpled_graph.jpg")
+			bg_tex.modulate = Color.WHITE
 		bg_canvas.visible = is_paper
 
 	if is_instance_valid(title):
 		if is_paper:
 			title.material = preload("res://Assets/Textures/Paper/mat_paper_text.tres")
 			title.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-			title.add_theme_font_override("font", preload("res://Fonts/Sniglet-ExtraBold.ttf"))
+			title.add_theme_font_override("font", preload("res://Fonts/FirstTimeWriting.ttf"))
+			title.add_theme_font_size_override("font_size", 9)
 			title.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
 			title.add_theme_constant_override("shadow_offset_x", 1)
 			title.add_theme_constant_override("shadow_offset_y", 1)
@@ -169,10 +176,11 @@ func _update_style_visuals(style: String) -> void:
 		else:
 			title.material = null
 			title.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			title.add_theme_font_override("font", preload("res://Fonts/slkscr.ttf"))
-			title.remove_theme_color_override("font_shadow_color")
-			title.remove_theme_constant_override("shadow_offset_x")
-			title.remove_theme_constant_override("shadow_offset_y")
+			title.add_theme_font_override("font", preload("res://Fonts/Desert 6.ttf"))
+			title.add_theme_font_size_override("font_size", 16)
+			title.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
+			title.add_theme_constant_override("shadow_offset_x", 1)
+			title.add_theme_constant_override("shadow_offset_y", 1)
 			title.remove_theme_constant_override("outline_size")
 			title.remove_theme_color_override("font_color")
 			title.remove_theme_color_override("font_outline_color")
@@ -184,7 +192,9 @@ func _setup_paper_background() -> void:
 	bg_canvas.name = "PaperBackgroundCanvas"
 	bg_canvas.layer = -120
 	var bg_tex = TextureRect.new()
+	bg_tex.name = "BackgroundTexture"
 	bg_tex.texture = preload("res://Assets/Textures/Paper/paper_crumpled_graph.jpg")
+	bg_tex.modulate = Color.WHITE
 	bg_tex.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
@@ -221,7 +231,7 @@ func _on_theme_lock_changed(is_locked: bool) -> void:
 
 func _update_lock_text(is_locked: bool) -> void:
 	if is_instance_valid(btn_lock):
-		btn_lock.text = "Lock: ON" if is_locked else "Lock: OFF"
+		btn_lock.text = "lock: on" if is_locked else "lock: off"
 
 func _process(_delta: float) -> void:
 	if not is_instance_valid(player_preview) or not player_preview.visible:
@@ -269,6 +279,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			_on_palette_pressed()
 			get_viewport().set_input_as_handled()
 			return
+		elif event.keycode == KEY_3:
+			_on_style_pressed()
+			get_viewport().set_input_as_handled()
+			return
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_MIDDLE:
+		_on_style_pressed()
+		get_viewport().set_input_as_handled()
+		return
 
 	if event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE):
 		if is_in_theme_menu:
@@ -334,16 +352,24 @@ func _cycle_player_shape() -> void:
 
 func _update_shape_button_text() -> void:
 	if is_instance_valid(btn_shape):
-		btn_shape.text = "Shape"
+		btn_shape.text = "shape"
 
 func _update_theme_button_text() -> void:
 	if is_instance_valid(btn_theme):
-		btn_theme.text = "Theme"
+		btn_theme.text = "theme"
+	if is_instance_valid(btn_palette):
+		btn_palette.text = "palette"
+		btn_palette.disabled = false
 
 func _update_style_button_text() -> void:
 	if is_instance_valid(btn_style):
-		var s_name = Global.current_style.capitalize() if "current_style" in Global else "Pixel"
-		btn_style.text = "Style: " + s_name
+		var s_name = "classic"
+		if Global.current_style == "paper":
+			s_name = "paper"
+		elif Global.current_style == "hatched":
+			s_name = "hatched"
+		btn_style.text = "style: " + s_name
+	_update_theme_button_text()
 
 func _on_theme_pressed() -> void:
 	is_in_theme_menu = true

@@ -49,6 +49,8 @@ func _ready() -> void:
 	add_to_group("player")
 	Global.start_pos = global_position
 	Global.theme_color_changed.connect(_on_theme_color_changed)
+	if Global.has_signal("hatch_theme_changed"):
+		Global.hatch_theme_changed.connect(_on_hatch_theme_changed)
 	if Global.has_signal("style_changed"):
 		Global.style_changed.connect(_update_style)
 	if "current_style" in Global:
@@ -70,7 +72,29 @@ func _ready() -> void:
 	spawn_tween.tween_property(visuals, "scale", Vector2.ONE, 0.6)
 	spawn_tween.tween_property(visuals, "modulate:a", 1.0, 0.5)
 
+var hatch_mat: ShaderMaterial = null
+
+func _get_or_create_hatch_mat() -> ShaderMaterial:
+	if hatch_mat == null:
+		hatch_mat = ShaderMaterial.new()
+		hatch_mat.shader = preload("res://Shaders/hatch_pattern.gdshader")
+		hatch_mat.set_shader_parameter("stripe_interval", 2)
+		hatch_mat.set_shader_parameter("transparent_bg", true)
+	hatch_mat.set_shader_parameter("direction", 1)
+	return hatch_mat
+
+func _on_hatch_theme_changed(_is_hatch: bool) -> void:
+	_update_style(Global.current_style)
+
 func _on_theme_color_changed(color_key: String, color: Color) -> void:
+	if Global.current_style == "paper":
+		if color_key == "subAlt":
+			shadows.get_node("SquareShadow").color = color
+			shadows.get_node("CircleShadow").color = color
+			shadows.get_node("TriangleShadow").color = color
+			shadows.get_node("StarShadow").color = color
+			direction_triangle_shadow.color = color
+		return
 	if color_key == "main":
 		foreground_visuals.get_node("Square").color = color
 		foreground_visuals.get_node("Circle").color = color
@@ -79,19 +103,43 @@ func _on_theme_color_changed(color_key: String, color: Color) -> void:
 	elif color_key == "error":
 		direction_triangle.color = color
 	elif color_key == "subAlt":
-		shadows.get_node("SquareShadow").color = color
-		shadows.get_node("CircleShadow").color = color
-		shadows.get_node("TriangleShadow").color = color
-		shadows.get_node("StarShadow").color = color
-		direction_triangle_shadow.color = color
+		if not (Global.has_method("is_hatch_theme") and Global.is_hatch_theme()):
+			shadows.get_node("SquareShadow").color = color
+			shadows.get_node("CircleShadow").color = color
+			shadows.get_node("TriangleShadow").color = color
+			shadows.get_node("StarShadow").color = color
+			direction_triangle_shadow.color = color
+		else:
+			if shadows.has_method("update_shadow_style"):
+				shadows.update_shadow_style()
 
 func _update_style(style: String) -> void:
-	var mat = preload("res://Assets/Textures/Paper/mat_paper_player.tres") if style == "paper" else null
+	var mat = null
+	if style == "paper":
+		mat = preload("res://Assets/Textures/Paper/mat_paper_player.tres")
+	elif style == "default" or style == "hatched":
+		if Global.has_method("is_hatch_theme") and Global.is_hatch_theme():
+			mat = _get_or_create_hatch_mat()
 	var fg_vis = get_node_or_null("PlayerCanvas/ForegroundVisuals")
 	if is_instance_valid(fg_vis):
 		for child in fg_vis.get_children():
 			if child is CanvasItem:
 				child.material = mat
+				if style == "paper":
+					if child.name == "DirectionTriangle":
+						child.color = Color(0.85, 0.22, 0.18, 1.0)
+					else:
+						child.color = Color.WHITE
+				elif style == "default" or style == "hatched":
+					if child.name == "DirectionTriangle":
+						child.color = Global.current_theme_colors.get("error", Color.RED)
+					else:
+						child.color = Global.current_theme_colors.get("main", Color.WHITE)
+	if is_instance_valid(shadows) and shadows.has_method("update_shadow_style"):
+		shadows.update_shadow_style()
+	if not (Global.has_method("is_hatch_theme") and Global.is_hatch_theme()):
+		if is_instance_valid(direction_triangle_shadow):
+			direction_triangle_shadow.material = null
 
 func _process(delta: float) -> void:
 	if is_preview:
@@ -113,7 +161,7 @@ func _handle_wall_bounce(pre_velocity: Vector2) -> void:
 		return
 	if get_slide_collision_count() > 0 and pre_velocity.length() > 20.0:
 		var current_time = Time.get_ticks_msec() / 1000.0
-		if current_time - last_wall_bounce_time < 0.06:
+		if current_time - last_wall_bounce_time < 0.14:
 			return
 		
 		var collision = get_slide_collision(0)
@@ -159,12 +207,16 @@ func play_wall_bounce_effect(normal: Vector2) -> void:
 		
 	visuals.position = Vector2.ZERO
 	
-	var base_scale = Vector2.ONE * jump_scale
-	var squash_target = (Vector2(0.72, 1.28) if abs(normal.x) > abs(normal.y) else Vector2(1.28, 0.72)) * jump_scale
-	
-	wall_bounce_tween = visuals.create_tween()
-	wall_bounce_tween.tween_property(visuals, "scale", squash_target, 0.05).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	wall_bounce_tween.tween_property(visuals, "scale", base_scale, 0.26).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	if is_jumping:
+		spin_dir = -spin_dir
+		current_spin_velocity = -current_spin_velocity
+	else:
+		var base_scale = Vector2.ONE * jump_scale
+		var squash_target = (Vector2(0.72, 1.28) if abs(normal.x) > abs(normal.y) else Vector2(1.28, 0.72)) * jump_scale
+		
+		wall_bounce_tween = visuals.create_tween()
+		wall_bounce_tween.tween_property(visuals, "scale", squash_target, 0.05).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		wall_bounce_tween.tween_property(visuals, "scale", base_scale, 0.26).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 		
 	if is_instance_valid(dash_sound):
 		var bounce_snd = dash_sound.duplicate()
@@ -223,6 +275,12 @@ func _unhandled_input(event: InputEvent) -> void:
 				swoosh.volume_db = 2.0
 				swoosh.play()
 				swoosh.finished.connect(swoosh.queue_free)
+		elif event.keycode == KEY_3:
+			if Global.has_method("toggle_style"):
+				Global.toggle_style()
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_MIDDLE:
+		if Global.has_method("toggle_style"):
+			Global.toggle_style()
 
 var last_pan_time: float = 0.0
 
@@ -278,6 +336,10 @@ func play_spin_switch_sound() -> void:
 	tw.tween_property(switch_snd, "pitch_scale", target_pitch, 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	switch_snd.finished.connect(switch_snd.queue_free)
 
+func kill() -> void:
+	if not dead and not is_preview:
+		fsm.change_state(fsm.dead)
+
 func respawn() -> void:
 	global_position = Global.start_pos
 	velocity = Vector2.ZERO
@@ -297,7 +359,10 @@ func respawn() -> void:
 	direction = Vector2.from_angle(visuals.rotation)
 	
 	if is_instance_valid(shadows):
-		shadows.modulate.a = shadows.shadow_opacity
+		if shadows.has_method("update_shadow_style"):
+			shadows.update_shadow_style()
+		else:
+			shadows.modulate.a = shadows.shadow_opacity
 		shadows.update_shadows(shadows_offset, 0.0)
 	
 	if visuals:

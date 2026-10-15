@@ -74,6 +74,8 @@ func _ready():
 		if global_node:
 			if global_node.has_signal("theme_color_changed"):
 				global_node.theme_color_changed.connect(_on_theme_color_changed)
+			if global_node.has_signal("hatch_theme_changed"):
+				global_node.hatch_theme_changed.connect(_on_hatch_theme_changed)
 			if global_node.has_signal("style_changed"):
 				global_node.style_changed.connect(_update_style)
 			if "current_style" in global_node:
@@ -85,9 +87,63 @@ func _ready():
 		if poly:
 			poly.visible = false
 
+var hatch_mat: ShaderMaterial = null
+
+func _get_or_create_hatch_mat() -> ShaderMaterial:
+	if hatch_mat == null:
+		hatch_mat = ShaderMaterial.new()
+		hatch_mat.shader = preload("res://Shaders/hatch_pattern.gdshader")
+		hatch_mat.set_shader_parameter("stripe_interval", 2)
+		hatch_mat.set_shader_parameter("transparent_bg", true)
+	hatch_mat.set_shader_parameter("direction", 2)
+	return hatch_mat
+
+func _get_explosion_ball_color(theme_colors: Dictionary, is_hatch: bool) -> Color:
+	if is_hatch:
+		return theme_colors.get("main", Color("#68e155"))
+	var global_node = get_node_or_null("/root/Global")
+	if is_instance_valid(global_node) and "themes" in global_node and "current_theme_idx" in global_node:
+		if global_node.current_theme_idx >= 0 and global_node.current_theme_idx < global_node.themes.size():
+			if global_node.themes[global_node.current_theme_idx].get("name") == "codeboy":
+				return Color("#68e155")
+	return theme_colors.get("error", Color("#ea3352"))
+
+func _on_hatch_theme_changed(_is_hatch: bool) -> void:
+	var global_node = get_node_or_null("/root/Global")
+	if is_instance_valid(global_node) and "current_style" in global_node:
+		_update_style(global_node.current_style)
+
 func _update_style(style: String) -> void:
+	var global_node = null
+	if is_inside_tree():
+		global_node = get_node_or_null("/root/Global")
+	elif get_tree() and is_instance_valid(get_tree().root):
+		global_node = get_tree().root.get_node_or_null("Global")
+	var theme_colors = global_node.current_theme_colors if is_instance_valid(global_node) and "current_theme_colors" in global_node else {}
+	if not is_instance_valid(poly):
+		poly = get_node_or_null("BallCanvas/Polygon")
+	if not is_instance_valid(shockwave):
+		shockwave = get_node_or_null("BallCanvas/Shockwave")
+	if not is_instance_valid(danger_circle):
+		danger_circle = get_node_or_null("BallCanvas/DangerCircle")
 	if is_instance_valid(poly):
-		poly.material = preload("res://Assets/Textures/Paper/mat_paper_ball.tres") if style == "paper" else null
+		if style == "paper":
+			poly.material = preload("res://Assets/Textures/Paper/mat_paper_ball.tres")
+			if theme_colors.has("error"):
+				poly.color = theme_colors["error"]
+		else:
+			var is_hatch = is_instance_valid(global_node) and global_node.has_method("is_hatch_theme") and global_node.is_hatch_theme()
+			if is_hatch:
+				poly.material = _get_or_create_hatch_mat()
+			else:
+				poly.material = null
+			poly.color = _get_explosion_ball_color(theme_colors, is_hatch)
+	var is_hatch = is_instance_valid(global_node) and global_node.has_method("is_hatch_theme") and global_node.is_hatch_theme()
+	var c = _get_explosion_ball_color(theme_colors, is_hatch)
+	if is_instance_valid(shockwave):
+		shockwave.modulate = Color(c, shockwave.modulate.a)
+	if is_instance_valid(danger_circle):
+		danger_circle.modulate = Color(c, danger_circle.modulate.a)
 
 var is_waiting_for_radius_trigger: bool = false
 
@@ -674,17 +730,16 @@ func _spawn_explosion_core() -> void:
 	core.z_index = 25
 	ball_canvas.add_child(core)
 
-	# Pop original poly instantly
 	if is_instance_valid(poly):
 		var p_tw = poly.create_tween().set_pause_mode(Tween.TWEEN_PAUSE_STOP)
 		p_tw.tween_property(poly, "scale", Vector2(1.8, 1.8), 0.04)
 		p_tw.parallel().tween_property(poly, "modulate:a", 0.0, 0.05)
 
-	# Expand bright flash, blend to hazard color, then shrink into center
 	var core_tw = core.create_tween().set_pause_mode(Tween.TWEEN_PAUSE_STOP)
 	core_tw.set_parallel(true)
 	core_tw.tween_property(core, "scale", Vector2(1.15, 1.15), 0.07).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-	core_tw.tween_property(core, "modulate", Color(base_color.r * 1.2, base_color.g * 1.2, base_color.b * 1.2, 0.95), 0.07)
+	var tint_color = Color(base_color.r * 1.2, base_color.g * 1.2, base_color.b * 1.2, 0.95)
+	core_tw.tween_property(core, "modulate", tint_color, 0.07)
 	
 	core_tw.chain().set_parallel(true)
 	core_tw.tween_property(core, "scale", Vector2(0.35, 0.35), 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -703,14 +758,10 @@ func _animate_shockwaves() -> void:
 
 	explode_tween = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_STOP)
 	explode_tween.set_parallel(true)
-	# Fast violent expansion
 	explode_tween.tween_property(shockwave, "scale", Vector2(1.5, 1.5), 0.25).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-	# Taper line width as it dissipates
 	explode_tween.tween_property(shockwave, "width", 0.4, 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	# Fade out
 	explode_tween.tween_property(shockwave, "modulate:a", 0.0, 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 
-	# Secondary inner ripple
 	if is_instance_valid(ball_canvas):
 		var ripple = Line2D.new()
 		ripple.points = shockwave.points
@@ -734,14 +785,15 @@ func _spawn_explosion_shards() -> void:
 	if not is_instance_valid(ball_canvas):
 		return
 
+	var global_node = get_node_or_null("/root/Global")
 	var spawn_pos: Vector2 = poly.global_position if is_instance_valid(poly) else global_position
 	var base_color: Color = poly.color if is_instance_valid(poly) else Color("#f92672")
 	var alt_color: Color = Color("#fd971f")
-	if Global and "current_theme_colors" in Global and Global.current_theme_colors.has("errorExtra"):
-		alt_color = Global.current_theme_colors["errorExtra"]
+	if is_instance_valid(global_node) and "current_theme_colors" in global_node and global_node.current_theme_colors.has("errorExtra"):
+		alt_color = global_node.current_theme_colors["errorExtra"]
 
 	var shard_count: int = 14
-	var shard_diamond = PackedVector2Array([
+	var shard_diamond: PackedVector2Array = PackedVector2Array([
 		Vector2(-2.5, 0),
 		Vector2(0, -1.2),
 		Vector2(2.5, 0),
@@ -795,10 +847,25 @@ func blink():
 	blinking = false
 
 func _on_theme_color_changed(color_key, color):
-	if color_key == "error":
-		poly.color = color
-		shockwave.modulate = Color(color, shockwave.modulate.a)
-		danger_circle.modulate = Color(color, danger_circle.modulate.a)
+	var global_node = get_node_or_null("/root/Global")
+	var is_hatch = is_instance_valid(global_node) and global_node.has_method("is_hatch_theme") and global_node.is_hatch_theme()
+	var theme_colors = global_node.current_theme_colors if is_instance_valid(global_node) and "current_theme_colors" in global_node else {}
+	if is_hatch and color_key == "main":
+		var c = color
+		if is_instance_valid(poly):
+			poly.color = c
+		if is_instance_valid(shockwave):
+			shockwave.modulate = Color(c, shockwave.modulate.a)
+		if is_instance_valid(danger_circle):
+			danger_circle.modulate = Color(c, danger_circle.modulate.a)
+	elif not is_hatch and color_key == "error":
+		var c = _get_explosion_ball_color(theme_colors, false)
+		if is_instance_valid(poly):
+			poly.color = c
+		if is_instance_valid(shockwave):
+			shockwave.modulate = Color(c, shockwave.modulate.a)
+		if is_instance_valid(danger_circle):
+			danger_circle.modulate = Color(c, danger_circle.modulate.a)
 
 func _on_detonation_area_area_entered(area: Area2D) -> void:
 	if Engine.is_editor_hint(): return

@@ -26,6 +26,8 @@ func enter():
 		tween.kill()
 	if player.landing_tween and player.landing_tween.is_valid():
 		player.landing_tween.kill()
+	if player.wall_bounce_tween and player.wall_bounce_tween.is_valid():
+		player.wall_bounce_tween.kill()
 		
 	tween = create_tween()
 	

@@ -4,21 +4,64 @@ extends Node
 @export var shadow_scale_mult: float = 1.0
 var shadow: Polygon2D
 var poly = null
+var orig_polygon: PackedVector2Array = PackedVector2Array()
 var height_offset: float = 0.0
 var jump_scale: float = 1.0
 var shadows_offset: Vector2 = Vector2(3, 3)
 var is_active: bool = true
 
+var hatch_mat: ShaderMaterial = null
+
+func _get_or_create_hatch_mat() -> ShaderMaterial:
+	if hatch_mat == null:
+		hatch_mat = ShaderMaterial.new()
+		hatch_mat.shader = preload("res://Shaders/hatch_pattern.gdshader")
+		hatch_mat.set_shader_parameter("stripe_interval", 2)
+		hatch_mat.set_shader_parameter("transparent_bg", true)
+	hatch_mat.set_shader_parameter("direction", 2)
+	return hatch_mat
+
+func _update_shadow_style() -> void:
+	var global_node = get_node_or_null("/root/Global")
+	var is_hatch = is_instance_valid(global_node) and global_node.has_method("is_hatch_theme") and global_node.is_hatch_theme()
+	if is_instance_valid(shadow):
+		if is_hatch:
+			shadow.material = _get_or_create_hatch_mat()
+			shadow.color = Color.BLACK
+			if is_active and is_instance_valid(poly) and poly.visible and poly.is_visible_in_tree() and poly.modulate.a > 0.01:
+				shadow.visible = true
+				shadow.modulate.a = poly.modulate.a
+		else:
+			shadow.material = null
+			shadow.color = Color.BLACK
+			if orig_polygon.size() > 0:
+				shadow.polygon = orig_polygon.duplicate()
+			for c in shadow.get_children():
+				if c.name.begins_with("ExtraHatchBand"):
+					c.queue_free()
+			if is_active and is_instance_valid(poly) and poly.visible and poly.is_visible_in_tree() and poly.modulate.a > 0.01:
+				shadow.visible = true
+				shadow.modulate.a = shadow_opacity * poly.modulate.a
+
+func _ready():
+	var global_node = get_node_or_null("/root/Global")
+	if is_instance_valid(global_node):
+		if global_node.has_signal("hatch_theme_changed"):
+			global_node.hatch_theme_changed.connect(func(_h): _update_shadow_style())
+		if global_node.has_signal("style_changed"):
+			global_node.style_changed.connect(func(_s): _update_shadow_style())
+
 func set_poly(polygon):
 	poly = polygon
+	orig_polygon = poly.polygon.duplicate()
 	if is_instance_valid(shadow):
 		return
 	var canvas = get_tree().get_first_node_in_group("shadow_tilemaps")
 	if canvas:
 		shadow = Polygon2D.new()
-		shadow.polygon = poly.polygon
+		shadow.polygon = orig_polygon.duplicate()
 		shadow.color = Color.BLACK
-		shadow.modulate.a = shadow_opacity
+		_update_shadow_style()
 		canvas.call_deferred("add_child", shadow)
 
 func hide_shadow() -> void:
@@ -29,40 +72,85 @@ func hide_shadow() -> void:
 
 func show_shadow() -> void:
 	is_active = true
+	var global_node = get_node_or_null("/root/Global")
+	var is_hatch = is_instance_valid(global_node) and global_node.has_method("is_hatch_theme") and global_node.is_hatch_theme()
 	if is_instance_valid(shadow):
 		shadow.visible = true
-		shadow.modulate.a = shadow_opacity
+		if is_hatch:
+			shadow.modulate.a = poly.modulate.a if is_instance_valid(poly) else 1.0
+		else:
+			shadow.modulate.a = shadow_opacity * (poly.modulate.a if is_instance_valid(poly) else 1.0)
+
+func _apply_clipped_shadow_polygons(bands: Array[PackedVector2Array]) -> void:
+	if not is_instance_valid(shadow):
+		return
+	if bands.is_empty():
+		shadow.visible = false
+		return
+	shadow.visible = true
+	shadow.polygon = bands[0]
+	for c in shadow.get_children():
+		if c.name.begins_with("ExtraHatchBand"):
+			c.queue_free()
+	for i in range(1, bands.size()):
+		var extra = Polygon2D.new()
+		extra.name = "ExtraHatchBand" + str(i)
+		extra.polygon = bands[i]
+		extra.color = shadow.color
+		extra.material = shadow.material
+		shadow.add_child(extra)
 
 func _process(delta):
-	if poly == null: return
-	if is_instance_valid(shadow) and is_instance_valid(poly):
-		if not is_active or not poly.visible or not poly.is_visible_in_tree() or poly.modulate.a <= 0.01:
-			shadow.visible = false
-			return
+	if poly == null or not is_instance_valid(poly) or not is_instance_valid(shadow):
+		return
+	if not is_active or not poly.visible or not poly.is_visible_in_tree() or poly.modulate.a <= 0.01:
+		shadow.visible = false
+		return
 
-		shadow.visible = true
-		shadow.global_rotation = poly.global_rotation
-		if jump_scale > 1.001:
-			shadow.global_scale = (poly.global_scale / jump_scale) * shadow_scale_mult
-		elif height_offset > 0.0:
-			var scale_factor = clampf(1.0 - (height_offset / 100.0) * 0.35, 0.55, 1.0)
-			shadow.global_scale = poly.global_scale * scale_factor * shadow_scale_mult
-		else:
-			shadow.global_scale = poly.global_scale * shadow_scale_mult
+	var global_node = get_node_or_null("/root/Global")
+	var is_hatch = is_instance_valid(global_node) and global_node.has_method("is_hatch_theme") and global_node.is_hatch_theme()
+
+	shadow.visible = true
+	shadow.global_rotation = poly.global_rotation
+	if jump_scale > 1.001:
+		shadow.global_scale = (poly.global_scale / jump_scale) * shadow_scale_mult
+	elif height_offset > 0.0:
+		var scale_factor = clampf(1.0 - (height_offset / 100.0) * 0.35, 0.55, 1.0)
+		shadow.global_scale = poly.global_scale * scale_factor * shadow_scale_mult
+	else:
+		shadow.global_scale = poly.global_scale * shadow_scale_mult
+
+	if is_hatch:
+		shadow.modulate.a = poly.modulate.a
+	else:
 		shadow.modulate.a = shadow_opacity * poly.modulate.a
-		var final_pos = poly.global_position + shadows_offset + Vector2(0, height_offset)
-		
-		var lava_offset = Vector2.ZERO
-		var lavas = get_tree().get_nodes_in_group("enemy")
-		for lava in lavas:
-			if lava is TileMapLayer and lava.name.begins_with("Lava"):
-				var local_pos = lava.to_local(final_pos)
-				var map_pos = lava.local_to_map(local_pos)
-				if lava.get_cell_source_id(map_pos) != -1:
-					lava_offset = Vector2(0, 1)
-					break
-					
-		shadow.global_position = final_pos + lava_offset
+
+	var final_pos = poly.global_position + shadows_offset + Vector2(0, height_offset)
+	
+	var lava_offset = Vector2.ZERO
+	var lavas = get_tree().get_nodes_in_group("enemy")
+	for lava in lavas:
+		if lava is TileMapLayer and lava.name.begins_with("Lava"):
+			var local_pos = lava.to_local(final_pos)
+			var map_pos = lava.local_to_map(local_pos)
+			if lava.get_cell_source_id(map_pos) != -1:
+				lava_offset = Vector2(0, 1)
+				break
+				
+	shadow.global_position = final_pos + lava_offset
+
+	var orig = orig_polygon if orig_polygon.size() > 0 else poly.polygon
+	if is_hatch:
+		var obj_in_shadow = PackedVector2Array()
+		for pt in poly.polygon:
+			obj_in_shadow.append(shadow.to_local(poly.to_global(pt)))
+		var bands = Geometry2D.clip_polygons(orig, obj_in_shadow)
+		_apply_clipped_shadow_polygons(bands)
+	else:
+		shadow.polygon = orig
+		for c in shadow.get_children():
+			if c.name.begins_with("ExtraHatchBand"):
+				c.queue_free()
 
 func _exit_tree():
 	if is_instance_valid(shadow):

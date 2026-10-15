@@ -1,0 +1,76 @@
+[gd_scene format=3 uid="uid://dq77tuq3jx0am"]
+
+[ext_resource type="Script" path="res://Scripts/Hazards/Laser.gd" id="1_laser"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_laser"]
+size = Vector2(80, 6)
+
+[node name="Laser" type="Node2D" unique_id=981247192]
+script = ExtResource("1_laser")
+
+[node name="RemoteTransform2D" type="RemoteTransform2D" parent="." unique_id=892347105]
+remote_path = NodePath("../LaserCanvas/Visuals")
+
+[node name="PointA" type="Marker2D" parent="." unique_id=981247193]
+
+[node name="PointB" type="Marker2D" parent="." unique_id=981247194]
+position = Vector2(80, 0)
+
+[node name="Area2D" type="Area2D" parent="." unique_id=981247195]
+collision_layer = 2
+collision_mask = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Area2D" unique_id=981247196]
+position = Vector2(40, 0)
+shape = SubResource("RectangleShape2D_laser")
+
+[node name="LaserCanvas" type="CanvasLayer" parent="." unique_id=981247197]
+layer = 130
+follow_viewport_enabled = true
+
+[node name="Visuals" type="Node2D" parent="LaserCanvas" unique_id=981247198]
+
+[node name="BeamOuter" type="Line2D" parent="LaserCanvas/Visuals" unique_id=981247199]
+points = PackedVector2Array(0, 0, 80, 0)
+width = 4.0
+default_color = Color(0.917647, 0.2, 0.321569, 0.55)
+begin_cap_mode = 2
+end_cap_mode = 2
+
+[node name="BeamCore" type="Line2D" parent="LaserCanvas/Visuals" unique_id=981247200]
+points = PackedVector2Array(0, 0, 80, 0)
+width = 1.6
+default_color = Color(1, 0.95, 0.95, 0.95)
+begin_cap_mode = 2
+end_cap_mode = 2
+
+[node name="EmitterA" type="Node2D" parent="LaserCanvas/Visuals" unique_id=981247201]
+
+[node name="Shadow" type="Polygon2D" parent="LaserCanvas/Visuals/EmitterA" unique_id=981247202]
+position = Vector2(2, 2)
+color = Color(0, 0, 0, 0.35)
+polygon = PackedVector2Array(-4, -4, 4, -4, 4, 4, -4, 4)
+
+[node name="Base" type="Polygon2D" parent="LaserCanvas/Visuals/EmitterA" unique_id=981247203]
+color = Color(0.12549, 0.168627, 0.313726, 1)
+polygon = PackedVector2Array(-3.5, -3.5, 3.5, -3.5, 3.5, 3.5, -3.5, 3.5)
+
+[node name="Core" type="Polygon2D" parent="LaserCanvas/Visuals/EmitterA" unique_id=981247204]
+color = Color(0.917647, 0.2, 0.321569, 1)
+polygon = PackedVector2Array(-1.5, -1.5, 1.5, -1.5, 1.5, 1.5, -1.5, 1.5)
+
+[node name="EmitterB" type="Node2D" parent="LaserCanvas/Visuals" unique_id=981247205]
+position = Vector2(80, 0)
+
+[node name="Shadow" type="Polygon2D" parent="LaserCanvas/Visuals/EmitterB" unique_id=981247206]
+position = Vector2(2, 2)
+color = Color(0, 0, 0, 0.35)
+polygon = PackedVector2Array(-4, -4, 4, -4, 4, 4, -4, 4)
+
+[node name="Base" type="Polygon2D" parent="LaserCanvas/Visuals/EmitterB" unique_id=981247207]
+color = Color(0.12549, 0.168627, 0.313726, 1)
+polygon = PackedVector2Array(-3.5, -3.5, 3.5, -3.5, 3.5, 3.5, -3.5, 3.5)
+
+[node name="Core" type="Polygon2D" parent="LaserCanvas/Visuals/EmitterB" unique_id=981247208]
+color = Color(0.917647, 0.2, 0.321569, 1)
+polygon = PackedVector2Array(-1.5, -1.5, 1.5, -1.5, 1.5, 1.5, -1.5, 1.5)

@@ -1,16 +1,16 @@
-[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bjo8402vfgvot"]
 
-[ext_resource type="Shader" path="res://Shaders/paper_material.gdshader" id="1_shader"]
-[ext_resource type="Texture2D" path="res://Assets/Textures/Paper/paper_legal_pad.png" id="2_tex"]
+[ext_resource type="Shader" uid="uid://dnanppsejpfh7" path="res://Shaders/paper_material.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" uid="uid://dxkw13vs4b8j1" path="res://Assets/Textures/Paper/paper_legal_pad.png" id="2_tex"]
 
 [resource]
 shader = ExtResource("1_shader")
 shader_parameter/paper_texture = ExtResource("2_tex")
-shader_parameter/uv_scale = Vector2(0.04, 0.04)
+shader_parameter/uv_scale = Vector2(0.015, 0.015)
 shader_parameter/uv_offset = Vector2(0, 0)
-shader_parameter/texture_strength = 0.85
+shader_parameter/texture_strength = 0.9
 shader_parameter/use_world_uv = true
-shader_parameter/paper_darkness = 1.0
+shader_parameter/paper_darkness = 1.05
 shader_parameter/enable_variability = true
-shader_parameter/rotation_amount = 3.14159
-shader_parameter/size_variability = 0.18
+shader_parameter/rotation_amount = 0.35
+shader_parameter/size_variability = 0.12

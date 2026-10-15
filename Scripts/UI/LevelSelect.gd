@@ -84,21 +84,46 @@ func _ready() -> void:
 			_update_style(global_node.current_style)
 
 func _update_style(style: String) -> void:
-	var text_mat = preload("res://Assets/Textures/Paper/mat_paper_text.tres") if style == "paper" else null
-	var paper_mat = preload("res://Assets/Textures/Paper/mat_paper_portal.tres") if style == "paper" else null
+	var is_paper = (style == "paper")
+	var target_font = preload("res://Fonts/FirstTimeWriting.ttf") if is_paper else preload("res://Fonts/Desert 6.ttf")
+	var target_filter = CanvasItem.TEXTURE_FILTER_LINEAR if is_paper else CanvasItem.TEXTURE_FILTER_NEAREST
+	var text_mat = preload("res://Assets/Textures/Paper/mat_paper_text.tres") if is_paper else null
+	var surf_mat = preload("res://Assets/Textures/Paper/mat_paper_portal.tres") if is_paper else null
+	var target_font_size = 9 if is_paper else 16
+	texture_filter = target_filter
 	if is_instance_valid(title_label):
 		title_label.material = text_mat
+		title_label.texture_filter = target_filter
+		title_label.add_theme_font_override("normal_font", target_font)
+		title_label.add_theme_font_override("bold_font", target_font)
+		title_label.add_theme_font_override("italics_font", target_font)
+		title_label.add_theme_font_override("bold_italics_font", target_font)
+		title_label.add_theme_font_override("mono_font", target_font)
+		title_label.add_theme_font_size_override("normal_font_size", target_font_size)
+		title_label.add_theme_font_size_override("bold_font_size", target_font_size)
+		title_label.add_theme_font_size_override("italics_font_size", target_font_size)
+		title_label.add_theme_font_size_override("bold_italics_font_size", target_font_size)
+		title_label.add_theme_font_size_override("mono_font_size", target_font_size)
 	if is_instance_valid(number_label):
 		number_label.material = text_mat
+		number_label.texture_filter = target_filter
+		number_label.add_theme_font_override("font", target_font)
+		number_label.add_theme_font_size_override("font_size", target_font_size)
 	if is_instance_valid(number_label_alt):
 		number_label_alt.material = text_mat
+		number_label_alt.texture_filter = target_filter
+		number_label_alt.add_theme_font_override("font", target_font)
+		number_label_alt.add_theme_font_size_override("font_size", target_font_size)
 	if is_instance_valid(left_arrow_poly):
-		left_arrow_poly.material = paper_mat
+		left_arrow_poly.material = surf_mat
 	if is_instance_valid(right_arrow_poly):
-		right_arrow_poly.material = paper_mat
+		right_arrow_poly.material = surf_mat
 	if is_instance_valid(bg_rect):
-		bg_rect.material = paper_mat
+		bg_rect.material = surf_mat
+	if is_instance_valid(back_button) and back_button.has_method("_update_style"):
+		back_button._update_style(style)
 
+	_apply_colors()
 	_update_display(false)
 
 func _setup_theme_colors() -> void:
@@ -135,6 +160,7 @@ func _on_theme_color_changed(key: String, color: Color) -> void:
 	_apply_colors()
 
 func _apply_colors() -> void:
+	_setup_theme_colors()
 	if is_instance_valid(bg_rect):
 		bg_rect.color = color_bg
 	if is_instance_valid(left_arrow_poly):
@@ -143,8 +169,25 @@ func _apply_colors() -> void:
 		right_arrow_poly.color = color_text
 	if is_instance_valid(active_label):
 		active_label.add_theme_color_override("font_color", color_text)
+		active_label.remove_theme_color_override("font_outline_color")
+		active_label.remove_theme_constant_override("outline_size")
+		active_label.remove_theme_color_override("font_shadow_color")
+		active_label.remove_theme_constant_override("shadow_offset_x")
+		active_label.remove_theme_constant_override("shadow_offset_y")
 	if is_instance_valid(incoming_label):
 		incoming_label.add_theme_color_override("font_color", color_text)
+		incoming_label.remove_theme_color_override("font_outline_color")
+		incoming_label.remove_theme_constant_override("outline_size")
+		incoming_label.remove_theme_color_override("font_shadow_color")
+		incoming_label.remove_theme_constant_override("shadow_offset_x")
+		incoming_label.remove_theme_constant_override("shadow_offset_y")
+	if is_instance_valid(title_label):
+		title_label.remove_theme_color_override("default_color")
+		title_label.remove_theme_color_override("font_outline_color")
+		title_label.remove_theme_constant_override("outline_size")
+		title_label.remove_theme_color_override("font_shadow_color")
+		title_label.remove_theme_constant_override("shadow_offset_x")
+		title_label.remove_theme_constant_override("shadow_offset_y")
 	_update_title_text()
 
 func discover_levels() -> void:
@@ -243,8 +286,12 @@ func open() -> void:
 	if is_instance_valid(focus_owner):
 		focus_owner.release_focus()
 
-	_apply_colors()
-	_update_display(false)
+	var global_node = get_node_or_null("/root/Global")
+	if is_instance_valid(global_node) and "current_style" in global_node:
+		_update_style(global_node.current_style)
+	else:
+		_apply_colors()
+		_update_display(false)
 
 	if menu_tween and menu_tween.is_valid():
 		menu_tween.kill()

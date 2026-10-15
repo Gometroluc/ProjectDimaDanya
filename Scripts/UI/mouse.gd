@@ -27,7 +27,13 @@ func _ready() -> void:
 
 func _update_cursor_style(style: String) -> void:
 	if is_instance_valid(poly):
-		poly.material = preload("res://Assets/Textures/Paper/mat_paper_portal.tres") if style == "paper" else null
+		if style == "paper":
+			poly.material = preload("res://Assets/Textures/Paper/mat_paper_portal.tres")
+		else:
+			poly.material = null
+			var global_node = get_node_or_null("/root/Global")
+			if is_instance_valid(global_node) and "current_mouse_color" in global_node:
+				poly.color = global_node.current_mouse_color
 
 func _on_mouse_entered() -> void:
 	Input.set_mouse_mode(Input.MOUSE_MODE_HIDDEN)

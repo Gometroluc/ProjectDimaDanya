@@ -1,7 +1,7 @@
 [gd_scene format=4 uid="uid://b7lsnrc75wi6"]
 
 [ext_resource type="Script" uid="uid://im677v40po14" path="res://Scripts/UI/Button.gd" id="1_nardx"]
-[ext_resource type="FontFile" uid="uid://dmsa1vytebkfv" path="res://Fonts/slkscr.ttf" id="1_ojkwd"]
+[ext_resource type="FontFile" uid="uid://b2rph5nlng6rx" path="res://Fonts/Desert 6.ttf" id="1_ojkwd"]
 [ext_resource type="Script" uid="uid://dh8pkm04xip5x" path="res://Scripts/UI/Selection.gd" id="3_lyihy"]
 [ext_resource type="Script" uid="uid://bu0stepnoi6kd" path="res://Scripts/UI/IUShadowGenerator.gd" id="4_jm5y7"]
 [ext_resource type="PackedScene" uid="uid://o58wk21voyow" path="res://Scenes/GameObjects/Hazards/Lava.tscn" id="5_40bib"]
@@ -60,7 +60,7 @@ theme_override_constants/margin_bottom = 16
 
 [node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer" unique_id=1654878921]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 12
 alignment = 1
 
 [node name="TitleContainer" type="MarginContainer" parent="MarginContainer/VBoxContainer" unique_id=299307561]
@@ -71,258 +71,262 @@ theme_override_constants/margin_bottom = 0
 [node name="Title" type="Label" parent="MarginContainer/VBoxContainer/TitleContainer" unique_id=698050229]
 texture_filter = 1
 layout_mode = 2
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.6)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
 theme_override_fonts/font = SubResource("FontVariation_28flt")
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 16
 text = "PROJECT DIMA DANYA"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="Buttons" type="VBoxContainer" parent="MarginContainer/VBoxContainer" unique_id=313706290]
 layout_mode = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 5
 alignment = 1
 
 [node name="Play" type="Button" parent="MarginContainer/VBoxContainer/Buttons" unique_id=1261689846]
 texture_filter = 1
-custom_minimum_size = Vector2(60, 16)
+custom_minimum_size = Vector2(76, 18)
 layout_mode = 2
 size_flags_horizontal = 4
 offset_transform_enabled = true
 theme_override_colors/font_color = Color(0.9384497, 0.9384497, 0.93844944, 1)
 theme_override_fonts/font = SubResource("FontVariation_28flt")
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 16
 theme_override_styles/normal = SubResource("StyleBoxFlat_iukft")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_28flt")
 theme_override_styles/hover = SubResource("StyleBoxFlat_48xlc")
 theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
-text = "Play"
+text = "play"
 script = ExtResource("1_nardx")
 enable_slide = true
 
 [node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/Buttons/Play" unique_id=1392050018]
 z_index = -1
-position = Vector2(30, 8)
+position = Vector2(38, 9)
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)
-polygon = PackedVector2Array(-30, -8, 30, -8, 30, 8, -30, 8)
+polygon = PackedVector2Array(-38, -9, 38, -9, 38, 9, -38, 9)
 
 [node name="Levels" type="Button" parent="MarginContainer/VBoxContainer/Buttons" unique_id=1961364440]
 texture_filter = 1
-custom_minimum_size = Vector2(60, 16)
+custom_minimum_size = Vector2(76, 18)
 layout_mode = 2
 size_flags_horizontal = 4
 offset_transform_enabled = true
 theme_override_colors/font_color = Color(0.9384497, 0.9384497, 0.93844944, 1)
 theme_override_fonts/font = SubResource("FontVariation_28flt")
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 16
 theme_override_styles/normal = SubResource("StyleBoxFlat_iukft")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_28flt")
 theme_override_styles/hover = SubResource("StyleBoxFlat_48xlc")
 theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
-text = "Levels"
+text = "levels"
 script = ExtResource("1_nardx")
 enable_slide = true
 
 [node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/Buttons/Levels" unique_id=1352383645]
 z_index = -1
-position = Vector2(30, 8)
+position = Vector2(38, 9)
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)
-polygon = PackedVector2Array(-30, -8, 30, -8, 30, 8, -30, 8)
+polygon = PackedVector2Array(-38, -9, 38, -9, 38, 9, -38, 9)
 
 [node name="Options" type="Button" parent="MarginContainer/VBoxContainer/Buttons" unique_id=285520668]
 texture_filter = 1
-custom_minimum_size = Vector2(60, 16)
+custom_minimum_size = Vector2(76, 18)
 layout_mode = 2
 size_flags_horizontal = 4
 offset_transform_enabled = true
 theme_override_colors/font_color = Color(0.9384497, 0.9384497, 0.93844944, 1)
 theme_override_fonts/font = SubResource("FontVariation_28flt")
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 16
 theme_override_styles/normal = SubResource("StyleBoxFlat_iukft")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_28flt")
 theme_override_styles/hover = SubResource("StyleBoxFlat_48xlc")
 theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
-text = "Customize"
+text = "customize"
 script = ExtResource("1_nardx")
 enable_slide = true
 
 [node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/Buttons/Options" unique_id=599608558]
 z_index = -1
-position = Vector2(30, 8)
+position = Vector2(38, 9)
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)
-polygon = PackedVector2Array(-30, -8, 30, -8, 30, 8, -30, 8)
+polygon = PackedVector2Array(-38, -9, 38, -9, 38, 9, -38, 9)
 
 [node name="OptionsButtons" type="VBoxContainer" parent="MarginContainer/VBoxContainer" unique_id=987123984]
 visible = false
 layout_mode = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 5
 alignment = 1
 
 [node name="Shape" type="Button" parent="MarginContainer/VBoxContainer/OptionsButtons" unique_id=741829470]
 texture_filter = 1
-custom_minimum_size = Vector2(60, 16)
+custom_minimum_size = Vector2(76, 18)
 layout_mode = 2
 size_flags_horizontal = 4
 offset_transform_enabled = true
 theme_override_colors/font_color = Color(0.9384497, 0.9384497, 0.93844944, 1)
 theme_override_fonts/font = SubResource("FontVariation_28flt")
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 16
 theme_override_styles/normal = SubResource("StyleBoxFlat_iukft")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_28flt")
 theme_override_styles/hover = SubResource("StyleBoxFlat_48xlc")
 theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
-text = "Shape"
+text = "shape"
 script = ExtResource("1_nardx")
 enable_slide = true
 
 [node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/OptionsButtons/Shape" unique_id=819284711]
 z_index = -1
-position = Vector2(30, 8)
+position = Vector2(38, 9)
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)
-polygon = PackedVector2Array(-30, -8, 30, -8, 30, 8, -30, 8)
+polygon = PackedVector2Array(-38, -9, 38, -9, 38, 9, -38, 9)
 
 [node name="Theme" type="Button" parent="MarginContainer/VBoxContainer/OptionsButtons" unique_id=741829471]
 texture_filter = 1
-custom_minimum_size = Vector2(60, 16)
+custom_minimum_size = Vector2(76, 18)
 layout_mode = 2
 size_flags_horizontal = 4
 offset_transform_enabled = true
 theme_override_colors/font_color = Color(0.9384497, 0.9384497, 0.93844944, 1)
 theme_override_fonts/font = SubResource("FontVariation_28flt")
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 16
 theme_override_styles/normal = SubResource("StyleBoxFlat_iukft")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_28flt")
 theme_override_styles/hover = SubResource("StyleBoxFlat_48xlc")
 theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
-text = "Theme"
+text = "theme"
 script = ExtResource("1_nardx")
 enable_slide = true
 
 [node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/OptionsButtons/Theme" unique_id=819284712]
 z_index = -1
-position = Vector2(30, 8)
+position = Vector2(38, 9)
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)
-polygon = PackedVector2Array(-30, -8, 30, -8, 30, 8, -30, 8)
+polygon = PackedVector2Array(-38, -9, 38, -9, 38, 9, -38, 9)
 
 [node name="BackOptions" type="Button" parent="MarginContainer/VBoxContainer/OptionsButtons" unique_id=1220142075]
 texture_filter = 1
-custom_minimum_size = Vector2(60, 16)
+custom_minimum_size = Vector2(76, 18)
 layout_mode = 2
 size_flags_horizontal = 4
 offset_transform_enabled = true
 theme_override_colors/font_color = Color(0.9384497, 0.9384497, 0.93844944, 1)
 theme_override_fonts/font = SubResource("FontVariation_28flt")
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 16
 theme_override_styles/normal = SubResource("StyleBoxFlat_iukft")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_28flt")
 theme_override_styles/hover = SubResource("StyleBoxFlat_48xlc")
 theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
-text = "Back"
+text = "back"
 script = ExtResource("1_nardx")
 enable_slide = true
 
 [node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/OptionsButtons/BackOptions" unique_id=1655520037]
 z_index = -1
-position = Vector2(30, 8)
+position = Vector2(38, 9)
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)
-polygon = PackedVector2Array(-30, -8, 30, -8, 30, 8, -30, 8)
+polygon = PackedVector2Array(-38, -9, 38, -9, 38, 9, -38, 9)
 
 [node name="ThemeMenuButtons" type="VBoxContainer" parent="MarginContainer/VBoxContainer" unique_id=987123985]
 visible = false
 layout_mode = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 5
 alignment = 1
 
 [node name="Palette" type="Button" parent="MarginContainer/VBoxContainer/ThemeMenuButtons" unique_id=918274613]
 texture_filter = 1
-custom_minimum_size = Vector2(60, 16)
+custom_minimum_size = Vector2(76, 18)
 layout_mode = 2
 size_flags_horizontal = 4
 offset_transform_enabled = true
 theme_override_colors/font_color = Color(0.9384497, 0.9384497, 0.93844944, 1)
 theme_override_fonts/font = SubResource("FontVariation_28flt")
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 16
 theme_override_styles/normal = SubResource("StyleBoxFlat_iukft")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_28flt")
 theme_override_styles/hover = SubResource("StyleBoxFlat_48xlc")
 theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
-text = "Palette"
+text = "palette"
 script = ExtResource("1_nardx")
 enable_slide = true
 
 [node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/ThemeMenuButtons/Palette" unique_id=471928375]
 z_index = -1
-position = Vector2(30, 8)
+position = Vector2(38, 9)
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)
-polygon = PackedVector2Array(-30, -8, 30, -8, 30, 8, -30, 8)
+polygon = PackedVector2Array(-38, -9, 38, -9, 38, 9, -38, 9)
 
 [node name="Style" type="Button" parent="MarginContainer/VBoxContainer/ThemeMenuButtons" unique_id=918274614]
 texture_filter = 1
-custom_minimum_size = Vector2(60, 16)
+custom_minimum_size = Vector2(76, 18)
 layout_mode = 2
 size_flags_horizontal = 4
 offset_transform_enabled = true
 theme_override_colors/font_color = Color(0.9384497, 0.9384497, 0.93844944, 1)
 theme_override_fonts/font = SubResource("FontVariation_28flt")
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 16
 theme_override_styles/normal = SubResource("StyleBoxFlat_iukft")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_28flt")
 theme_override_styles/hover = SubResource("StyleBoxFlat_48xlc")
 theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
-text = "Style: Pixel"
+text = "style: classic"
 script = ExtResource("1_nardx")
 enable_slide = true
 
 [node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/ThemeMenuButtons/Style" unique_id=471928376]
 z_index = -1
-position = Vector2(30, 8)
+position = Vector2(38, 9)
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)
-polygon = PackedVector2Array(-30, -8, 30, -8, 30, 8, -30, 8)
+polygon = PackedVector2Array(-38, -9, 38, -9, 38, 9, -38, 9)
 
 [node name="LockTheme" type="Button" parent="MarginContainer/VBoxContainer/ThemeMenuButtons" unique_id=918274612]
 texture_filter = 1
-custom_minimum_size = Vector2(60, 16)
+custom_minimum_size = Vector2(76, 18)
 layout_mode = 2
 size_flags_horizontal = 4
 offset_transform_enabled = true
 theme_override_colors/font_color = Color(0.9384497, 0.9384497, 0.93844944, 1)
 theme_override_fonts/font = SubResource("FontVariation_28flt")
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 16
 theme_override_styles/normal = SubResource("StyleBoxFlat_iukft")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_28flt")
 theme_override_styles/hover = SubResource("StyleBoxFlat_48xlc")
 theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
-text = "Lock: OFF"
+text = "lock: off"
 script = ExtResource("1_nardx")
 enable_slide = true
 
 [node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/ThemeMenuButtons/LockTheme" unique_id=471928374]
 z_index = -1
-position = Vector2(30, 8)
+position = Vector2(38, 9)
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)
-polygon = PackedVector2Array(-30, -8, 30, -8, 30, 8, -30, 8)
+polygon = PackedVector2Array(-38, -9, 38, -9, 38, 9, -38, 9)
 
 [node name="BackTheme" type="Button" parent="MarginContainer/VBoxContainer/ThemeMenuButtons" unique_id=1220142076]
 texture_filter = 1
-custom_minimum_size = Vector2(60, 16)
+custom_minimum_size = Vector2(76, 18)
 layout_mode = 2
 size_flags_horizontal = 4
 offset_transform_enabled = true
 theme_override_colors/font_color = Color(0.9384497, 0.9384497, 0.93844944, 1)
 theme_override_fonts/font = SubResource("FontVariation_28flt")
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 16
 theme_override_styles/normal = SubResource("StyleBoxFlat_iukft")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_28flt")
 theme_override_styles/hover = SubResource("StyleBoxFlat_48xlc")
 theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
-text = "Back"
+text = "back"
 script = ExtResource("1_nardx")
 enable_slide = true
 
 [node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/ThemeMenuButtons/BackTheme" unique_id=1655520038]
 z_index = -1
-position = Vector2(30, 8)
+position = Vector2(38, 9)
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)
-polygon = PackedVector2Array(-30, -8, 30, -8, 30, 8, -30, 8)
+polygon = PackedVector2Array(-38, -9, 38, -9, 38, 9, -38, 9)
+
 
 [node name="Selection" type="Control" parent="." unique_id=1018753960]
 anchors_preset = 0

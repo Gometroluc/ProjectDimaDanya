@@ -16,6 +16,8 @@ func _ready():
 			shadow_generator.set_poly(poly)
 			
 		Global.theme_color_changed.connect(_on_theme_color_changed)
+		if Global.has_signal("hatch_theme_changed"):
+			Global.hatch_theme_changed.connect(_on_hatch_theme_changed)
 		if Global.has_signal("style_changed"):
 			Global.style_changed.connect(_update_style)
 		if "current_style" in Global:
@@ -27,19 +29,33 @@ func _ready():
 		if poly:
 			poly.visible = false
 
+var hatch_mat: ShaderMaterial = null
+
+func _get_or_create_hatch_mat() -> ShaderMaterial:
+	if hatch_mat == null:
+		hatch_mat = ShaderMaterial.new()
+		hatch_mat.shader = preload("res://Shaders/hatch_pattern.gdshader")
+		hatch_mat.set_shader_parameter("direction", 3)
+		hatch_mat.set_shader_parameter("stripe_interval", 2)
+		hatch_mat.set_shader_parameter("transparent_bg", true)
+	return hatch_mat
+
+func _on_hatch_theme_changed(_is_hatch: bool) -> void:
+	_update_style(Global.current_style)
+
 func _update_style(style: String) -> void:
 	if is_instance_valid(poly):
-		poly.material = preload("res://Assets/Textures/Paper/mat_paper_pads.tres") if style == "paper" else null
-
-func _get_pad_tint(base_color: Color) -> Color:
-	var c = base_color
-	if is_in_group("jump_pad"):
-		c = c.lightened(0.35)
-		c.h = fmod(c.h + 0.06, 1.0)
-	else:
-		c = c.lightened(0.28)
-		c.h = fmod(c.h - 0.05 + 1.0, 1.0)
-	return c
+		if style == "paper":
+			poly.material = preload("res://Assets/Textures/Paper/mat_paper_pads.tres")
+			if Global.current_theme_colors.has(color_key):
+				poly.color = Global.current_theme_colors[color_key]
+		else:
+			if Global.has_method("is_hatch_theme") and Global.is_hatch_theme():
+				poly.material = _get_or_create_hatch_mat()
+			else:
+				poly.material = null
+			if Global.current_theme_colors.has(color_key):
+				poly.color = Global.current_theme_colors[color_key]
 
 func _process(delta):
 	if Engine.is_editor_hint():
@@ -48,8 +64,8 @@ func _process(delta):
 func _draw():
 	if Engine.is_editor_hint() and has_node("PadCanvas/Polygon"):
 		var p = $PadCanvas/Polygon
-		draw_colored_polygon(p.polygon, _get_pad_tint(p.color))
+		draw_colored_polygon(p.polygon, p.color)
 
 func _on_theme_color_changed(key: String, color: Color) -> void:
 	if key == color_key and is_instance_valid(poly):
-		poly.color = _get_pad_tint(color)
+		poly.color = color

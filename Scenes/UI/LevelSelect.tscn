@@ -1,7 +1,7 @@
 [gd_scene format=4 uid="uid://c3x7k0way2mqp"]
 
 [ext_resource type="Script" path="res://Scripts/UI/LevelSelect.gd" id="1_script"]
-[ext_resource type="FontFile" uid="uid://dmsa1vytebkfv" path="res://Fonts/slkscr.ttf" id="2_font"]
+[ext_resource type="FontFile" uid="uid://b2rph5nlng6rx" path="res://Fonts/Desert 6.ttf" id="2_font"]
 [ext_resource type="Script" uid="uid://im677v40po14" path="res://Scripts/UI/Button.gd" id="3_btn"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_label"]
@@ -52,7 +52,7 @@ offset_bottom = 46.0
 grow_horizontal = 2
 mouse_filter = 2
 theme_override_fonts/normal_font = ExtResource("2_font")
-theme_override_font_sizes/normal_font_size = 9
+theme_override_font_sizes/normal_font_size = 16
 theme_override_styles/normal = SubResource("StyleBoxEmpty_label")
 bbcode_enabled = true
 text = "[center]around the [color=#fae877]corner[/color][/center]"
@@ -120,7 +120,7 @@ grow_vertical = 2
 pivot_offset = Vector2(10, 6)
 theme_override_colors/font_color = Color(0.93845, 0.93845, 0.93845, 1)
 theme_override_fonts/font = ExtResource("2_font")
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 16
 text = "02"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -136,7 +136,7 @@ grow_vertical = 2
 pivot_offset = Vector2(10, 6)
 theme_override_colors/font_color = Color(0.93845, 0.93845, 0.93845, 1)
 theme_override_fonts/font = ExtResource("2_font")
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 16
 text = "02"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -182,12 +182,12 @@ size_flags_horizontal = 4
 offset_transform_enabled = true
 theme_override_colors/font_color = Color(0.93845, 0.93845, 0.93845, 1)
 theme_override_fonts/font = ExtResource("2_font")
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 16
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn_norm")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_press")
 theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hov")
 theme_override_styles/focus = SubResource("StyleBoxFlat_btn_foc")
-text = "Back"
+text = "back"
 script = ExtResource("3_btn")
 enable_slide = true
 

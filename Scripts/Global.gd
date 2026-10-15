@@ -3,8 +3,11 @@ extends Node
 var current_theme_idx: int = 0
 const SAVE_PATH: String = "user://settings.cfg"
 
-var current_style: String = "pixel"
+var current_style: String = "default"
 signal style_changed(new_style: String)
+
+var pixelated: bool = true
+signal pixelated_changed(is_pixelated: bool)
 
 var current_shape_index: int = 0:
 	set(val):
@@ -27,43 +30,147 @@ func save_style() -> void:
 	var config = ConfigFile.new()
 	config.load(SAVE_PATH)
 	config.set_value("display", "style", current_style)
+	config.set_value("display", "pixelated", pixelated)
 	config.save(SAVE_PATH)
 
 func load_style() -> void:
 	var config = ConfigFile.new()
 	var err = config.load(SAVE_PATH)
 	if err == OK:
-		current_style = config.get_value("display", "style", "pixel")
+		var st = config.get_value("display", "style", "default")
+		if st == "pixel":
+			st = "default"
+		current_style = st
+	pixelated = (current_style == "default" or current_style == "hatched")
+
+func get_theme_for_style(theme: Dictionary, _style: String) -> Dictionary:
+	return theme.duplicate()
+
+var is_style_transitioning: bool = false
 
 func toggle_style() -> String:
-	if current_style == "pixel":
-		set_style("paper")
+	var next_style = "default"
+	if current_style == "default":
+		next_style = "paper"
+	elif current_style == "paper":
+		next_style = "hatched"
 	else:
-		set_style("pixel")
+		next_style = "default"
+	set_style(next_style)
 	return current_style
 
-func set_style(new_style: String) -> void:
-	current_style = new_style
-	save_style()
-	_apply_style(current_style)
-	style_changed.emit(current_style)
+func set_style(new_style: String, smooth: bool = true) -> void:
+	if new_style == current_style:
+		return
+	if is_style_transitioning:
+		return
+	if not smooth or not is_inside_tree():
+		_apply_style_immediate(new_style)
+		return
 
-func _apply_style(style_name: String) -> void:
-	var root = get_tree().root
-	if style_name == "paper":
+	is_style_transitioning = true
+	var canvas = CanvasLayer.new()
+	canvas.layer = 250
+	canvas.process_mode = Node.PROCESS_MODE_ALWAYS
+
+	var rect = ColorRect.new()
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.process_mode = Node.PROCESS_MODE_ALWAYS
+
+	var mat = ShaderMaterial.new()
+	mat.shader = preload("res://Shaders/style_transition.gdshader")
+
+	var w_col = Color(0.12, 0.12, 0.12, 1.0)
+	var e_col = Color.WHITE
+	if new_style == "paper":
+		w_col = Color(0.92, 0.91, 0.88, 1.0)
+		e_col = Color(0.3, 0.3, 0.3, 1.0)
+	elif new_style == "hatched":
+		w_col = current_theme_colors.get("bg", Color(0.12, 0.12, 0.12, 1.0))
+		e_col = current_theme_colors.get("main", Color.WHITE)
+	else:
+		w_col = current_theme_colors.get("bg", Color(0.15, 0.15, 0.15, 1.0))
+		e_col = current_theme_colors.get("caret", Color(0.4, 0.85, 0.94, 1.0))
+
+	mat.set_shader_parameter("wipe_color", w_col)
+	mat.set_shader_parameter("edge_color", e_col)
+	mat.set_shader_parameter("progress", 0.0)
+	rect.material = mat
+	canvas.add_child(rect)
+	add_child(canvas)
+
+	var swoosh = AudioStreamPlayer.new()
+	swoosh.stream = preload("res://Assets/Sounds/dash.wav")
+	swoosh.pitch_scale = randf_range(1.3, 1.5)
+	swoosh.volume_db = -8.0
+	add_child(swoosh)
+	swoosh.play()
+	swoosh.finished.connect(swoosh.queue_free)
+
+	var tw = create_tween()
+	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tw.tween_method(func(val: float): mat.set_shader_parameter("progress", val), 0.0, 0.5, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func(): _apply_style_immediate(new_style))
+	tw.tween_interval(0.02)
+	tw.tween_method(func(val: float): mat.set_shader_parameter("progress", val), 0.5, 1.0, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	await tw.finished
+
+	canvas.queue_free()
+	is_style_transitioning = false
+
+func _apply_style_immediate(new_style: String) -> void:
+	current_style = new_style
+	pixelated = (current_style == "default" or current_style == "hatched")
+	save_style()
+	_apply_display_settings()
+	if is_instance_valid(palette_shader):
+		var do_hatch = is_hatch_theme()
+		palette_shader.set_shader_parameter("hatch_theme", do_hatch)
+		palette_shader.set_shader_parameter("hatch_lava", do_hatch)
+		hatch_theme_changed.emit(do_hatch)
+	style_changed.emit(current_style)
+	pixelated_changed.emit(pixelated)
+	apply_theme(themes[current_theme_idx])
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_3:
+			toggle_style()
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_MIDDLE:
+		toggle_style()
+
+func toggle_pixelated() -> bool:
+	pixelated = (current_style == "default" or current_style == "hatched")
+	return pixelated
+
+func set_pixelated(val: bool) -> void:
+	pixelated = (current_style == "default" or current_style == "hatched")
+
+func _apply_display_settings() -> void:
+	pixelated = (current_style == "default" or current_style == "hatched")
+	if is_inside_tree():
+		var tree = get_tree()
+		if is_instance_valid(tree) and is_instance_valid(tree.root):
+			if pixelated:
+				tree.root.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
+			else:
+				tree.root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+	if current_style == "paper":
 		if is_instance_valid(palette_canvas):
 			palette_canvas.visible = false
-		if is_instance_valid(root):
-			root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
 		RenderingServer.set_default_clear_color(Color(0.92156863, 0.9098039, 0.8784314, 1))
+	elif current_style == "hatched":
+		if is_instance_valid(palette_canvas):
+			palette_canvas.visible = true
+		RenderingServer.set_default_clear_color(Color(0.15294118, 0.15686275, 0.13333334, 1))
 	else:
 		if is_instance_valid(palette_canvas):
 			palette_canvas.visible = true
-		if is_instance_valid(root):
-			root.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
 		RenderingServer.set_default_clear_color(Color(0.15294118, 0.15686275, 0.13333334, 1))
 
 signal theme_color_changed(color_key: String, color: Color)
+signal hatch_theme_changed(is_hatch: bool)
 var saved_level_path: String = "res://Scenes/Levels/Test.tscn"
 var start_pos: Vector2 = Vector2.ZERO
 
@@ -213,6 +320,19 @@ var themes = [
 		"errorExtra": Color("#b3b3b3"),
 		"colorfulError": Color("#eeeeee"),
 		"colorfulErrorExtra": Color("#b3b3b3")
+	},
+	{
+		"name": "codeboy",
+		"bg": Color("#000000"),
+		"main": Color("#68e155"),
+		"caret": Color("#56abf8"),
+		"sub": Color("#ea3352"),
+		"subAlt": Color("#202b50"),
+		"text": Color("#c2c3c7"),
+		"error": Color("#ea3352"),
+		"errorExtra": Color("#ea3352"),
+		"colorfulError": Color("#ea3352"),
+		"colorfulErrorExtra": Color("#ee7fa7")
 	}
 ]
 
@@ -239,33 +359,41 @@ func _ready():
 	
 	palette_canvas.add_child(rect)
 	add_child(palette_canvas)
-	_apply_style(current_style)
+	_apply_display_settings()
 	
-	# Spawn mouse
 	var mouse_scene = load("res://Scenes/UI/mouse.tscn")
 	if mouse_scene:
 		mouse_instance = mouse_scene.instantiate()
 		add_child(mouse_instance)
 	
-	# Set base reference colors into the shader so it detect pixels
 	for key in BASE_REFERENCE_COLORS.keys():
 		palette_shader.set_shader_parameter("base_" + key, BASE_REFERENCE_COLORS[key])
-		# Initialize current colors to the base for now
 		current_theme_colors[key] = BASE_REFERENCE_COLORS[key]
 		
-	# apply a random theme on launch
 	randomize()
 	current_theme_idx = randi() % themes.size()
-	var final_theme = themes[current_theme_idx].duplicate()
+	var final_theme = get_theme_for_style(themes[current_theme_idx], current_style)
 
 	for key in final_theme.keys():
 		if key != "name" and typeof(final_theme[key]) == TYPE_COLOR:
 			palette_shader.set_shader_parameter("new_" + key, final_theme[key])
 			current_theme_colors[key] = final_theme[key]
 			
+	if is_instance_valid(palette_shader):
+		var do_hatch = is_hatch_theme()
+		palette_shader.set_shader_parameter("hatch_theme", do_hatch)
+		palette_shader.set_shader_parameter("hatch_lava", do_hatch)
+		hatch_theme_changed.emit(do_hatch)
+
+	if current_style == "default" and not pixelated and current_theme_colors.has("bg"):
+		RenderingServer.set_default_clear_color(current_theme_colors["bg"])
+
 	current_mouse_color = get_contrasting_cursor_color(final_theme)
 	if mouse_instance and mouse_instance.has_method("set_cursor_color"):
 		mouse_instance.set_cursor_color(current_mouse_color)
+
+func is_hatch_theme() -> bool:
+	return current_style == "hatched"
 
 var theme_locked: bool = false
 signal theme_lock_changed(is_locked: bool)
@@ -298,7 +426,7 @@ func get_contrasting_cursor_color(theme: Dictionary) -> Color:
 		return Color.BLACK
 
 func apply_theme(theme: Dictionary) -> void:
-	var final_theme = theme.duplicate()
+	var final_theme = get_theme_for_style(theme, current_style)
 
 	var target_mouse_color = get_contrasting_cursor_color(final_theme)
 	
@@ -313,6 +441,12 @@ func apply_theme(theme: Dictionary) -> void:
 
 	shadow_tilemaps = shadow_tilemaps.filter(func(tm): return is_instance_valid(tm))
 
+	if is_instance_valid(palette_shader):
+		var do_hatch = is_hatch_theme()
+		palette_shader.set_shader_parameter("hatch_theme", do_hatch)
+		palette_shader.set_shader_parameter("hatch_lava", do_hatch)
+		hatch_theme_changed.emit(do_hatch)
+
 	for key in final_theme.keys():
 		if key != "name" and typeof(final_theme[key]) == TYPE_COLOR:
 			var color_key = key
@@ -320,6 +454,8 @@ func apply_theme(theme: Dictionary) -> void:
 				func(c: Color):
 					current_theme_colors[color_key] = c
 					palette_shader.set_shader_parameter("new_" + color_key, c)
+					if current_style == "default" and not pixelated and color_key == "bg":
+						RenderingServer.set_default_clear_color(c)
 					for tm in shadow_tilemaps:
 						if is_instance_valid(tm):
 							tm.set_shader_parameter("new_" + color_key, c)
@@ -347,7 +483,8 @@ func register_shadow_tilemap(tm) -> void:
 		
 	for key in BASE_REFERENCE_COLORS.keys():
 		tm.set_shader_parameter("base_" + key, BASE_REFERENCE_COLORS[key])
-		tm.set_shader_parameter("new_" + key, current_theme_colors[key])
+		var color = current_theme_colors.get(key, BASE_REFERENCE_COLORS[key])
+		tm.set_shader_parameter("new_" + key, color)
 
 #endregion
 

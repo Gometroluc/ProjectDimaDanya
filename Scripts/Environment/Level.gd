@@ -36,7 +36,9 @@ func _setup_paper_background() -> void:
 	bg_canvas.name = "PaperBackgroundCanvas"
 	bg_canvas.layer = -120
 	var bg_tex = TextureRect.new()
+	bg_tex.name = "BackgroundTexture"
 	bg_tex.texture = preload("res://Assets/Textures/Paper/paper_crumpled_graph.jpg")
+	bg_tex.modulate = Color.WHITE
 	bg_tex.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
@@ -50,4 +52,8 @@ func _setup_paper_background() -> void:
 func _on_style_changed(style: String) -> void:
 	var bg_canvas = get_node_or_null("PaperBackgroundCanvas")
 	if is_instance_valid(bg_canvas):
+		var bg_tex = bg_canvas.get_node_or_null("BackgroundTexture") as TextureRect
+		if is_instance_valid(bg_tex):
+			bg_tex.texture = preload("res://Assets/Textures/Paper/paper_crumpled_graph.jpg")
+			bg_tex.modulate = Color.WHITE
 		bg_canvas.visible = (style == "paper")

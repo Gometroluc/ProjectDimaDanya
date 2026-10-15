@@ -27,6 +27,8 @@ func _ready() -> void:
 	if is_instance_valid(global_node):
 		if global_node.has_signal("theme_color_changed"):
 			global_node.theme_color_changed.connect(_on_theme_color_changed)
+		if global_node.has_signal("hatch_theme_changed"):
+			global_node.hatch_theme_changed.connect(_on_hatch_theme_changed)
 		if global_node.has_signal("style_changed"):
 			global_node.style_changed.connect(_update_style)
 		if "current_style" in global_node:
@@ -34,11 +36,57 @@ func _ready() -> void:
 		if "current_theme_colors" in global_node and not global_node.current_theme_colors.is_empty():
 			_update_theme_colors(global_node.current_theme_colors)
 
+var hatch_mat_outer: ShaderMaterial = null
+var hatch_mat_inner: ShaderMaterial = null
+var hatch_mat_core: ShaderMaterial = null
+
+func _create_hatch_mat(dir: int) -> ShaderMaterial:
+	var mat = ShaderMaterial.new()
+	mat.shader = preload("res://Shaders/hatch_pattern.gdshader")
+	mat.set_shader_parameter("direction", dir)
+	mat.set_shader_parameter("stripe_interval", 2)
+	mat.set_shader_parameter("transparent_bg", true)
+	return mat
+
+func _on_hatch_theme_changed(_is_hatch: bool) -> void:
+	var global_node = get_node_or_null("/root/Global")
+	if is_instance_valid(global_node) and "current_style" in global_node:
+		_update_style(global_node.current_style)
+
 func _update_style(style: String) -> void:
-	var mat = preload("res://Assets/Textures/Paper/mat_paper_portal.tres") if style == "paper" else null
-	if is_instance_valid(outer_ring): outer_ring.material = mat
-	if is_instance_valid(inner_ring): inner_ring.material = mat
-	if is_instance_valid(core_ring): core_ring.material = mat
+	var global_node = get_node_or_null("/root/Global")
+	var is_hatch = is_instance_valid(global_node) and global_node.has_method("is_hatch_theme") and global_node.is_hatch_theme()
+	if style == "paper":
+		var mat = preload("res://Assets/Textures/Paper/mat_paper_portal.tres")
+		if is_instance_valid(outer_ring): outer_ring.material = mat
+		if is_instance_valid(inner_ring): inner_ring.material = mat
+		if is_instance_valid(core_ring): core_ring.material = mat
+	elif is_hatch:
+		var dir_outer = 0
+		var dir_inner = 1
+		var dir_core = 3
+		if hatch_mat_outer == null:
+			hatch_mat_outer = _create_hatch_mat(dir_outer)
+		else:
+			hatch_mat_outer.set_shader_parameter("direction", dir_outer)
+		if hatch_mat_inner == null:
+			hatch_mat_inner = _create_hatch_mat(dir_inner)
+		else:
+			hatch_mat_inner.set_shader_parameter("direction", dir_inner)
+		if hatch_mat_core == null:
+			hatch_mat_core = _create_hatch_mat(dir_core)
+		else:
+			hatch_mat_core.set_shader_parameter("direction", dir_core)
+		if is_instance_valid(outer_ring): outer_ring.material = hatch_mat_outer
+		if is_instance_valid(inner_ring): inner_ring.material = hatch_mat_inner
+		if is_instance_valid(core_ring): core_ring.material = hatch_mat_core
+	else:
+		if is_instance_valid(outer_ring): outer_ring.material = null
+		if is_instance_valid(inner_ring): inner_ring.material = null
+		if is_instance_valid(core_ring): core_ring.material = null
+
+	if is_instance_valid(global_node) and not global_node.current_theme_colors.is_empty():
+		_update_theme_colors(global_node.current_theme_colors)
 
 func _process(delta: float) -> void:
 	time += delta
@@ -100,3 +148,8 @@ func _apply_color(color_key: String, color: Color) -> void:
 		inner_ring.color = color
 	elif color_key == "main" and is_instance_valid(core_ring):
 		core_ring.color = color
+
+	if is_instance_valid(inner_ring) and is_instance_valid(outer_ring):
+		if absf(inner_ring.color.r - outer_ring.color.r) + absf(inner_ring.color.g - outer_ring.color.g) + absf(inner_ring.color.b - outer_ring.color.b) < 0.12:
+			var err_col = Global.current_theme_colors.get("error", Color("#ea3352"))
+			inner_ring.color = err_col

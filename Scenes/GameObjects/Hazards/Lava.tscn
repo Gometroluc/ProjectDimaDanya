@@ -23,4 +23,4 @@ sources/0 = SubResource("TileSetAtlasSource_lpejj")
 [node name="Lava" type="TileMapLayer" unique_id=1438139418 groups=["lava"]]
 tile_set = SubResource("TileSet_nyhde")
 script = ExtResource("2_paper_tm")
-color_key = "caret"
+color_key = "errorExtra"

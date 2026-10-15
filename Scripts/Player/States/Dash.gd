@@ -54,6 +54,8 @@ func update_process(delta: float):
 @export_enum("inherit", "bg", "main", "sub", "subAlt", "text", "error", "errorExtra", "colorfulError", "colorfulErrorExtra", "caret") var ghost_color: String = "inherit"
 
 func spawn_ghost() -> void:
+	if Global.current_style != "default":
+		return
 	var active_shape_name = player.shape_names[player.current_shape_index]
 	if not player.foreground_visuals.has_node(active_shape_name): return
 	var active_shape = player.foreground_visuals.get_node(active_shape_name)

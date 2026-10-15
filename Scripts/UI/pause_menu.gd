@@ -91,7 +91,8 @@ func _update_style_visuals(style: String) -> void:
 	if style == "paper":
 		title.material = preload("res://Assets/Textures/Paper/mat_paper_text.tres")
 		title.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		title.add_theme_font_override("font", preload("res://Fonts/Sniglet-ExtraBold.ttf"))
+		title.add_theme_font_override("font", preload("res://Fonts/FirstTimeWriting.ttf"))
+		title.add_theme_font_size_override("font_size", 9)
 		title.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
 		title.add_theme_constant_override("shadow_offset_x", 1)
 		title.add_theme_constant_override("shadow_offset_y", 1)
@@ -99,11 +100,14 @@ func _update_style_visuals(style: String) -> void:
 	else:
 		title.material = null
 		title.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		title.add_theme_font_override("font", preload("res://Fonts/slkscr.ttf"))
+		title.add_theme_font_override("font", preload("res://Fonts/Desert 6.ttf"))
+		title.add_theme_font_size_override("font_size", 16)
 		title.remove_theme_color_override("font_shadow_color")
 		title.remove_theme_constant_override("shadow_offset_x")
 		title.remove_theme_constant_override("shadow_offset_y")
 		title.remove_theme_constant_override("outline_size")
+		title.remove_theme_color_override("font_outline_color")
+		title.remove_theme_color_override("font_color")
 
 func _on_theme_color_changed(color_key: String, color: Color) -> void:
 	if color_key == "text" and is_instance_valid(title):
@@ -119,12 +123,17 @@ func _on_theme_lock_changed(is_locked: bool) -> void:
 
 func _update_lock_text(is_locked: bool) -> void:
 	if is_instance_valid(btn_lock):
-		btn_lock.text = "Lock: ON" if is_locked else "Lock: OFF"
+		btn_lock.text = "lock: on" if is_locked else "lock: off"
 
 func _update_style_button_text() -> void:
 	if is_instance_valid(btn_style):
-		var s_name = Global.current_style.capitalize() if "current_style" in Global else "Pixel"
-		btn_style.text = "Style: " + s_name
+		var s_name = "classic"
+		if Global.current_style == "paper":
+			s_name = "paper"
+		elif Global.current_style == "hatched":
+			s_name = "hatched"
+		btn_style.text = "style: " + s_name
+	_update_theme_button_text()
 
 func _clear_focus() -> void:
 	var focus_owner = get_viewport().gui_get_focus_owner()
@@ -146,6 +155,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if get_tree().paused:
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_3:
+			_on_style_pressed()
+			get_viewport().set_input_as_handled()
+			return
+		elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_MIDDLE:
+			_on_style_pressed()
+			get_viewport().set_input_as_handled()
+			return
 		if event.is_action_pressed("ui_up") or event.is_action_pressed("ui_down") or event.is_action_pressed("ui_focus_next") or event.is_action_pressed("ui_focus_prev") or (event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_W or event.keycode == KEY_S or event.keycode == KEY_UP or event.keycode == KEY_DOWN or event.keycode == KEY_TAB)):
 			var current_focus = get_viewport().gui_get_focus_owner()
 			if not is_instance_valid(current_focus):
@@ -269,11 +286,14 @@ func _on_shape_pressed() -> void:
 
 func _update_shape_button_text() -> void:
 	if is_instance_valid(btn_shape):
-		btn_shape.text = "Shape"
+		btn_shape.text = "shape"
 
 func _update_theme_button_text() -> void:
 	if is_instance_valid(btn_theme):
-		btn_theme.text = "Theme"
+		btn_theme.text = "theme"
+	if is_instance_valid(btn_palette):
+		btn_palette.text = "palette"
+		btn_palette.disabled = false
 
 func _apply_pending_shape_change() -> void:
 	var player = get_tree().get_first_node_in_group("player")

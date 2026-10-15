@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://d1a4o86bxccfo"]
 
 [ext_resource type="Script" uid="uid://im677v40po14" path="res://Scripts/UI/Button.gd" id="1_558m1"]
-[ext_resource type="FontFile" uid="uid://dmsa1vytebkfv" path="res://Fonts/slkscr.ttf" id="1_snj4h"]
+[ext_resource type="FontFile" uid="uid://b2rph5nlng6rx" path="res://Fonts/Desert 6.ttf" id="1_snj4h"]
 [ext_resource type="Script" uid="uid://dh8pkm04xip5x" path="res://Scripts/UI/Selection.gd" id="3_b80q1"]
 [ext_resource type="Script" uid="uid://bu0stepnoi6kd" path="res://Scripts/UI/IUShadowGenerator.gd" id="4_s0hmg"]
 [ext_resource type="Script" uid="uid://b2obnig6ji6wl" path="res://Scripts/UI/pause_menu.gd" id="5_pause"]
@@ -75,7 +75,7 @@ theme_override_constants/margin_bottom = 0
 texture_filter = 1
 layout_mode = 2
 theme_override_fonts/font = SubResource("FontVariation_28flt")
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 16
 text = "Menu"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -93,12 +93,12 @@ size_flags_horizontal = 4
 offset_transform_enabled = true
 theme_override_colors/font_color = Color(0.9384497, 0.9384497, 0.93844944, 1)
 theme_override_fonts/font = SubResource("FontVariation_28flt")
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 16
 theme_override_styles/normal = SubResource("StyleBoxFlat_iukft")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_28flt")
 theme_override_styles/hover = SubResource("StyleBoxFlat_48xlc")
 theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
-text = "Continue"
+text = "continue"
 script = ExtResource("1_558m1")
 
 [node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/Buttons/Continue" unique_id=1392050018]
@@ -115,12 +115,12 @@ size_flags_horizontal = 4
 offset_transform_enabled = true
 theme_override_colors/font_color = Color(0.9384497, 0.9384497, 0.93844944, 1)
 theme_override_fonts/font = SubResource("FontVariation_28flt")
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 16
 theme_override_styles/normal = SubResource("StyleBoxFlat_iukft")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_28flt")
 theme_override_styles/hover = SubResource("StyleBoxFlat_48xlc")
 theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
-text = "Restart"
+text = "restart"
 script = ExtResource("1_558m1")
 
 [node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/Buttons/Restart" unique_id=280124216]
@@ -137,12 +137,12 @@ size_flags_horizontal = 4
 offset_transform_enabled = true
 theme_override_colors/font_color = Color(0.9384497, 0.9384497, 0.93844944, 1)
 theme_override_fonts/font = SubResource("FontVariation_28flt")
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 16
 theme_override_styles/normal = SubResource("StyleBoxFlat_iukft")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_28flt")
 theme_override_styles/hover = SubResource("StyleBoxFlat_48xlc")
 theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
-text = "Customize"
+text = "customize"
 script = ExtResource("1_558m1")
 
 [node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/Buttons/Customize" unique_id=983412745]
@@ -159,12 +159,12 @@ size_flags_horizontal = 4
 offset_transform_enabled = true
 theme_override_colors/font_color = Color(0.9384497, 0.9384497, 0.93844944, 1)
 theme_override_fonts/font = SubResource("FontVariation_28flt")
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 16
 theme_override_styles/normal = SubResource("StyleBoxFlat_iukft")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_28flt")
 theme_override_styles/hover = SubResource("StyleBoxFlat_48xlc")
 theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
-text = "To Main"
+text = "to main"
 script = ExtResource("1_558m1")
 
 [node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/Buttons/ToMain" unique_id=1731447134]
@@ -187,12 +187,12 @@ size_flags_horizontal = 4
 offset_transform_enabled = true
 theme_override_colors/font_color = Color(0.9384497, 0.9384497, 0.93844944, 1)
 theme_override_fonts/font = SubResource("FontVariation_28flt")
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 16
 theme_override_styles/normal = SubResource("StyleBoxFlat_iukft")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_28flt")
 theme_override_styles/hover = SubResource("StyleBoxFlat_48xlc")
 theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
-text = "Shape"
+text = "shape"
 script = ExtResource("1_558m1")
 
 [node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/CustomizeButtons/Shape" unique_id=581928474]
@@ -209,12 +209,12 @@ size_flags_horizontal = 4
 offset_transform_enabled = true
 theme_override_colors/font_color = Color(0.9384497, 0.9384497, 0.93844944, 1)
 theme_override_fonts/font = SubResource("FontVariation_28flt")
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 16
 theme_override_styles/normal = SubResource("StyleBoxFlat_iukft")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_28flt")
 theme_override_styles/hover = SubResource("StyleBoxFlat_48xlc")
 theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
-text = "Theme"
+text = "theme"
 script = ExtResource("1_558m1")
 
 [node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/CustomizeButtons/Theme" unique_id=581928476]
@@ -231,12 +231,12 @@ size_flags_horizontal = 4
 offset_transform_enabled = true
 theme_override_colors/font_color = Color(0.9384497, 0.9384497, 0.93844944, 1)
 theme_override_fonts/font = SubResource("FontVariation_28flt")
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 16
 theme_override_styles/normal = SubResource("StyleBoxFlat_iukft")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_28flt")
 theme_override_styles/hover = SubResource("StyleBoxFlat_48xlc")
 theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
-text = "Back"
+text = "back"
 script = ExtResource("1_558m1")
 
 [node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/CustomizeButtons/BackCustomize" unique_id=581928478]
@@ -259,12 +259,12 @@ size_flags_horizontal = 4
 offset_transform_enabled = true
 theme_override_colors/font_color = Color(0.9384497, 0.9384497, 0.93844944, 1)
 theme_override_fonts/font = SubResource("FontVariation_28flt")
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 16
 theme_override_styles/normal = SubResource("StyleBoxFlat_iukft")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_28flt")
 theme_override_styles/hover = SubResource("StyleBoxFlat_48xlc")
 theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
-text = "Palette"
+text = "palette"
 script = ExtResource("1_558m1")
 
 [node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/ThemeMenuButtons/Palette" unique_id=581928481]
@@ -281,12 +281,12 @@ size_flags_horizontal = 4
 offset_transform_enabled = true
 theme_override_colors/font_color = Color(0.9384497, 0.9384497, 0.93844944, 1)
 theme_override_fonts/font = SubResource("FontVariation_28flt")
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 16
 theme_override_styles/normal = SubResource("StyleBoxFlat_iukft")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_28flt")
 theme_override_styles/hover = SubResource("StyleBoxFlat_48xlc")
 theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
-text = "Style: Pixel"
+text = "style: classic"
 script = ExtResource("1_558m1")
 
 [node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/ThemeMenuButtons/Style" unique_id=581928483]
@@ -303,12 +303,12 @@ size_flags_horizontal = 4
 offset_transform_enabled = true
 theme_override_colors/font_color = Color(0.9384497, 0.9384497, 0.93844944, 1)
 theme_override_fonts/font = SubResource("FontVariation_28flt")
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 16
 theme_override_styles/normal = SubResource("StyleBoxFlat_iukft")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_28flt")
 theme_override_styles/hover = SubResource("StyleBoxFlat_48xlc")
 theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
-text = "Lock: OFF"
+text = "lock: off"
 script = ExtResource("1_558m1")
 
 [node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/ThemeMenuButtons/LockTheme" unique_id=194827592]
@@ -325,12 +325,12 @@ size_flags_horizontal = 4
 offset_transform_enabled = true
 theme_override_colors/font_color = Color(0.9384497, 0.9384497, 0.93844944, 1)
 theme_override_fonts/font = SubResource("FontVariation_28flt")
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 16
 theme_override_styles/normal = SubResource("StyleBoxFlat_iukft")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_28flt")
 theme_override_styles/hover = SubResource("StyleBoxFlat_48xlc")
 theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
-text = "Back"
+text = "back"
 script = ExtResource("1_558m1")
 
 [node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/ThemeMenuButtons/BackTheme" unique_id=581928485]
