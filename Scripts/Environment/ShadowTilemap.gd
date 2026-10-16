@@ -4,6 +4,7 @@ extends CanvasLayer
 @export var shadow_opacity: float = 0.35
 
 var generated_shadow_polys: Array[Polygon2D] = []
+var current_generation_id: int = 0
 
 var hatch_mat: ShaderMaterial = null
 
@@ -40,10 +41,22 @@ func set_shader_parameter(param_name: String, value: Variant) -> void:
 		tilemap.material.set_shader_parameter(param_name, value)
 
 func generate_lava_shadows() -> void:
+	current_generation_id += 1
+	var gen_id = current_generation_id
+
 	for p in generated_shadow_polys:
 		if is_instance_valid(p):
 			p.queue_free()
 	generated_shadow_polys.clear()
+
+	var lavas = get_tree().get_nodes_in_group("lava")
+	if lavas.is_empty():
+		lavas = get_tree().get_nodes_in_group("enemy")
+	for lava in lavas:
+		if lava is TileMapLayer and lava.name.begins_with("Lava"):
+			for c in lava.get_children():
+				if c is Polygon2D and c.is_in_group("lava_paper_shadows"):
+					c.queue_free()
 
 	if not is_instance_valid(tilemap):
 		return
@@ -65,7 +78,8 @@ func generate_lava_shadows() -> void:
 	var use_vector = is_paper or (not is_pix)
 	if use_vector:
 		tilemap.modulate.a = 0.0
-		_generate_paper_shadows()
+		tilemap.material = null
+		_generate_paper_shadows(gen_id)
 	else:
 		if is_hatch:
 			tilemap.material = _get_or_create_hatch_mat()
@@ -75,7 +89,7 @@ func generate_lava_shadows() -> void:
 			tilemap.modulate = Color(0, 0, 0, shadow_opacity)
 		_generate_pixel_shadows()
 
-func _generate_paper_shadows() -> void:
+func _generate_paper_shadows(gen_id: int) -> void:
 	var lavas = get_tree().get_nodes_in_group("lava")
 	if lavas.is_empty():
 		lavas = get_tree().get_nodes_in_group("enemy")
@@ -88,12 +102,23 @@ func _generate_paper_shadows() -> void:
 			if loops.is_empty() and lava.has_signal("mesh_generated"):
 				if lava.get("generated_polygons") == null or lava.generated_polygons.is_empty():
 					await lava.mesh_generated
+				if gen_id != current_generation_id or not is_inside_tree():
+					return
 				if is_instance_valid(lava) and lava.has_method("get_boundary_loops"):
 					loops = lava.get_boundary_loops()
 			if loops.is_empty():
 				await get_tree().process_frame
+				if gen_id != current_generation_id or not is_inside_tree():
+					return
 				if is_instance_valid(lava) and lava.has_method("get_boundary_loops"):
 					loops = lava.get_boundary_loops()
+
+			if gen_id != current_generation_id or not is_inside_tree():
+				return
+
+			for c in lava.get_children():
+				if c is Polygon2D and c.is_in_group("lava_paper_shadows"):
+					c.queue_free()
 
 			var is_h = (Global and Global.has_method("is_hatch_theme") and Global.is_hatch_theme())
 			var shadow_offset = Vector2(2.5, 2.5)
@@ -111,11 +136,13 @@ func _generate_paper_shadows() -> void:
 				for band in shadow_bands:
 					if band.size() >= 3:
 						var shadow_poly = Polygon2D.new()
+						shadow_poly.add_to_group("lava_paper_shadows")
 						shadow_poly.polygon = band
 						if is_h:
 							shadow_poly.material = _get_or_create_hatch_mat()
 							shadow_poly.color = Color.BLACK
 						else:
+							shadow_poly.material = null
 							shadow_poly.color = Color(0, 0, 0, shadow_opacity)
 						shadow_poly.z_index = 1
 						lava.add_child(shadow_poly)

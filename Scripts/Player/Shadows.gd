@@ -7,6 +7,7 @@ extends Node2D
 
 var hatch_mat: ShaderMaterial = null
 var original_polygons: Dictionary = {}
+var shadow_canvas: CanvasLayer = null
 
 func _get_or_create_hatch_mat() -> ShaderMaterial:
 	if hatch_mat == null:
@@ -47,10 +48,18 @@ func _ready():
 		if shadow is Polygon2D:
 			original_polygons[shadow.name] = shadow.polygon.duplicate()
 
-	var canvas = get_tree().get_first_node_in_group("shadow_tilemaps")
-	if canvas:
-		get_parent().call_deferred("remove_child", self)
-		canvas.call_deferred("add_child", self)
+	var parent_node = get_parent()
+	if parent_node:
+		shadow_canvas = CanvasLayer.new()
+		shadow_canvas.name = "PlayerShadowCanvas"
+		shadow_canvas.layer = 131
+		shadow_canvas.follow_viewport_enabled = true
+		parent_node.call_deferred("remove_child", self)
+		shadow_canvas.call_deferred("add_child", self)
+		if is_instance_valid(player):
+			player.call_deferred("add_child", shadow_canvas)
+		else:
+			get_tree().current_scene.call_deferred("add_child", shadow_canvas)
 
 	var global_node = get_node_or_null("/root/Global")
 	if is_instance_valid(global_node):
@@ -58,6 +67,11 @@ func _ready():
 			global_node.hatch_theme_changed.connect(func(_h): update_shadow_style())
 		if global_node.has_signal("style_changed"):
 			global_node.style_changed.connect(func(_s): update_shadow_style())
+		if global_node.has_signal("theme_color_changed"):
+			global_node.theme_color_changed.connect(func(key, _c):
+				if key == "errorExtra" or key == "bg":
+					update_shadow_style()
+			)
 	update_shadow_style()
 
 func _apply_clipped_shadow_polygons(shadow: Polygon2D, bands: Array[PackedVector2Array]) -> void:
@@ -79,6 +93,15 @@ func _apply_clipped_shadow_polygons(shadow: Polygon2D, bands: Array[PackedVector
 		shadow.add_child(extra)
 
 func update_shadows(offset, delta: float) -> void:
+	if not is_instance_valid(player) or not player.is_visible_in_tree():
+		if is_instance_valid(shadow_canvas):
+			shadow_canvas.visible = false
+		for shadow in get_children():
+			if shadow is CanvasItem:
+				shadow.visible = false
+		return
+	if is_instance_valid(shadow_canvas):
+		shadow_canvas.visible = true
 	var global_node = get_node_or_null("/root/Global")
 	var is_hatch = is_instance_valid(global_node) and global_node.has_method("is_hatch_theme") and global_node.is_hatch_theme()
 	var lavas = get_tree().get_nodes_in_group("enemy")

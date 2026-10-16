@@ -503,7 +503,7 @@ func _on_left_arrow_mouse_entered() -> void:
 	if not is_instance_valid(left_arrow_btn) or is_launching:
 		return
 	var tw = left_arrow_btn.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_property(left_arrow_btn, "scale", Vector2(1.2, 1.2), 0.12)
+	tw.tween_property(left_arrow_btn, "scale", Vector2.ONE, 0.12)
 	if is_instance_valid(left_arrow_poly):
 		left_arrow_poly.color = color_accent
 
@@ -519,7 +519,7 @@ func _on_right_arrow_mouse_entered() -> void:
 	if not is_instance_valid(right_arrow_btn) or is_launching:
 		return
 	var tw = right_arrow_btn.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_property(right_arrow_btn, "scale", Vector2(1.2, 1.2), 0.12)
+	tw.tween_property(right_arrow_btn, "scale", Vector2.ONE, 0.12)
 	if is_instance_valid(right_arrow_poly):
 		right_arrow_poly.color = color_accent
 
@@ -535,7 +535,7 @@ func _on_number_mouse_entered() -> void:
 	if not is_instance_valid(number_container) or is_launching:
 		return
 	var tw = number_container.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_property(number_container, "scale", Vector2(1.1, 1.1), 0.12)
+	tw.tween_property(number_container, "scale", Vector2.ONE, 0.12)
 
 func _on_number_mouse_exited() -> void:
 	if not is_instance_valid(number_container):

@@ -3,10 +3,18 @@ class_name Level extends Node2D
 @export var level_title: String = ""
 
 var death_marker_scene = preload("res://Scenes/GameObjects/Environment/death_marker.tscn")
-@onready var death_markers_container: CanvasLayer = $DeathMarkers
+@onready var death_markers_container: CanvasLayer = get_node_or_null("DeathMarkers")
+
+var timer_hud: LevelTimerHUD = null
+var complete_ui: LevelCompleteUI = null
+var level_time: float = 0.0
+var is_timer_running: bool = false
+var is_level_completed: bool = false
 
 func _ready() -> void:
 	_setup_paper_background()
+	_setup_timer_and_ui()
+
 	if scene_file_path and not scene_file_path.is_empty():
 		Global.saved_level_path = scene_file_path
 		Global.level_path = scene_file_path
@@ -18,6 +26,73 @@ func _ready() -> void:
 		return
 	
 	spawn_death_markers()
+
+func _setup_timer_and_ui() -> void:
+	if not timer_hud:
+		var timer_scene = preload("res://Scenes/UI/LevelTimerHUD.tscn")
+		timer_hud = timer_scene.instantiate()
+		add_child(timer_hud)
+
+	if not complete_ui:
+		var complete_scene = preload("res://Scenes/UI/LevelCompleteUI.tscn")
+		complete_ui = complete_scene.instantiate()
+		add_child(complete_ui)
+
+func _process(delta: float) -> void:
+	if is_level_completed:
+		return
+
+	if not is_timer_running:
+		var player = get_tree().get_first_node_in_group("player")
+		if is_instance_valid(player) and "velocity" in player:
+			if player.velocity.length_squared() > 1.0 or Input.is_action_just_pressed("dash") or Input.is_action_just_pressed("change_dir"):
+				is_timer_running = true
+
+	if is_timer_running:
+		level_time += delta
+		if is_instance_valid(timer_hud):
+			timer_hud.set_time(level_time)
+
+func reset_timer() -> void:
+	level_time = 0.0
+	is_timer_running = false
+	if is_instance_valid(timer_hud):
+		timer_hud.set_time(0.0)
+
+func get_leaderboard_key() -> String:
+	var path = scene_file_path
+	if path.ends_with("Test.tscn"):
+		return "level_1"
+	var regex = RegEx.create_from_string("Level(\\d+)")
+	var m = regex.search(path)
+	if m:
+		return "level_" + m.get_string(1)
+	return "level_1"
+
+func get_level_display_name() -> String:
+	if not level_title.strip_edges().is_empty():
+		return level_title
+	var path = scene_file_path
+	if path.ends_with("Test.tscn"):
+		return "Level 1"
+	var regex = RegEx.create_from_string("Level(\\d+)")
+	var m = regex.search(path)
+	if m:
+		return "Level " + m.get_string(1)
+	return "Level"
+
+func complete_level(next_level_path: String) -> void:
+	if is_level_completed:
+		return
+	is_level_completed = true
+	is_timer_running = false
+	if is_instance_valid(complete_ui):
+		complete_ui.show_complete(get_level_display_name(), level_time, get_leaderboard_key(), next_level_path)
+
+func open_leaderboard_view(on_close_cb: Callable = Callable()) -> void:
+	_setup_timer_and_ui()
+	if is_instance_valid(complete_ui):
+		complete_ui.show_view_only(get_level_display_name(), get_leaderboard_key(), on_close_cb)
 
 func spawn_death_markers() -> void:
 	for marker_pos in Global.death_markers[scene_file_path]:

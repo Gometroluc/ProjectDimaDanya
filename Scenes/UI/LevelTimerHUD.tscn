@@ -1,0 +1,32 @@
+[gd_scene format=3 uid="uid://cb5d0y4k1h1h1"]
+
+[ext_resource type="Script" path="res://Scripts/UI/LevelTimerHUD.gd" id="1_script"]
+[ext_resource type="FontFile" uid="uid://b2rph5nlng6rx" path="res://Fonts/Desert 6.ttf" id="2_font"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_timer"]
+
+[node name="LevelTimerHUD" type="CanvasLayer" unique_id=987654360]
+layer = 148
+script = ExtResource("1_script")
+
+[node name="TimerBox" type="PanelContainer" parent="." unique_id=987654362]
+texture_filter = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -24.0
+offset_top = 2.0
+offset_right = 24.0
+offset_bottom = 16.0
+grow_horizontal = 2
+theme_override_styles/panel = SubResource("StyleBoxEmpty_timer")
+
+[node name="TimerLabel" type="Label" parent="TimerBox" unique_id=987654361]
+texture_filter = 1
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.4, 0.85, 0.94, 1)
+text = "00:00.00"
+horizontal_alignment = 1
+vertical_alignment = 1

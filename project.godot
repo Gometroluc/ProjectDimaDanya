@@ -17,6 +17,7 @@ config/features=PackedStringArray("4.7", "Forward Plus")
 [autoload]
 
 Global="*res://Scripts/Global.gd"
+LootLockerManager="*res://Scripts/System/LootLockerManager.gd"
 
 [display]
 
@@ -26,6 +27,10 @@ window/size/mode=2
 window/size/window_width_override=1280
 window/size/window_height_override=720
 window/stretch/mode="viewport"
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/laser_tool/plugin.cfg")
 
 [global_group]
 

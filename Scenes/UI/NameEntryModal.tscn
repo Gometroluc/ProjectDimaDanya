@@ -1,0 +1,140 @@
+[gd_scene format=3 uid="uid://dm0y27k8x5n1a"]
+
+[ext_resource type="Script" path="res://Scripts/UI/NameEntryModal.gd" id="1_script"]
+[ext_resource type="FontFile" uid="uid://b2rph5nlng6rx" path="res://Fonts/Desert 6.ttf" id="2_font"]
+[ext_resource type="Script" uid="uid://im677v40po14" path="res://Scripts/UI/Button.gd" id="3_btn"]
+[ext_resource type="Script" uid="uid://dh8pkm04xip5x" path="res://Scripts/UI/Selection.gd" id="4_sel"]
+[ext_resource type="Script" uid="uid://bu0stepnoi6kd" path="res://Scripts/UI/IUShadowGenerator.gd" id="5_shadow"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_overlay"]
+bg_color = Color(0.05, 0.05, 0.07, 0.94)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_lineedit"]
+bg_color = Color(0.1, 0.1, 0.12, 0.9)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.4, 0.85, 0.94, 0.6)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_empty"]
+bg_color = Color(0.12156863, 0.1254902, 0.105882354, 0)
+
+[node name="NameEntryModal" type="CanvasLayer" unique_id=987654340]
+process_mode = 3
+layer = 160
+script = ExtResource("1_script")
+
+[node name="Background" type="Panel" parent="." unique_id=987654341]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_overlay")
+
+[node name="CenterContainer" type="CenterContainer" parent="." unique_id=987654342]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer" unique_id=987654343]
+layout_mode = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="TitleLabel" type="Label" parent="CenterContainer/VBoxContainer" unique_id=987654344]
+texture_filter = 1
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.4, 0.85, 0.94, 1)
+text = "enter name"
+horizontal_alignment = 1
+
+[node name="LineEdit" type="LineEdit" parent="CenterContainer/VBoxContainer" unique_id=987654345]
+texture_filter = 1
+custom_minimum_size = Vector2(96, 18)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBoxFlat_lineedit")
+theme_override_styles/focus = SubResource("StyleBoxFlat_lineedit")
+placeholder_text = "enter name..."
+alignment = 1
+max_length = 16
+caret_blink = true
+
+[node name="Spacer" type="Control" parent="CenterContainer/VBoxContainer" unique_id=987654349]
+custom_minimum_size = Vector2(0, 2)
+layout_mode = 2
+
+[node name="Buttons" type="VBoxContainer" parent="CenterContainer/VBoxContainer" unique_id=987654346]
+layout_mode = 2
+theme_override_constants/separation = 5
+alignment = 1
+
+[node name="BtnConfirm" type="Button" parent="CenterContainer/VBoxContainer/Buttons" unique_id=987654347]
+texture_filter = 1
+custom_minimum_size = Vector2(76, 18)
+layout_mode = 2
+size_flags_horizontal = 4
+offset_transform_enabled = true
+theme_override_colors/font_color = Color(0.9384497, 0.9384497, 0.93844944, 1)
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_empty")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_empty")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_empty")
+theme_override_styles/focus = SubResource("StyleBoxFlat_btn_empty")
+text = "confirm"
+script = ExtResource("3_btn")
+enable_slide = true
+
+[node name="Polygon" type="Polygon2D" parent="CenterContainer/VBoxContainer/Buttons/BtnConfirm" unique_id=987654350]
+z_index = -1
+position = Vector2(38, 9)
+color = Color(0.15294118, 0.15686275, 0.13333334, 1)
+polygon = PackedVector2Array(-38, -9, 38, -9, 38, 9, -38, 9)
+
+[node name="BtnCancel" type="Button" parent="CenterContainer/VBoxContainer/Buttons" unique_id=987654348]
+texture_filter = 1
+custom_minimum_size = Vector2(76, 18)
+layout_mode = 2
+size_flags_horizontal = 4
+offset_transform_enabled = true
+theme_override_colors/font_color = Color(0.9384497, 0.9384497, 0.93844944, 1)
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_empty")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_empty")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_empty")
+theme_override_styles/focus = SubResource("StyleBoxFlat_btn_empty")
+text = "cancel"
+script = ExtResource("3_btn")
+enable_slide = true
+
+[node name="Polygon" type="Polygon2D" parent="CenterContainer/VBoxContainer/Buttons/BtnCancel" unique_id=987654351]
+z_index = -1
+position = Vector2(38, 9)
+color = Color(0.15294118, 0.15686275, 0.13333334, 1)
+polygon = PackedVector2Array(-38, -9, 38, -9, 38, 9, -38, 9)
+
+[node name="Selection" type="Control" parent="." unique_id=987654352]
+anchors_preset = 0
+offset_left = 80.0
+offset_top = 80.0
+offset_right = 80.0
+offset_bottom = 80.0
+script = ExtResource("4_sel")
+
+[node name="Polygon" type="Polygon2D" parent="Selection" unique_id=987654353]
+color = Color(0.4, 0.8509804, 0.9372549, 1)
+polygon = PackedVector2Array(-2, -3, -2, 3, 4, 0)
+
+[node name="UIShadowGenerator" type="Node" parent="." unique_id=987654354]
+unique_name_in_owner = true
+script = ExtResource("5_shadow")

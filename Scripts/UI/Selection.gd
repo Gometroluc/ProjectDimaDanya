@@ -42,6 +42,8 @@ func _on_focus_changed(node: Control) -> void:
 		visible = false
 		return
 
+	if not visible:
+		global_position = get_target_caret_pos(node)
 	visible = true
 	current_target = node
 	current_target.action_triggered.connect(click)

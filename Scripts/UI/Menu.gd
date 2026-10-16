@@ -16,6 +16,7 @@ extends Node2D
 @onready var options_buttons_container: VBoxContainer = main_control.find_child("OptionsButtons", true, false) if is_instance_valid(main_control) else null
 @onready var btn_shape: Button = main_control.find_child("Shape", true, false) if is_instance_valid(main_control) else null
 @onready var btn_theme: Button = main_control.find_child("Theme", true, false) if is_instance_valid(main_control) else null
+@onready var btn_name: Button = main_control.find_child("Name", true, false) if is_instance_valid(main_control) else null
 @onready var btn_back_options: Button = main_control.find_child("BackOptions", true, false) if is_instance_valid(main_control) else null
 
 @onready var theme_buttons_container: VBoxContainer = main_control.find_child("ThemeMenuButtons", true, false) if is_instance_valid(main_control) else null
@@ -25,6 +26,7 @@ extends Node2D
 @onready var btn_back_theme: Button = main_control.find_child("BackTheme", true, false) if is_instance_valid(main_control) else null
 
 var player_preview: Node2D = null
+var name_modal: NameEntryModal = null
 
 var is_customizing: bool = false
 var is_in_theme_menu: bool = false
@@ -113,6 +115,9 @@ func _ready() -> void:
 	if is_instance_valid(btn_theme):
 		btn_theme.pressed.connect(_on_theme_pressed)
 		_update_theme_button_text()
+	if is_instance_valid(btn_name):
+		btn_name.pressed.connect(_on_name_pressed)
+		_update_name_button_text()
 	if is_instance_valid(btn_back_options):
 		btn_back_options.pressed.connect(_on_back_to_main)
 
@@ -140,9 +145,34 @@ func _ready() -> void:
 			_update_style_visuals(global_node.current_style)
 		_update_theme_button_text()
 		_update_style_button_text()
+		_update_name_button_text()
 		_update_title_contrast()
 
 	_clear_focus()
+	call_deferred("_check_first_time_name")
+
+func _check_first_time_name() -> void:
+	if not LootLockerManager.has_player_name():
+		_open_name_modal(true)
+
+func _open_name_modal(is_mandatory: bool) -> void:
+	if not is_instance_valid(name_modal):
+		var modal_scene = preload("res://Scenes/UI/NameEntryModal.tscn")
+		name_modal = modal_scene.instantiate()
+		add_child(name_modal)
+		name_modal.name_confirmed.connect(func(_n): _update_name_button_text())
+	name_modal.open_prompt(is_mandatory)
+
+func _on_name_pressed() -> void:
+	_open_name_modal(false)
+
+func _update_name_button_text() -> void:
+	if is_instance_valid(btn_name):
+		var n = LootLockerManager.player_name
+		if n.is_empty():
+			btn_name.text = "name: none"
+		else:
+			btn_name.text = "name: " + n.to_lower()
 
 func _on_theme_color_changed(_k: String, _c: Color) -> void:
 	_update_theme_button_text()
@@ -168,9 +198,9 @@ func _update_style_visuals(style: String) -> void:
 			title.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			title.add_theme_font_override("font", preload("res://Fonts/FirstTimeWriting.ttf"))
 			title.add_theme_font_size_override("font_size", 9)
-			title.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
-			title.add_theme_constant_override("shadow_offset_x", 1)
-			title.add_theme_constant_override("shadow_offset_y", 1)
+			title.remove_theme_color_override("font_shadow_color")
+			title.remove_theme_constant_override("shadow_offset_x")
+			title.remove_theme_constant_override("shadow_offset_y")
 			title.add_theme_constant_override("outline_size", 2)
 			_update_title_contrast()
 		else:
@@ -178,9 +208,9 @@ func _update_style_visuals(style: String) -> void:
 			title.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 			title.add_theme_font_override("font", preload("res://Fonts/Desert 6.ttf"))
 			title.add_theme_font_size_override("font_size", 16)
-			title.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
-			title.add_theme_constant_override("shadow_offset_x", 1)
-			title.add_theme_constant_override("shadow_offset_y", 1)
+			title.remove_theme_color_override("font_shadow_color")
+			title.remove_theme_constant_override("shadow_offset_x")
+			title.remove_theme_constant_override("shadow_offset_y")
 			title.remove_theme_constant_override("outline_size")
 			title.remove_theme_color_override("font_color")
 			title.remove_theme_color_override("font_outline_color")
@@ -446,6 +476,9 @@ func _on_levels_pressed() -> void:
 		var player_canvas = player_preview.get_node_or_null("PlayerCanvas")
 		if is_instance_valid(player_canvas):
 			player_canvas.visible = false
+		var player_shadow_canvas = player_preview.get_node_or_null("PlayerShadowCanvas")
+		if is_instance_valid(player_shadow_canvas):
+			player_shadow_canvas.visible = false
 	if is_instance_valid(level_select):
 		level_select.open()
 	_clear_focus()
@@ -478,11 +511,16 @@ func _enter_customization_view() -> void:
 	var player_canvas = player_preview.get_node_or_null("PlayerCanvas")
 	if is_instance_valid(player_canvas):
 		player_canvas.visible = true
+	var player_shadow_canvas = player_preview.get_node_or_null("PlayerShadowCanvas")
+	if is_instance_valid(player_shadow_canvas):
+		player_shadow_canvas.visible = true
 
 	var dir_triangle = player_preview.get_node_or_null("PlayerCanvas/ForegroundVisuals/DirectionTriangle")
 	if is_instance_valid(dir_triangle):
 		dir_triangle.visible = true
 	var dir_shadow = player_preview.get_node_or_null("Visuals/Shadows/DirectionTriangleShadow")
+	if not is_instance_valid(dir_shadow):
+		dir_shadow = player_preview.find_child("DirectionTriangleShadow", true, false)
 	if is_instance_valid(dir_shadow):
 		dir_shadow.visible = true
 
@@ -518,6 +556,9 @@ func _exit_customization_view() -> void:
 		var player_canvas = player_preview.get_node_or_null("PlayerCanvas")
 		if is_instance_valid(player_canvas):
 			player_canvas.visible = true
+		var player_shadow_canvas = player_preview.get_node_or_null("PlayerShadowCanvas")
+		if is_instance_valid(player_shadow_canvas):
+			player_shadow_canvas.visible = true
 
 		if magnification_tween and magnification_tween.is_valid():
 			magnification_tween.kill()
@@ -530,5 +571,7 @@ func _exit_customization_view() -> void:
 		if is_instance_valid(dir_triangle):
 			dir_triangle.visible = true
 		var dir_shadow = player_preview.get_node_or_null("Visuals/Shadows/DirectionTriangleShadow")
+		if not is_instance_valid(dir_shadow):
+			dir_shadow = player_preview.find_child("DirectionTriangleShadow", true, false)
 		if is_instance_valid(dir_shadow):
 			dir_shadow.visible = true

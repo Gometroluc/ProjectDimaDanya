@@ -4,12 +4,12 @@ extends CharacterBody2D
 @onready var visuals: Node2D = $Visuals
 @onready var player_canvas: CanvasLayer = $PlayerCanvas
 @onready var foreground_visuals: Node2D = $PlayerCanvas/ForegroundVisuals
-@onready var shadows: Node2D = $Visuals/Shadows
+@onready var shadows: Node2D = $Visuals/Shadows if has_node("Visuals/Shadows") else find_child("Shadows", true, false)
 @onready var collider: CollisionShape2D = $Collider
 @onready var hitbox: Area2D = $Hitbox
 @onready var dash_sound: AudioStreamPlayer = $DashSound
 @onready var direction_triangle: Polygon2D = $PlayerCanvas/ForegroundVisuals/DirectionTriangle
-@onready var direction_triangle_shadow: Polygon2D = $Visuals/Shadows/DirectionTriangleShadow
+@onready var direction_triangle_shadow: Polygon2D = $Visuals/Shadows/DirectionTriangleShadow if has_node("Visuals/Shadows/DirectionTriangleShadow") else find_child("DirectionTriangleShadow", true, false)
 @onready var bounce_pad_detection: Area2D = $BouncePadDetection
 @onready var fsm: FiniteStateMachine = $FSM
 
@@ -103,15 +103,8 @@ func _on_theme_color_changed(color_key: String, color: Color) -> void:
 	elif color_key == "error":
 		direction_triangle.color = color
 	elif color_key == "subAlt":
-		if not (Global.has_method("is_hatch_theme") and Global.is_hatch_theme()):
-			shadows.get_node("SquareShadow").color = color
-			shadows.get_node("CircleShadow").color = color
-			shadows.get_node("TriangleShadow").color = color
-			shadows.get_node("StarShadow").color = color
-			direction_triangle_shadow.color = color
-		else:
-			if shadows.has_method("update_shadow_style"):
-				shadows.update_shadow_style()
+		if shadows.has_method("update_shadow_style"):
+			shadows.update_shadow_style()
 
 func _update_style(style: String) -> void:
 	var mat = null
@@ -290,7 +283,6 @@ func handle_rotation_input(event: InputEvent) -> void:
 		
 	var current_time = Time.get_ticks_msec() / 1000.0
 	
-	# macOS two-finger trackpad pan gesture
 	if event is InputEventPanGesture:
 		if abs(event.delta.x) > 0.15 or abs(event.delta.y) > 0.15:
 			if current_time - last_pan_time > 0.15:
@@ -363,6 +355,10 @@ func respawn() -> void:
 			shadows.update_shadow_style()
 		else:
 			shadows.modulate.a = shadows.shadow_opacity
+
+	var lvl = get_tree().current_scene
+	if is_instance_valid(lvl) and lvl.has_method("reset_timer"):
+		lvl.reset_timer()
 		shadows.update_shadows(shadows_offset, 0.0)
 	
 	if visuals:

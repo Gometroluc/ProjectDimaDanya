@@ -1,0 +1,282 @@
+[gd_scene format=3 uid="uid://c6v2j5l4n3k1m"]
+
+[ext_resource type="Script" path="res://Scripts/UI/LevelCompleteUI.gd" id="1_script"]
+[ext_resource type="FontFile" uid="uid://b2rph5nlng6rx" path="res://Fonts/Desert 6.ttf" id="2_font"]
+[ext_resource type="Script" uid="uid://im677v40po14" path="res://Scripts/UI/Button.gd" id="3_btn"]
+[ext_resource type="Script" uid="uid://dh8pkm04xip5x" path="res://Scripts/UI/Selection.gd" id="4_sel"]
+[ext_resource type="Script" uid="uid://bu0stepnoi6kd" path="res://Scripts/UI/IUShadowGenerator.gd" id="5_shadow"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_overlay"]
+bg_color = Color(0.05, 0.05, 0.07, 0.94)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_empty"]
+bg_color = Color(0.12156863, 0.1254902, 0.105882354, 0)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_scroll_bg"]
+bg_color = Color(0.06, 0.06, 0.08, 0.45)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.2, 0.2, 0.25, 0.6)
+
+[node name="LevelCompleteUI" type="CanvasLayer" unique_id=987654321]
+process_mode = 3
+layer = 150
+script = ExtResource("1_script")
+
+[node name="Background" type="Panel" parent="." unique_id=987654322]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_overlay")
+
+[node name="MarginContainer" type="MarginContainer" parent="." unique_id=987654323]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 8
+
+[node name="MainLayout" type="HBoxContainer" parent="MarginContainer" unique_id=987654324]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="LeftCol" type="VBoxContainer" parent="MarginContainer/MainLayout" unique_id=987654335]
+custom_minimum_size = Vector2(74, 0)
+layout_mode = 2
+theme_override_constants/separation = 1
+
+[node name="TitleLabel" type="Label" parent="MarginContainer/MainLayout/LeftCol" unique_id=987654325]
+texture_filter = 1
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.4, 0.85, 0.94, 1)
+text = "level 1"
+horizontal_alignment = 1
+
+[node name="SubTitleLabel" type="Label" parent="MarginContainer/MainLayout/LeftCol" unique_id=987654336]
+texture_filter = 1
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.85, 0.85, 0.85, 1)
+text = "complete"
+horizontal_alignment = 1
+
+[node name="SpacerTop" type="Control" parent="MarginContainer/MainLayout/LeftCol" unique_id=987654337]
+custom_minimum_size = Vector2(0, 2)
+layout_mode = 2
+
+[node name="TimeHeader" type="Label" parent="MarginContainer/MainLayout/LeftCol" unique_id=987654338]
+texture_filter = 1
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.6, 0.6, 0.65, 1)
+text = "time"
+horizontal_alignment = 1
+
+[node name="TimeLabel" type="Label" parent="MarginContainer/MainLayout/LeftCol" unique_id=987654326]
+texture_filter = 1
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.95, 0.95, 0.95, 1)
+text = "00:00.00"
+horizontal_alignment = 1
+
+[node name="StatusLabel" type="Label" parent="MarginContainer/MainLayout/LeftCol" unique_id=987654327]
+texture_filter = 1
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.4, 0.85, 0.94, 1)
+text = "rank #"
+horizontal_alignment = 1
+
+[node name="SpacerMid" type="Control" parent="MarginContainer/MainLayout/LeftCol" unique_id=987654339]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="ButtonsContainer" type="VBoxContainer" parent="MarginContainer/MainLayout/LeftCol" unique_id=987654331]
+layout_mode = 2
+theme_override_constants/separation = 3
+alignment = 1
+
+[node name="BtnNext" type="Button" parent="MarginContainer/MainLayout/LeftCol/ButtonsContainer" unique_id=987654332]
+texture_filter = 1
+custom_minimum_size = Vector2(60, 16)
+layout_mode = 2
+size_flags_horizontal = 4
+offset_transform_enabled = true
+theme_override_colors/font_color = Color(0.9384497, 0.9384497, 0.93844944, 1)
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_empty")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_empty")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_empty")
+theme_override_styles/focus = SubResource("StyleBoxFlat_btn_empty")
+text = "next"
+script = ExtResource("3_btn")
+enable_slide = true
+
+[node name="Polygon" type="Polygon2D" parent="MarginContainer/MainLayout/LeftCol/ButtonsContainer/BtnNext" unique_id=987654350]
+z_index = -1
+position = Vector2(30, 8)
+color = Color(0.15294118, 0.15686275, 0.13333334, 1)
+polygon = PackedVector2Array(-30, -8, 30, -8, 30, 8, -30, 8)
+
+[node name="BtnRetry" type="Button" parent="MarginContainer/MainLayout/LeftCol/ButtonsContainer" unique_id=987654333]
+texture_filter = 1
+custom_minimum_size = Vector2(60, 16)
+layout_mode = 2
+size_flags_horizontal = 4
+offset_transform_enabled = true
+theme_override_colors/font_color = Color(0.9384497, 0.9384497, 0.93844944, 1)
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_empty")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_empty")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_empty")
+theme_override_styles/focus = SubResource("StyleBoxFlat_btn_empty")
+text = "retry"
+script = ExtResource("3_btn")
+enable_slide = true
+
+[node name="Polygon" type="Polygon2D" parent="MarginContainer/MainLayout/LeftCol/ButtonsContainer/BtnRetry" unique_id=987654351]
+z_index = -1
+position = Vector2(30, 8)
+color = Color(0.15294118, 0.15686275, 0.13333334, 1)
+polygon = PackedVector2Array(-30, -8, 30, -8, 30, 8, -30, 8)
+
+[node name="BtnMenu" type="Button" parent="MarginContainer/MainLayout/LeftCol/ButtonsContainer" unique_id=987654334]
+texture_filter = 1
+custom_minimum_size = Vector2(60, 16)
+layout_mode = 2
+size_flags_horizontal = 4
+offset_transform_enabled = true
+theme_override_colors/font_color = Color(0.9384497, 0.9384497, 0.93844944, 1)
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_empty")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_empty")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_empty")
+theme_override_styles/focus = SubResource("StyleBoxFlat_btn_empty")
+text = "menu"
+script = ExtResource("3_btn")
+enable_slide = true
+
+[node name="Polygon" type="Polygon2D" parent="MarginContainer/MainLayout/LeftCol/ButtonsContainer/BtnMenu" unique_id=987654352]
+z_index = -1
+position = Vector2(30, 8)
+color = Color(0.15294118, 0.15686275, 0.13333334, 1)
+polygon = PackedVector2Array(-30, -8, 30, -8, 30, 8, -30, 8)
+
+[node name="BtnBack" type="Button" parent="MarginContainer/MainLayout/LeftCol/ButtonsContainer" unique_id=987654346]
+visible = false
+texture_filter = 1
+custom_minimum_size = Vector2(60, 16)
+layout_mode = 2
+size_flags_horizontal = 4
+offset_transform_enabled = true
+theme_override_colors/font_color = Color(0.9384497, 0.9384497, 0.93844944, 1)
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_empty")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_empty")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_empty")
+theme_override_styles/focus = SubResource("StyleBoxFlat_btn_empty")
+text = "back"
+script = ExtResource("3_btn")
+enable_slide = true
+
+[node name="Polygon" type="Polygon2D" parent="MarginContainer/MainLayout/LeftCol/ButtonsContainer/BtnBack" unique_id=987654353]
+z_index = -1
+position = Vector2(30, 8)
+color = Color(0.15294118, 0.15686275, 0.13333334, 1)
+polygon = PackedVector2Array(-30, -8, 30, -8, 30, 8, -30, 8)
+
+[node name="RightCol" type="VBoxContainer" parent="MarginContainer/MainLayout" unique_id=987654340]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 1
+
+[node name="LeaderboardHeader" type="Label" parent="MarginContainer/MainLayout/RightCol" unique_id=987654341]
+texture_filter = 1
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.4, 0.85, 0.94, 1)
+text = "leaderboard"
+horizontal_alignment = 1
+
+[node name="HeaderRow" type="HBoxContainer" parent="MarginContainer/MainLayout/RightCol" unique_id=987654342]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="HdrRank" type="Label" parent="MarginContainer/MainLayout/RightCol/HeaderRow" unique_id=987654343]
+texture_filter = 1
+custom_minimum_size = Vector2(22, 0)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.55, 0.55, 0.6, 1)
+text = "#"
+
+[node name="HdrName" type="Label" parent="MarginContainer/MainLayout/RightCol/HeaderRow" unique_id=987654344]
+texture_filter = 1
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.55, 0.55, 0.6, 1)
+text = "name"
+
+[node name="HdrTime" type="Label" parent="MarginContainer/MainLayout/RightCol/HeaderRow" unique_id=987654345]
+texture_filter = 1
+custom_minimum_size = Vector2(46, 0)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.55, 0.55, 0.6, 1)
+text = "time"
+horizontal_alignment = 2
+
+[node name="LeaderboardBox" type="PanelContainer" parent="MarginContainer/MainLayout/RightCol" unique_id=987654328]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_scroll_bg")
+
+[node name="ScrollContainer" type="ScrollContainer" parent="MarginContainer/MainLayout/RightCol/LeaderboardBox" unique_id=987654329]
+layout_mode = 2
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 1
+
+[node name="RowsContainer" type="VBoxContainer" parent="MarginContainer/MainLayout/RightCol/LeaderboardBox/ScrollContainer" unique_id=987654330]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+
+[node name="Selection" type="Control" parent="." unique_id=987654354]
+anchors_preset = 0
+offset_left = 10.0
+offset_top = 100.0
+offset_right = 10.0
+offset_bottom = 100.0
+script = ExtResource("4_sel")
+
+[node name="Polygon" type="Polygon2D" parent="Selection" unique_id=987654355]
+color = Color(0.4, 0.8509804, 0.9372549, 1)
+polygon = PackedVector2Array(-2, -3, -2, 3, 4, 0)
+
+[node name="UIShadowGenerator" type="Node" parent="." unique_id=987654356]
+unique_name_in_owner = true
+script = ExtResource("5_shadow")

@@ -1,0 +1,37 @@
+[gd_scene format=3 uid="uid://b8vqm32jx0a1r"]
+
+[ext_resource type="Script" path="res://Scripts/Hazards/RotatingLaser.gd" id="1_rot_laser"]
+
+[node name="RotatingLaser" type="Node2D" unique_id=748291038]
+script = ExtResource("1_rot_laser")
+
+[node name="RemoteTransform2D" type="RemoteTransform2D" parent="." unique_id=748291039]
+remote_path = NodePath("../LaserCanvas/Visuals")
+
+[node name="Area2D" type="Area2D" parent="." unique_id=748291040]
+collision_layer = 2
+collision_mask = 1
+
+[node name="LaserCanvas" type="CanvasLayer" parent="." unique_id=748291041]
+layer = 130
+follow_viewport_enabled = true
+
+[node name="Visuals" type="Node2D" parent="LaserCanvas" unique_id=748291042]
+
+[node name="ShadowGroup" type="CanvasGroup" parent="LaserCanvas/Visuals" unique_id=748291050]
+
+[node name="HubShadow" type="Polygon2D" parent="LaserCanvas/Visuals/ShadowGroup" unique_id=748291051]
+position = Vector2(3, 3)
+color = Color(0, 0, 0, 1)
+
+[node name="Hub" type="Node2D" parent="LaserCanvas/Visuals" unique_id=748291043]
+
+[node name="Base" type="Polygon2D" parent="LaserCanvas/Visuals/Hub" unique_id=748291045]
+color = Color(0.12549, 0.168627, 0.313726, 1)
+
+[node name="Core" type="Polygon2D" parent="LaserCanvas/Visuals/Hub" unique_id=748291046]
+color = Color(0.917647, 0.2, 0.321569, 1)
+
+[node name="Beams" type="Node2D" parent="LaserCanvas/Visuals" unique_id=748291047]
+
+[node name="Endpoints" type="Node2D" parent="LaserCanvas/Visuals" unique_id=748291048]

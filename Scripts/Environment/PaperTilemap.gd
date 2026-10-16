@@ -206,10 +206,12 @@ static func vectorize_cells(cells_array: Array, epsilon: float = 1.2) -> Array[P
 	return polygons
 
 static func build_solid_polygons(loops: Array[PackedVector2Array]) -> Dictionary:
+	var empty_holes: Array[PackedVector2Array] = []
 	if loops.is_empty():
-		return {"solids": [], "holes": []}
+		var empty_solids: Array[PackedVector2Array] = []
+		return {"solids": empty_solids, "holes": empty_holes}
 	if loops.size() == 1:
-		return {"solids": loops, "holes": []}
+		return {"solids": loops, "holes": empty_holes}
 
 	var outers: Array[PackedVector2Array] = []
 	var holes: Array[PackedVector2Array] = []
@@ -220,7 +222,7 @@ static func build_solid_polygons(loops: Array[PackedVector2Array]) -> Dictionary
 			outers.append(l)
 
 	if holes.is_empty():
-		return {"solids": outers, "holes": []}
+		return {"solids": outers, "holes": empty_holes}
 
 	var all_solids: Array[PackedVector2Array] = []
 	for outer in outers:
@@ -298,7 +300,8 @@ func _generate_vector_mesh() -> void:
 
 	var data = build_solid_polygons(loops)
 	var solids: Array = data["solids"]
-	island_holes = data["holes"]
+	island_holes.clear()
+	island_holes.assign(data["holes"])
 
 	var current_color = Color.WHITE
 	var is_paper = false

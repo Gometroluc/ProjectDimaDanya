@@ -44,7 +44,28 @@ func load_style() -> void:
 	pixelated = (current_style == "default" or current_style == "hatched")
 
 func get_theme_for_style(theme: Dictionary, _style: String) -> Dictionary:
-	return theme.duplicate()
+	var copy = theme.duplicate()
+	if _style == "hatched":
+		var theme_name = copy.get("name", "")
+		if theme_name == "camping":
+			copy["bg"] = Color("#171d17")
+			copy["subAlt"] = Color("#10150f")
+			copy["text"] = Color("#faf1e4")
+			copy["sub"] = Color("#6c7d68")
+		elif theme_name == "bingsu":
+			copy["bg"] = Color("#1a1518")
+			copy["subAlt"] = Color("#120d10")
+			copy["text"] = Color("#ebe6ea")
+			copy["sub"] = Color("#664d56")
+		elif copy.has("bg") and copy["bg"].get_luminance() > 0.45:
+			var orig_bg: Color = copy["bg"]
+			copy["bg"] = Color(orig_bg.r * 0.15, orig_bg.g * 0.15, orig_bg.b * 0.15, 1.0)
+			if copy.has("subAlt"):
+				var orig_sub: Color = copy["subAlt"]
+				copy["subAlt"] = Color(orig_sub.r * 0.1, orig_sub.g * 0.1, orig_sub.b * 0.1, 1.0)
+			if copy.has("text") and copy["text"].get_luminance() < 0.5:
+				copy["text"] = Color("#f0f0f0")
+	return copy
 
 var is_style_transitioning: bool = false
 
@@ -81,17 +102,18 @@ func set_style(new_style: String, smooth: bool = true) -> void:
 	var mat = ShaderMaterial.new()
 	mat.shader = preload("res://Shaders/style_transition.gdshader")
 
+	var target_theme = get_theme_for_style(themes[current_theme_idx], new_style)
 	var w_col = Color(0.12, 0.12, 0.12, 1.0)
 	var e_col = Color.WHITE
 	if new_style == "paper":
 		w_col = Color(0.92, 0.91, 0.88, 1.0)
 		e_col = Color(0.3, 0.3, 0.3, 1.0)
 	elif new_style == "hatched":
-		w_col = current_theme_colors.get("bg", Color(0.12, 0.12, 0.12, 1.0))
-		e_col = current_theme_colors.get("main", Color.WHITE)
+		w_col = target_theme.get("bg", Color(0.12, 0.12, 0.12, 1.0))
+		e_col = target_theme.get("main", Color.WHITE)
 	else:
-		w_col = current_theme_colors.get("bg", Color(0.15, 0.15, 0.15, 1.0))
-		e_col = current_theme_colors.get("caret", Color(0.4, 0.85, 0.94, 1.0))
+		w_col = target_theme.get("bg", Color(0.15, 0.15, 0.15, 1.0))
+		e_col = target_theme.get("caret", Color(0.4, 0.85, 0.94, 1.0))
 
 	mat.set_shader_parameter("wipe_color", w_col)
 	mat.set_shader_parameter("edge_color", e_col)

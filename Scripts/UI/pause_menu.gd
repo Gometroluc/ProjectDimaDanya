@@ -3,6 +3,7 @@ extends Control
 @onready var title: Label = $MarginContainer/VBoxContainer/TitleContainer/Title
 @onready var main_buttons_container: VBoxContainer = $MarginContainer/VBoxContainer/Buttons
 @onready var btn_continue: Button = $MarginContainer/VBoxContainer/Buttons/Continue
+@onready var btn_leaderboard: Button = $MarginContainer/VBoxContainer/Buttons/Leaderboard
 @onready var btn_restart: Button = $MarginContainer/VBoxContainer/Buttons/Restart
 @onready var btn_customize: Button = $MarginContainer/VBoxContainer/Buttons/Customize
 @onready var btn_tomain: Button = $MarginContainer/VBoxContainer/Buttons/ToMain
@@ -30,7 +31,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	
 	var all_buttons = [
-		btn_continue, btn_restart, btn_customize, btn_tomain,
+		btn_continue, btn_leaderboard, btn_restart, btn_customize, btn_tomain,
 		btn_shape, btn_theme, btn_back_customize,
 		btn_palette, btn_style, btn_lock, btn_back_theme
 	]
@@ -40,6 +41,8 @@ func _ready() -> void:
 
 	if is_instance_valid(btn_continue):
 		btn_continue.pressed.connect(_on_continue_pressed)
+	if is_instance_valid(btn_leaderboard):
+		btn_leaderboard.pressed.connect(_on_leaderboard_pressed)
 	if is_instance_valid(btn_restart):
 		btn_restart.pressed.connect(_on_restart_pressed)
 	if is_instance_valid(btn_customize):
@@ -92,10 +95,9 @@ func _update_style_visuals(style: String) -> void:
 		title.material = preload("res://Assets/Textures/Paper/mat_paper_text.tres")
 		title.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		title.add_theme_font_override("font", preload("res://Fonts/FirstTimeWriting.ttf"))
-		title.add_theme_font_size_override("font_size", 9)
-		title.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
-		title.add_theme_constant_override("shadow_offset_x", 1)
-		title.add_theme_constant_override("shadow_offset_y", 1)
+		title.remove_theme_color_override("font_shadow_color")
+		title.remove_theme_constant_override("shadow_offset_x")
+		title.remove_theme_constant_override("shadow_offset_y")
 		title.add_theme_constant_override("outline_size", 2)
 	else:
 		title.material = null
@@ -155,7 +157,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if get_tree().paused:
-		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_3:
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_2:
+			_on_palette_pressed()
+			get_viewport().set_input_as_handled()
+			return
+		elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_3:
 			_on_style_pressed()
 			get_viewport().set_input_as_handled()
 			return
@@ -248,6 +254,15 @@ func toggle_pause() -> void:
 
 func _on_continue_pressed() -> void:
 	toggle_pause()
+
+func _on_leaderboard_pressed() -> void:
+	var curr = get_tree().current_scene
+	if is_instance_valid(curr) and curr.has_method("open_leaderboard_view"):
+		visible = false
+		curr.open_leaderboard_view(func():
+			visible = true
+			_clear_focus()
+		)
 
 func _on_restart_pressed() -> void:
 	var global_node = get_node_or_null("/root/Global")

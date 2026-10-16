@@ -70,7 +70,7 @@ void fragment() {
 			if (m == 0) {
 				color = new_error.rgb;
 			} else {
-				color = new_subAlt.rgb;
+				color = new_bg.rgb;
 			}
 		} else {
 			color = new_error.rgb;
@@ -82,7 +82,7 @@ void fragment() {
 			if (m == 0) {
 				color = new_errorExtra.rgb;
 			} else {
-				color = new_subAlt.rgb;
+				color = new_bg.rgb;
 			}
 		} else {
 			color = new_errorExtra.rgb;
@@ -94,7 +94,7 @@ void fragment() {
 			if (m == 0) {
 				color = new_colorfulError.rgb;
 			} else {
-				color = new_subAlt.rgb;
+				color = new_bg.rgb;
 			}
 		} else {
 			color = new_colorfulError.rgb;
@@ -106,7 +106,7 @@ void fragment() {
 			if (m == 0) {
 				color = new_colorfulErrorExtra.rgb;
 			} else {
-				color = new_subAlt.rgb;
+				color = new_bg.rgb;
 			}
 		} else {
 			color = new_colorfulErrorExtra.rgb;

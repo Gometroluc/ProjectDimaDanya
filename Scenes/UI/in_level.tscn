@@ -63,7 +63,7 @@ theme_override_constants/margin_bottom = 16
 
 [node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer" unique_id=933098245]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 10
 alignment = 1
 
 [node name="TitleContainer" type="MarginContainer" parent="MarginContainer/VBoxContainer" unique_id=1310938149]
@@ -82,7 +82,7 @@ vertical_alignment = 1
 
 [node name="Buttons" type="VBoxContainer" parent="MarginContainer/VBoxContainer" unique_id=27575301]
 layout_mode = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 3
 alignment = 1
 
 [node name="Continue" type="Button" parent="MarginContainer/VBoxContainer/Buttons" unique_id=1261689846]
@@ -102,6 +102,28 @@ text = "continue"
 script = ExtResource("1_558m1")
 
 [node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/Buttons/Continue" unique_id=1392050018]
+z_index = -1
+position = Vector2(30, 8)
+color = Color(0.15294118, 0.15686275, 0.13333334, 1)
+polygon = PackedVector2Array(-30, -8, 30, -8, 30, 8, -30, 8)
+
+[node name="Leaderboard" type="Button" parent="MarginContainer/VBoxContainer/Buttons" unique_id=245718217]
+texture_filter = 1
+custom_minimum_size = Vector2(60, 16)
+layout_mode = 2
+size_flags_horizontal = 4
+offset_transform_enabled = true
+theme_override_colors/font_color = Color(0.9384497, 0.9384497, 0.93844944, 1)
+theme_override_fonts/font = SubResource("FontVariation_28flt")
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBoxFlat_iukft")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_28flt")
+theme_override_styles/hover = SubResource("StyleBoxFlat_48xlc")
+theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
+text = "leaderboard"
+script = ExtResource("1_558m1")
+
+[node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/Buttons/Leaderboard" unique_id=280124218]
 z_index = -1
 position = Vector2(30, 8)
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)

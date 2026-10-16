@@ -132,7 +132,7 @@ func _on_mouse_exited() -> void:
 
 func _on_focus_entered() -> void:
 	var off = shift_offset if enable_slide else Vector2.ZERO
-	animate_state(off, Vector2(1.05, 1.05), Color(1.15, 1.15, 1.15, 1.0))
+	animate_state(off, Vector2.ONE, Color(1.15, 1.15, 1.15, 1.0))
 	play_select_sound()
 
 func _on_focus_exited() -> void:
@@ -141,13 +141,13 @@ func _on_focus_exited() -> void:
 func _on_button_down() -> void:
 	play_press_sound()
 	var off = shift_offset if enable_slide else Vector2.ZERO
-	animate_state(off, Vector2(0.95, 0.95), Color(0.9, 0.9, 0.9, 1.0))
+	animate_state(off, Vector2.ONE, Color(0.9, 0.9, 0.9, 1.0))
 	action_triggered.emit()
 
 func _on_button_up() -> void:
 	var has_foc = has_focus()
 	var off = (shift_offset if enable_slide else Vector2.ZERO) if has_foc else Vector2.ZERO
-	var sc = Vector2(1.05, 1.05) if has_foc else Vector2.ONE
+	var sc = Vector2.ONE
 	var mod_c = Color(1.15, 1.15, 1.15, 1.0) if has_foc else Color.WHITE
 	animate_state(off, sc, mod_c)
 

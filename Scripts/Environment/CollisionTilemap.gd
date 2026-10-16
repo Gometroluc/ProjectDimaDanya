@@ -22,6 +22,10 @@ func _ready() -> void:
 				if global_node.has_signal("hatch_theme_changed"):
 					global_node.hatch_theme_changed.connect(_update_shadow_visibilities)
 			if cast_shadow:
+				mesh_generated.connect(func():
+					if cast_shadow and shadow_polygons.is_empty():
+						_create_paper_shadows()
+				)
 				call_deferred("_create_shadow")
 				call_deferred("_create_paper_shadows")
 
@@ -40,8 +44,17 @@ func _on_pixelated_changed(is_pix: bool) -> void:
 	super._on_pixelated_changed(is_pix)
 	_update_shadow_visibilities()
 
+var paper_shadow_gen_id: int = 0
+
 func _on_style_changed(new_style: String) -> void:
 	super._on_style_changed(new_style)
+	var is_paper = (new_style == "paper")
+	var is_pix = true
+	var global_node = get_node_or_null("/root/Global")
+	if is_instance_valid(global_node) and "pixelated" in global_node:
+		is_pix = global_node.pixelated
+	if (is_paper or not is_pix) and shadow_polygons.is_empty() and cast_shadow:
+		_create_paper_shadows()
 	_update_shadow_visibilities()
 
 func _update_shadow_visibilities(_arg = null) -> void:
@@ -72,7 +85,7 @@ func _update_shadow_visibilities(_arg = null) -> void:
 			if is_hatch:
 				s.material = _get_or_create_hatch_mat()
 				s.color = Color.BLACK
-				s.modulate = Color(0, 0, 0, 1.0)
+				s.modulate = Color(1, 1, 1, 1.0)
 			else:
 				s.material = null
 				s.color = Color(0, 0, 0, shadow_opacity)
@@ -82,19 +95,16 @@ func _create_shadow() -> void:
 	if shadow_tilemap or not is_inside_tree() or not cast_shadow or is_invisible:
 		return
 		
-	var canvas = get_tree().get_first_node_in_group("shadow_tilemaps")
-	if not canvas:
-		return
-		
 	shadow_tilemap = TileMapLayer.new()
 	shadow_tilemap.tile_set = tile_set
 	shadow_tilemap.tile_map_data = tile_map_data
 	shadow_tilemap.collision_enabled = false
 	shadow_tilemap.modulate = Color(0, 0, 0, shadow_opacity)
 	shadow_tilemap.z_index = -1
-	shadow_tilemap.global_position = global_position + shadow_offset
+	shadow_tilemap.show_behind_parent = true
+	shadow_tilemap.position = shadow_offset
 	
-	canvas.add_child(shadow_tilemap)
+	add_child(shadow_tilemap)
 	
 	var global_node = get_node_or_null("/root/Global")
 	if is_instance_valid(global_node) and "current_style" in global_node:
@@ -104,14 +114,21 @@ func _create_paper_shadows() -> void:
 	if not is_inside_tree() or not cast_shadow or is_invisible:
 		return
 
-	var canvas = get_tree().get_first_node_in_group("shadow_tilemaps")
-	if not canvas:
-		return
+	paper_shadow_gen_id += 1
+	var gen_id = paper_shadow_gen_id
+
+	for s in shadow_polygons:
+		if is_instance_valid(s):
+			s.queue_free()
+	shadow_polygons.clear()
 
 	if generated_polygons.is_empty():
-		await get_tree().process_frame
-		if generated_polygons.is_empty():
+		if has_signal("mesh_generated"):
+			await mesh_generated
+		else:
 			await get_tree().process_frame
+		if gen_id != paper_shadow_gen_id or not is_inside_tree():
+			return
 
 	for poly in generated_polygons:
 		if is_instance_valid(poly):
@@ -119,8 +136,9 @@ func _create_paper_shadows() -> void:
 			shadow.polygon = poly.polygon
 			shadow.color = Color(0, 0, 0, shadow_opacity)
 			shadow.z_index = -1
-			shadow.global_position = poly.global_position + shadow_offset
-			canvas.add_child(shadow)
+			shadow.show_behind_parent = true
+			shadow.position = poly.position + shadow_offset
+			add_child(shadow)
 			shadow_polygons.append(shadow)
 
 	var global_node = get_node_or_null("/root/Global")
@@ -140,7 +158,7 @@ func _process(_delta: float) -> void:
 	var use_vector_mesh = is_paper or (not is_pix)
 	if is_instance_valid(shadow_tilemap):
 		shadow_tilemap.visible = (not use_vector_mesh) and visible and is_visible_in_tree()
-		shadow_tilemap.global_position = global_position + shadow_offset
+		shadow_tilemap.position = shadow_offset
 
 	for shadow in shadow_polygons:
 		if is_instance_valid(shadow):

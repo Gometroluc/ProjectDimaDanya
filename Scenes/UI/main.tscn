@@ -71,9 +71,6 @@ theme_override_constants/margin_bottom = 0
 [node name="Title" type="Label" parent="MarginContainer/VBoxContainer/TitleContainer" unique_id=698050229]
 texture_filter = 1
 layout_mode = 2
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.6)
-theme_override_constants/shadow_offset_x = 1
-theme_override_constants/shadow_offset_y = 1
 theme_override_fonts/font = SubResource("FontVariation_28flt")
 theme_override_font_sizes/font_size = 16
 text = "PROJECT DIMA DANYA"
@@ -201,6 +198,29 @@ script = ExtResource("1_nardx")
 enable_slide = true
 
 [node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/OptionsButtons/Theme" unique_id=819284712]
+z_index = -1
+position = Vector2(38, 9)
+color = Color(0.15294118, 0.15686275, 0.13333334, 1)
+polygon = PackedVector2Array(-38, -9, 38, -9, 38, 9, -38, 9)
+
+[node name="Name" type="Button" parent="MarginContainer/VBoxContainer/OptionsButtons" unique_id=741829479]
+texture_filter = 1
+custom_minimum_size = Vector2(76, 18)
+layout_mode = 2
+size_flags_horizontal = 4
+offset_transform_enabled = true
+theme_override_colors/font_color = Color(0.9384497, 0.9384497, 0.93844944, 1)
+theme_override_fonts/font = SubResource("FontVariation_28flt")
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBoxFlat_iukft")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_28flt")
+theme_override_styles/hover = SubResource("StyleBoxFlat_48xlc")
+theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
+text = "name"
+script = ExtResource("1_nardx")
+enable_slide = true
+
+[node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/OptionsButtons/Name" unique_id=819284719]
 z_index = -1
 position = Vector2(38, 9)
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)
