@@ -17,12 +17,15 @@ signal view_closed
 @onready var btn_back: Button = $MarginContainer/MainLayout/LeftCol/ButtonsContainer/BtnBack
 
 @onready var leaderboard_header: Label = $MarginContainer/MainLayout/RightCol/LeaderboardHeader
+@onready var header_row: HBoxContainer = $MarginContainer/MainLayout/RightCol/HeaderRow
 @onready var hdr_rank: Label = $MarginContainer/MainLayout/RightCol/HeaderRow/HdrRank
 @onready var hdr_name: Label = $MarginContainer/MainLayout/RightCol/HeaderRow/HdrName
 @onready var hdr_time: Label = $MarginContainer/MainLayout/RightCol/HeaderRow/HdrTime
 @onready var leaderboard_box: PanelContainer = $MarginContainer/MainLayout/RightCol/LeaderboardBox
 @onready var scroll_container: ScrollContainer = $MarginContainer/MainLayout/RightCol/LeaderboardBox/ScrollContainer
 @onready var rows_container: VBoxContainer = $MarginContainer/MainLayout/RightCol/LeaderboardBox/ScrollContainer/RowsContainer
+@onready var margin_container: MarginContainer = $MarginContainer
+@onready var selection: Control = get_node_or_null("Selection")
 
 var current_leaderboard_key: String = "level_1"
 var current_time_ms: int = 0
@@ -32,11 +35,24 @@ var on_close_callback: Callable = Callable()
 
 var _cached_items: Array = []
 var _cached_is_fallback: bool = false
+var anim_tween: Tween = null
+var is_transitioning_out: bool = false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 150
 	visible = false
+	if is_instance_valid(background):
+		background.modulate.a = 0.0
+	if is_instance_valid(margin_container):
+		margin_container.modulate.a = 0.0
+
+	if is_instance_valid(header_row) and not header_row.has_node("HeaderSpacer"):
+		var spacer = Control.new()
+		spacer.name = "HeaderSpacer"
+		spacer.custom_minimum_size = Vector2(3, 0)
+		header_row.add_child(spacer)
+		header_row.move_child(spacer, 0)
 
 	var all_btns = [btn_next, btn_retry, btn_menu, btn_back]
 	for btn in all_btns:
@@ -55,9 +71,9 @@ func _ready() -> void:
 	var global = get_node_or_null("/root/Global")
 	if is_instance_valid(global):
 		if global.has_signal("theme_color_changed"):
-			global.theme_color_changed.connect(func(_k, _c): _on_theme_or_style_changed())
+			global.theme_color_changed.connect(_on_theme_color_changed)
 		if global.has_signal("style_changed"):
-			global.style_changed.connect(func(_s): _on_theme_or_style_changed())
+			global.style_changed.connect(_on_style_changed)
 
 	_apply_theme_colors()
 
@@ -105,14 +121,44 @@ func _ensure_button_focus() -> void:
 		if is_instance_valid(target_btn):
 			target_btn.grab_focus()
 
-func _on_theme_or_style_changed() -> void:
+func _on_theme_color_changed(_key: String, _color: Color) -> void:
+	_apply_theme_colors()
+	_update_rows_colors()
+
+func _on_style_changed(_new_style: String) -> void:
 	_apply_theme_colors()
 	if not visible:
 		return
+	if is_instance_valid(rows_container):
+		rows_container.modulate.a = 1.0
 	if _cached_is_fallback:
 		_render_fallback()
 	elif not _cached_items.is_empty():
 		_render_rows(_cached_items)
+
+func _update_rows_colors() -> void:
+	if not is_instance_valid(rows_container):
+		return
+	var global = get_node_or_null("/root/Global")
+	var is_paper = is_instance_valid(global) and "current_style" in global and global.current_style == "paper"
+	var c_accent = Color("#66d9ef")
+	if is_instance_valid(global) and "current_theme_colors" in global:
+		c_accent = global.current_theme_colors.get("caret", Color("#66d9ef"))
+	for row_panel in rows_container.get_children():
+		if not is_instance_valid(row_panel) or not row_panel.has_meta("is_me"):
+			continue
+		var is_me = row_panel.get_meta("is_me")
+		if not is_paper and is_me:
+			var sb = row_panel.get_theme_stylebox("panel")
+			if sb is StyleBoxFlat:
+				sb.bg_color = Color(c_accent.r, c_accent.g, c_accent.b, 0.18)
+				sb.border_color = c_accent
+			if row_panel.get_child_count() > 0:
+				var row = row_panel.get_child(0)
+				if is_instance_valid(row):
+					for lbl in row.get_children():
+						if lbl is Label:
+							lbl.add_theme_color_override("font_color", c_accent)
 
 func _apply_theme_colors() -> void:
 	var global = get_node_or_null("/root/Global")
@@ -138,8 +184,13 @@ func _apply_theme_colors() -> void:
 		if is_instance_valid(global) and "current_theme_colors" in global:
 			c_accent = global.current_theme_colors.get("caret", Color("#66d9ef"))
 			c_title = c_accent
-			c_text = global.current_theme_colors.get("main", Color.WHITE)
-			c_sub = global.current_theme_colors.get("subAlt", Color("#888888"))
+			var raw_sub = global.current_theme_colors.get("sub", Color("#9e9eb0"))
+			if raw_sub.get_luminance() < 0.45:
+				c_sub = raw_sub.lerp(Color.WHITE, 0.55)
+			else:
+				c_sub = raw_sub
+			if c_sub.get_luminance() < 0.42:
+				c_sub = Color("#a4a8b8")
 			c_box_border = Color(c_accent.r, c_accent.g, c_accent.b, 0.3)
 
 	var labels = [title_label, subtitle_label, time_header, time_label, status_label, leaderboard_header, hdr_rank, hdr_name, hdr_time]
@@ -190,11 +241,49 @@ func _apply_theme_colors() -> void:
 			sb.border_color = c_box_border
 		leaderboard_box.add_theme_stylebox_override("panel", sb)
 
+func _animate_entrance(focus_target: Control) -> void:
+	if anim_tween and anim_tween.is_valid():
+		anim_tween.kill()
+
+	var vp = get_viewport()
+	if is_instance_valid(vp):
+		var curr_focus = vp.gui_get_focus_owner()
+		if is_instance_valid(curr_focus):
+			curr_focus.release_focus()
+
+	if is_instance_valid(selection):
+		selection.visible = false
+
+	if is_instance_valid(background):
+		background.modulate.a = 0.0
+
+	if is_instance_valid(margin_container):
+		margin_container.modulate.a = 0.0
+		margin_container.position.y = 6.0
+
+	visible = true
+
+	anim_tween = create_tween()
+	anim_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	anim_tween.set_parallel(true)
+
+	if is_instance_valid(background):
+		anim_tween.tween_property(background, "modulate:a", 1.0, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+	if is_instance_valid(margin_container):
+		anim_tween.tween_property(margin_container, "modulate:a", 1.0, 0.26).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		anim_tween.tween_property(margin_container, "position:y", 0.0, 0.26).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+	anim_tween.chain().tween_callback(func():
+		if is_instance_valid(focus_target) and focus_target.visible:
+			focus_target.grab_focus()
+	)
+
 func show_complete(level_name: String, time_sec: float, l_key: String, next_path: String) -> void:
+	is_transitioning_out = false
 	is_view_only = false
 	on_close_callback = Callable()
 	get_tree().paused = true
-	visible = true
 	current_leaderboard_key = l_key
 	next_scene_path = next_path
 	current_time_ms = int(time_sec * 1000.0)
@@ -222,10 +311,9 @@ func show_complete(level_name: String, time_sec: float, l_key: String, next_path
 		btn_back.visible = false
 
 	var primary_btn = btn_next if (is_instance_valid(btn_next) and btn_next.visible) else btn_retry
-	if is_instance_valid(primary_btn):
-		primary_btn.call_deferred("grab_focus")
 
 	_clear_rows()
+	_animate_entrance(primary_btn)
 
 	LootLockerManager.submit_score(current_leaderboard_key, current_time_ms, func(success: bool, rank: int, _score: int):
 		if not is_inside_tree():
@@ -239,13 +327,13 @@ func show_complete(level_name: String, time_sec: float, l_key: String, next_path
 	)
 
 func show_view_only(level_name: String, l_key: String, on_close: Callable = Callable()) -> void:
+	is_transitioning_out = false
 	is_view_only = true
 	on_close_callback = on_close
 	current_leaderboard_key = l_key
 	next_scene_path = ""
 	current_time_ms = 0
 	get_tree().paused = true
-	visible = true
 
 	_apply_theme_colors()
 
@@ -269,20 +357,37 @@ func show_view_only(level_name: String, l_key: String, on_close: Callable = Call
 		btn_menu.visible = false
 	if is_instance_valid(btn_back):
 		btn_back.visible = true
-		btn_back.call_deferred("grab_focus")
 
 	_clear_rows()
+	_animate_entrance(btn_back)
 	_load_leaderboard()
 
 func close_view() -> void:
 	if not is_view_only:
 		return
-	is_view_only = false
-	visible = false
-	view_closed.emit()
-	if on_close_callback.is_valid():
-		on_close_callback.call()
-		on_close_callback = Callable()
+	if anim_tween and anim_tween.is_valid():
+		anim_tween.kill()
+
+	if is_instance_valid(selection):
+		selection.visible = false
+
+	var tw = create_tween()
+	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tw.set_parallel(true)
+	if is_instance_valid(background):
+		tw.tween_property(background, "modulate:a", 0.0, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	if is_instance_valid(margin_container):
+		tw.tween_property(margin_container, "modulate:a", 0.0, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_property(margin_container, "position:y", 6.0, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+
+	tw.chain().tween_callback(func():
+		is_view_only = false
+		visible = false
+		view_closed.emit()
+		if on_close_callback.is_valid():
+			on_close_callback.call()
+			on_close_callback = Callable()
+	)
 
 func _on_back_pressed() -> void:
 	close_view()
@@ -295,11 +400,21 @@ func _load_leaderboard() -> void:
 			_cached_items = []
 			_cached_is_fallback = true
 			_render_fallback()
+			_fade_in_rows()
 			return
 		_cached_items = items
 		_cached_is_fallback = false
 		_render_rows(items)
+		_fade_in_rows()
 	)
+
+func _fade_in_rows() -> void:
+	if not is_instance_valid(rows_container):
+		return
+	rows_container.modulate.a = 0.0
+	var tw = create_tween()
+	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tw.tween_property(rows_container, "modulate:a", 1.0, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 func _clear_rows() -> void:
 	if not is_instance_valid(rows_container):
@@ -309,6 +424,8 @@ func _clear_rows() -> void:
 
 func _render_fallback() -> void:
 	_clear_rows()
+	if is_instance_valid(rows_container):
+		rows_container.modulate.a = 1.0
 	var p_name = LootLockerManager.player_name
 	if p_name.is_empty():
 		p_name = "player"
@@ -319,6 +436,8 @@ func _render_fallback() -> void:
 
 func _render_rows(items: Array) -> void:
 	_clear_rows()
+	if is_instance_valid(rows_container):
+		rows_container.modulate.a = 1.0
 	var my_id = LootLockerManager.player_id
 	var my_name = LootLockerManager.player_name
 
@@ -370,8 +489,13 @@ func _create_row(rank: int, p_name: String, score_ms: int, is_me: bool) -> void:
 
 	var row_panel = PanelContainer.new()
 	row_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row_panel.set_meta("is_me", is_me)
 
 	var sb = StyleBoxFlat.new()
+	sb.content_margin_left = 2
+	sb.content_margin_right = 2
+	sb.content_margin_top = 0
+	sb.content_margin_bottom = 0
 	if is_me:
 		if is_paper:
 			sb.bg_color = Color(0.95, 0.88, 0.45, 0.35)
@@ -454,36 +578,40 @@ func _create_row(rank: int, p_name: String, score_ms: int, is_me: bool) -> void:
 
 	rows_container.add_child(row_panel)
 
+func _transition_to_scene(target_path: String) -> void:
+	if is_transitioning_out:
+		return
+	is_transitioning_out = true
+
+	if is_instance_valid(selection):
+		selection.visible = false
+
+	var tw = create_tween()
+	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tw.set_parallel(true)
+	if is_instance_valid(margin_container):
+		tw.tween_property(margin_container, "modulate:a", 0.0, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_property(margin_container, "position:y", 4.0, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+
+	var global = get_node_or_null("/root/Global")
+	if is_instance_valid(global) and global.has_method("change_scene_smooth"):
+		global.change_scene_smooth(target_path)
+	else:
+		get_tree().paused = false
+		visible = false
+		get_tree().change_scene_to_file(target_path)
+
 func _on_next_pressed() -> void:
-	get_tree().paused = false
-	visible = false
 	next_level_pressed.emit()
 	if not next_scene_path.is_empty():
-		var global = get_node_or_null("/root/Global")
-		if is_instance_valid(global) and global.has_method("change_scene_smooth"):
-			global.change_scene_smooth(next_scene_path)
-		else:
-			get_tree().change_scene_to_file(next_scene_path)
+		_transition_to_scene(next_scene_path)
 
 func _on_retry_pressed() -> void:
-	get_tree().paused = false
-	visible = false
 	retry_pressed.emit()
 	var curr_path = get_tree().current_scene.scene_file_path
 	if not curr_path.is_empty():
-		var global = get_node_or_null("/root/Global")
-		if is_instance_valid(global) and global.has_method("change_scene_smooth"):
-			global.change_scene_smooth(curr_path)
-		else:
-			get_tree().reload_current_scene()
+		_transition_to_scene(curr_path)
 
 func _on_menu_pressed() -> void:
-	get_tree().paused = false
-	visible = false
 	menu_pressed.emit()
-	var menu_path = "res://Scenes/UI/Menu.tscn"
-	var global = get_node_or_null("/root/Global")
-	if is_instance_valid(global) and global.has_method("change_scene_smooth"):
-		global.change_scene_smooth(menu_path)
-	else:
-		get_tree().change_scene_to_file(menu_path)
+	_transition_to_scene("res://Scenes/UI/Menu.tscn")

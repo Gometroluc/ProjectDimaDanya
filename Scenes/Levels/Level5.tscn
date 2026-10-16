@@ -33,7 +33,6 @@ position = Vector2(-129, 0)
 [node name="Tilemap" parent="Environment" unique_id=676441565 instance=ExtResource("4_tilemap")]
 z_index = -10
 position = Vector2(-81, 53)
-tile_map_data = PackedByteArray("AADd/wsAAgAHAAAAAADd/wwAAgAHAAAAAADd/w0AAgAHAAAAAADd/w4AAgAHAAAAAADd/w8AAgAHAAAAAADb/wsAAgAGAAAAAADb/wwAAgAGAAAAAADb/w0AAgAGAAAAAADb/w4AAgAGAAAAAADb/w8AAgAGAAAAAADZ/wsAAgAFAAAAAADZ/wwAAgAFAAAAAADZ/w0AAgAFAAAAAADZ/w4AAgAFAAAAAADZ/w8AAgAFAAAAAADX/wsAAgAEAAAAAADX/wwAAgAEAAAAAADX/w0AAgAEAAAAAADX/w4AAgAEAAAAAADX/w8AAgAEAAAAAADV/wsAAgADAAAAAADV/wwAAgADAAAAAADV/w0AAgADAAAAAADV/w4AAgADAAAAAADV/w8AAgADAAAAAAA=")
 
 [node name="ShadowTilemapCanvas" parent="Environment" unique_id=1751406468 instance=ExtResource("6_shadow")]
 

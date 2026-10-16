@@ -17,7 +17,7 @@
 [node name="Test" type="Node2D" unique_id=439141177]
 position = Vector2(-482, 1)
 script = ExtResource("1_detqq")
-level_title = "idk placeholder"
+level_title = "tough level"
 
 [node name="PauseUI" type="CanvasLayer" parent="." unique_id=811946264]
 layer = 150
@@ -34,7 +34,6 @@ script = ExtResource("1_yo840")
 [node name="Tilemap2" parent="Environment" unique_id=676441565 instance=ExtResource("2_iwbsa")]
 z_index = -10
 position = Vector2(-81, 53)
-tile_map_data = PackedByteArray("AADd/wsAAgAHAAAAAADd/wwAAgAHAAAAAADd/w0AAgAHAAAAAADd/w4AAgAHAAAAAADd/w8AAgAHAAAAAADb/wsAAgAGAAAAAADb/wwAAgAGAAAAAADb/w0AAgAGAAAAAADb/w4AAgAGAAAAAADb/w8AAgAGAAAAAADZ/wsAAgAFAAAAAADZ/wwAAgAFAAAAAADZ/w0AAgAFAAAAAADZ/w4AAgAFAAAAAADZ/w8AAgAFAAAAAADX/wsAAgAEAAAAAADX/wwAAgAEAAAAAADX/w0AAgAEAAAAAADX/w4AAgAEAAAAAADX/w8AAgAEAAAAAADV/wsAAgADAAAAAADV/wwAAgADAAAAAADV/w0AAgADAAAAAADV/w4AAgADAAAAAADV/w8AAgADAAAAAAA=")
 
 [node name="CollisionTilemap" parent="Environment" unique_id=676441566 instance=ExtResource("5_eh4jw")]
 position = Vector2(-84, 32)
@@ -81,7 +80,6 @@ interval = 2.5
 destination_detonation_delay = 0.05
 explosion_timer = 1.0
 trigger_only_on_player_radius = true
-trigger_radius = null
 interval_mode = 1
 spawn_direction = 5
 bounce_duration = 1.3

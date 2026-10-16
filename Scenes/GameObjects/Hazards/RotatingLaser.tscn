@@ -18,10 +18,7 @@ follow_viewport_enabled = true
 
 [node name="Visuals" type="Node2D" parent="LaserCanvas" unique_id=748291042]
 
-[node name="ShadowGroup" type="CanvasGroup" parent="LaserCanvas/Visuals" unique_id=748291050]
-
-[node name="HubShadow" type="Polygon2D" parent="LaserCanvas/Visuals/ShadowGroup" unique_id=748291051]
-position = Vector2(3, 3)
+[node name="LaserShadow" type="Polygon2D" parent="LaserCanvas/Visuals" unique_id=748291050]
 color = Color(0, 0, 0, 1)
 
 [node name="Hub" type="Node2D" parent="LaserCanvas/Visuals" unique_id=748291043]

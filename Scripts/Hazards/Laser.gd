@@ -26,10 +26,7 @@ extends Node2D
 @onready var marker_b: Marker2D = get_node_or_null("PointB")
 @onready var area: Area2D = get_node_or_null("Area2D")
 @onready var collision_shape: CollisionShape2D = get_node_or_null("Area2D/CollisionShape2D")
-@onready var shadow_group: CanvasGroup = get_node_or_null("LaserCanvas/Visuals/ShadowGroup")
-@onready var beam_shadow: Line2D = get_node_or_null("LaserCanvas/Visuals/ShadowGroup/BeamShadow") if (has_node("LaserCanvas/Visuals/ShadowGroup/BeamShadow")) else get_node_or_null("LaserCanvas/Visuals/BeamShadow")
-@onready var emitter_a_shadow: Polygon2D = get_node_or_null("LaserCanvas/Visuals/ShadowGroup/EmitterAShadow")
-@onready var emitter_b_shadow: Polygon2D = get_node_or_null("LaserCanvas/Visuals/ShadowGroup/EmitterBShadow")
+@onready var laser_shadow: Polygon2D = get_node_or_null("LaserCanvas/Visuals/LaserShadow")
 @onready var beam_outer: Line2D = get_node_or_null("LaserCanvas/Visuals/BeamOuter")
 @onready var beam_core: Line2D = get_node_or_null("LaserCanvas/Visuals/BeamCore")
 @onready var emitter_a: Node2D = get_node_or_null("LaserCanvas/Visuals/EmitterA")
@@ -58,7 +55,6 @@ func _create_circle_polygon(radius: float, point_count: int = 12) -> PackedVecto
 func _update_emitter_shapes() -> void:
 	var base_poly = _create_circle_polygon(1.8)
 	var core_poly = _create_circle_polygon(0.9)
-	var shadow_poly = _create_circle_polygon(1.8)
 	for emitter in [emitter_a, emitter_b]:
 		if is_instance_valid(emitter):
 			var base = emitter.get_node_or_null("Base") as Polygon2D
@@ -70,10 +66,6 @@ func _update_emitter_shapes() -> void:
 			var old_s = emitter.get_node_or_null("Shadow")
 			if is_instance_valid(old_s):
 				old_s.visible = false
-	if is_instance_valid(emitter_a_shadow):
-		emitter_a_shadow.polygon = shadow_poly
-	if is_instance_valid(emitter_b_shadow):
-		emitter_b_shadow.polygon = shadow_poly
 
 func _ready() -> void:
 	add_to_group("hazard")
@@ -111,41 +103,20 @@ func _sync_nodes() -> void:
 
 	var visuals = get_node_or_null("LaserCanvas/Visuals")
 	if is_instance_valid(visuals):
-		if not is_instance_valid(shadow_group):
-			shadow_group = visuals.get_node_or_null("ShadowGroup")
-			if not is_instance_valid(shadow_group):
-				shadow_group = CanvasGroup.new()
-				shadow_group.name = "ShadowGroup"
-				visuals.add_child(shadow_group)
-				visuals.move_child(shadow_group, 0)
-		if not is_instance_valid(beam_shadow):
-			beam_shadow = shadow_group.get_node_or_null("BeamShadow")
-			if not is_instance_valid(beam_shadow):
-				var old_bs = visuals.get_node_or_null("BeamShadow")
-				if is_instance_valid(old_bs):
-					old_bs.get_parent().remove_child(old_bs)
-					shadow_group.add_child(old_bs)
-					beam_shadow = old_bs
-				else:
-					beam_shadow = Line2D.new()
-					beam_shadow.name = "BeamShadow"
-					beam_shadow.begin_cap_mode = Line2D.LINE_CAP_ROUND
-					beam_shadow.end_cap_mode = Line2D.LINE_CAP_ROUND
-					shadow_group.add_child(beam_shadow)
-		if not is_instance_valid(emitter_a_shadow):
-			emitter_a_shadow = shadow_group.get_node_or_null("EmitterAShadow")
-			if not is_instance_valid(emitter_a_shadow):
-				emitter_a_shadow = Polygon2D.new()
-				emitter_a_shadow.name = "EmitterAShadow"
-				emitter_a_shadow.color = Color.BLACK
-				shadow_group.add_child(emitter_a_shadow)
-		if not is_instance_valid(emitter_b_shadow):
-			emitter_b_shadow = shadow_group.get_node_or_null("EmitterBShadow")
-			if not is_instance_valid(emitter_b_shadow):
-				emitter_b_shadow = Polygon2D.new()
-				emitter_b_shadow.name = "EmitterBShadow"
-				emitter_b_shadow.color = Color.BLACK
-				shadow_group.add_child(emitter_b_shadow)
+		var old_sg = visuals.get_node_or_null("ShadowGroup")
+		if is_instance_valid(old_sg):
+			old_sg.queue_free()
+		var old_bs = visuals.get_node_or_null("BeamShadow")
+		if is_instance_valid(old_bs):
+			old_bs.queue_free()
+		if not is_instance_valid(laser_shadow):
+			laser_shadow = visuals.get_node_or_null("LaserShadow")
+			if not is_instance_valid(laser_shadow):
+				laser_shadow = Polygon2D.new()
+				laser_shadow.name = "LaserShadow"
+				laser_shadow.color = Color.BLACK
+				visuals.add_child(laser_shadow)
+		visuals.move_child(laser_shadow, 0)
 
 func _update_geometry() -> void:
 	if not is_inside_tree():
@@ -219,22 +190,50 @@ func _generate_beam_mesh() -> void:
 		pts.append(pt)
 		
 	var ep_offset = Vector2(3.0, 3.0).rotated(-rotation)
-	if is_instance_valid(emitter_a_shadow):
-		emitter_a_shadow.position = point_a + ep_offset
-	if is_instance_valid(emitter_b_shadow):
-		emitter_b_shadow.position = point_b + ep_offset
+	var s_width = maxf(beam_width * 1.8, 2.0) if is_hatch else maxf(beam_width * 1.6, 1.8)
+	var half_w = s_width * 0.5
+	var beam_poly = PackedVector2Array()
+	for p in pts:
+		beam_poly.append(p + ep_offset + normal * half_w)
+	for idx in range(pts.size() - 1, -1, -1):
+		beam_poly.append(pts[idx] + ep_offset - normal * half_w)
 
-	if not is_instance_valid(beam_shadow):
-		beam_shadow = get_node_or_null("LaserCanvas/Visuals/ShadowGroup/BeamShadow")
-	if is_instance_valid(beam_shadow):
-		var unrotated_offset = Vector2(3.0, 3.0).rotated(-rotation)
-		var shadow_pts = PackedVector2Array()
-		for p in pts:
-			shadow_pts.append(p + unrotated_offset)
-		beam_shadow.points = shadow_pts
+	var circle_a = PackedVector2Array()
+	for pt in _create_circle_polygon(1.8):
+		circle_a.append(pt + point_a + ep_offset)
+
+	var circle_b = PackedVector2Array()
+	for pt in _create_circle_polygon(1.8):
+		circle_b.append(pt + point_b + ep_offset)
+
+	var merged = Geometry2D.merge_polygons(beam_poly, circle_a)
+	if not merged.is_empty():
+		merged = Geometry2D.merge_polygons(merged[0], circle_b)
+	_apply_shadow_polygons(merged)
 
 	beam_outer.points = pts
 	beam_core.points = pts
+
+func _apply_shadow_polygons(polys: Array[PackedVector2Array]) -> void:
+	if not is_instance_valid(laser_shadow):
+		return
+	if polys.is_empty():
+		laser_shadow.visible = false
+		return
+	laser_shadow.visible = true
+	laser_shadow.polygon = polys[0]
+	for c in laser_shadow.get_children():
+		if c.name.begins_with("ExtraBand"):
+			laser_shadow.remove_child(c)
+			c.queue_free()
+	for i in range(1, polys.size()):
+		var extra = Polygon2D.new()
+		extra.name = "ExtraBand" + str(i)
+		extra.polygon = polys[i]
+		extra.color = laser_shadow.color
+		extra.material = laser_shadow.material
+		extra.modulate = laser_shadow.modulate
+		laser_shadow.add_child(extra)
 
 func _process(delta: float) -> void:
 	time += delta
@@ -415,21 +414,11 @@ func _update_style(style: String = "") -> void:
 	var is_hatch = (current_s == "hatched") or (is_instance_valid(global_node) and global_node.has_method("is_hatch_theme") and global_node.is_hatch_theme())
 
 	if current_s == "paper":
-		if is_instance_valid(shadow_group):
-			shadow_group.visible = true
-			shadow_group.material = null
-			shadow_group.modulate = Color(0.18, 0.18, 0.25, 0.35)
-		if is_instance_valid(beam_shadow):
-			beam_shadow.visible = true
-			beam_shadow.material = null
-			beam_shadow.width = maxf(beam_width * 1.6, 1.6)
-			beam_shadow.default_color = Color.BLACK
-		if is_instance_valid(emitter_a_shadow):
-			emitter_a_shadow.material = null
-			emitter_a_shadow.color = Color.BLACK
-		if is_instance_valid(emitter_b_shadow):
-			emitter_b_shadow.material = null
-			emitter_b_shadow.color = Color.BLACK
+		if is_instance_valid(laser_shadow):
+			laser_shadow.visible = true
+			laser_shadow.material = null
+			laser_shadow.color = Color.BLACK
+			laser_shadow.modulate = Color(0.18, 0.18, 0.25, 0.35)
 		if is_instance_valid(beam_outer):
 			beam_outer.visible = true
 			beam_outer.material = null
@@ -464,21 +453,11 @@ func _update_style(style: String = "") -> void:
 		if hatch_mat_shadow == null:
 			hatch_mat_shadow = _create_hatch_mat(3)
 			
-		if is_instance_valid(shadow_group):
-			shadow_group.visible = true
-			shadow_group.material = hatch_mat_shadow
-			shadow_group.modulate = Color(0, 0, 0, 1.0)
-		if is_instance_valid(beam_shadow):
-			beam_shadow.visible = true
-			beam_shadow.material = null
-			beam_shadow.width = maxf(beam_width * 1.8, 2.0)
-			beam_shadow.default_color = Color.BLACK
-		if is_instance_valid(emitter_a_shadow):
-			emitter_a_shadow.material = null
-			emitter_a_shadow.color = Color.BLACK
-		if is_instance_valid(emitter_b_shadow):
-			emitter_b_shadow.material = null
-			emitter_b_shadow.color = Color.BLACK
+		if is_instance_valid(laser_shadow):
+			laser_shadow.visible = true
+			laser_shadow.material = hatch_mat_shadow
+			laser_shadow.color = Color.BLACK
+			laser_shadow.modulate = Color(0, 0, 0, 1.0)
 		if is_instance_valid(beam_outer):
 			beam_outer.visible = true
 			beam_outer.material = hatch_mat_beam
@@ -502,21 +481,11 @@ func _update_style(style: String = "") -> void:
 		if is_instance_valid(global_node) and not global_node.current_theme_colors.is_empty():
 			_update_theme_colors(global_node.current_theme_colors)
 	else:
-		if is_instance_valid(shadow_group):
-			shadow_group.visible = true
-			shadow_group.material = null
-			shadow_group.modulate = Color(0, 0, 0, 0.35)
-		if is_instance_valid(beam_shadow):
-			beam_shadow.visible = true
-			beam_shadow.material = null
-			beam_shadow.width = maxf(beam_width * 1.5, 1.5)
-			beam_shadow.default_color = Color.BLACK
-		if is_instance_valid(emitter_a_shadow):
-			emitter_a_shadow.material = null
-			emitter_a_shadow.color = Color.BLACK
-		if is_instance_valid(emitter_b_shadow):
-			emitter_b_shadow.material = null
-			emitter_b_shadow.color = Color.BLACK
+		if is_instance_valid(laser_shadow):
+			laser_shadow.visible = true
+			laser_shadow.material = null
+			laser_shadow.color = Color.BLACK
+			laser_shadow.modulate = Color(0, 0, 0, 0.35)
 		if is_instance_valid(beam_outer):
 			beam_outer.visible = false
 			beam_outer.material = null

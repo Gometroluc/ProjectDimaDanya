@@ -260,9 +260,27 @@ func _on_leaderboard_pressed() -> void:
 	if is_instance_valid(curr) and curr.has_method("open_leaderboard_view"):
 		visible = false
 		curr.open_leaderboard_view(func():
-			visible = true
-			_clear_focus()
+			_play_return_animation(btn_leaderboard)
 		)
+
+func _play_return_animation(focus_target: Button = null) -> void:
+	_is_transitioning = true
+	visible = true
+	modulate.a = 0.0
+	scale = Vector2(0.96, 0.96)
+	if menu_tween and menu_tween.is_valid():
+		menu_tween.kill()
+	menu_tween = create_tween()
+	menu_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	menu_tween.set_parallel(true)
+	menu_tween.tween_property(self, "modulate:a", 1.0, 0.2).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	menu_tween.tween_property(self, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	await menu_tween.finished
+	_is_transitioning = false
+	if is_instance_valid(focus_target) and focus_target.visible:
+		focus_target.grab_focus()
+	else:
+		_clear_focus()
 
 func _on_restart_pressed() -> void:
 	var global_node = get_node_or_null("/root/Global")

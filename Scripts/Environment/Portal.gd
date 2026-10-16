@@ -108,19 +108,48 @@ func _on_body_entered(body: Node2D) -> void:
 	if body.is_in_group("player") or body.name.begins_with("Player") or body is CharacterBody2D:
 		is_triggered = true
 		play_portal_sound()
-		
+
 		var global_node = get_node_or_null("/root/Global")
 		if is_instance_valid(global_node):
 			global_node.saved_level_path = next_level_path
 
 		var lvl = get_tree().current_scene
-		if is_instance_valid(lvl) and lvl.has_method("complete_level"):
-			lvl.complete_level(next_level_path)
-		else:
-			if is_instance_valid(global_node) and global_node.has_method("change_scene_smooth"):
-				global_node.change_scene_smooth(next_level_path)
+		if is_instance_valid(lvl) and "is_timer_running" in lvl:
+			lvl.is_timer_running = false
+
+		if body is CharacterBody2D:
+			body.velocity = Vector2.ZERO
+			body.set_physics_process(false)
+			body.set_process_input(false)
+			body.set_process_unhandled_input(false)
+			if body.has_node("Collider"):
+				body.get_node("Collider").set_deferred("disabled", true)
+			if body.has_node("Hitbox"):
+				body.get_node("Hitbox").set_deferred("monitoring", false)
+				body.get_node("Hitbox").set_deferred("monitorable", false)
+
+		var suck_duration = 0.24
+		var suck_tw = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		suck_tw.tween_property(body, "global_position", global_position, suck_duration)
+		suck_tw.tween_property(body, "scale", Vector2.ZERO, suck_duration)
+		suck_tw.tween_property(body, "rotation", body.rotation + PI * 2.0, suck_duration)
+		if "visuals" in body and is_instance_valid(body.visuals):
+			suck_tw.tween_property(body.visuals, "scale", Vector2.ZERO, suck_duration)
+
+		if is_instance_valid(outer_ring):
+			var ring_tw = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			ring_tw.tween_property(outer_ring, "scale", Vector2(1.3, 1.3), suck_duration * 0.5)
+			ring_tw.tween_property(outer_ring, "scale", Vector2.ONE, suck_duration * 0.5)
+
+		suck_tw.chain().tween_callback(func():
+			if is_instance_valid(lvl) and lvl.has_method("complete_level"):
+				lvl.complete_level(next_level_path)
 			else:
-				get_tree().change_scene_to_file(next_level_path)
+				if is_instance_valid(global_node) and global_node.has_method("change_scene_smooth"):
+					global_node.change_scene_smooth(next_level_path)
+				else:
+					get_tree().change_scene_to_file(next_level_path)
+		)
 
 func play_portal_sound() -> void:
 	var audio_stream = load("res://Assets/Sounds/dash.wav")
