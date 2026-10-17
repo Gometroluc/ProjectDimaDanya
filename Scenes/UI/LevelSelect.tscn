@@ -1,6 +1,6 @@
-[gd_scene format=4 uid="uid://c3x7k0way2mqp"]
+[gd_scene format=3 uid="uid://c3x7k0way2mqp"]
 
-[ext_resource type="Script" path="res://Scripts/UI/LevelSelect.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://ca4q6axhew7mb" path="res://Scripts/UI/LevelSelect.gd" id="1_script"]
 [ext_resource type="FontFile" uid="uid://b2rph5nlng6rx" path="res://Fonts/Desert 6.ttf" id="2_font"]
 [ext_resource type="Script" uid="uid://im677v40po14" path="res://Scripts/UI/Button.gd" id="3_btn"]
 
@@ -18,7 +18,7 @@ bg_color = Color(0.12156863, 0.1254902, 0.105882354, 0)
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_foc"]
 bg_color = Color(0.12156863, 0.1254902, 0.105882354, 0)
 
-[node name="LevelSelect" type="Control"]
+[node name="LevelSelect" type="Control" unique_id=1834503582]
 texture_filter = 1
 layout_mode = 3
 anchors_preset = 15
@@ -29,7 +29,7 @@ grow_vertical = 2
 mouse_filter = 1
 script = ExtResource("1_script")
 
-[node name="Background" type="ColorRect" parent="."]
+[node name="Background" type="ColorRect" parent="." unique_id=1249040721]
 z_index = -5
 layout_mode = 1
 anchors_preset = 15
@@ -40,7 +40,7 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.08, 0.08, 0.08, 0.96)
 
-[node name="TitleLabel" type="RichTextLabel" parent="."]
+[node name="TitleLabel" type="RichTextLabel" parent="." unique_id=1904443814]
 texture_filter = 1
 layout_mode = 1
 anchors_preset = 10
@@ -59,19 +59,18 @@ text = "[center]around the [color=#fae877]corner[/color][/center]"
 fit_content = true
 scroll_active = false
 
-[node name="Carousel" type="Control" parent="."]
+[node name="Carousel" type="Control" parent="." unique_id=993229004]
 layout_mode = 1
 anchors_preset = 14
 anchor_top = 0.5
 anchor_right = 1.0
 anchor_bottom = 0.5
-offset_top = 0.0
 offset_bottom = 16.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 1
 
-[node name="LeftArrow" type="Control" parent="Carousel"]
+[node name="LeftArrow" type="Control" parent="Carousel" unique_id=1142903668]
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
@@ -85,15 +84,14 @@ offset_bottom = 7.0
 grow_horizontal = 2
 grow_vertical = 2
 pivot_offset = Vector2(7, 7)
-mouse_filter = 0
 mouse_default_cursor_shape = 2
 
-[node name="Polygon" type="Polygon2D" parent="Carousel/LeftArrow"]
+[node name="Polygon" type="Polygon2D" parent="Carousel/LeftArrow" unique_id=427471504]
 position = Vector2(7, 7)
 color = Color(0.93845, 0.93845, 0.93845, 1)
 polygon = PackedVector2Array(-2, 0, 2, -3, 2, 3)
 
-[node name="NumberContainer" type="Control" parent="Carousel"]
+[node name="NumberContainer" type="Control" parent="Carousel" unique_id=100828175]
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
@@ -107,10 +105,9 @@ offset_bottom = 6.0
 grow_horizontal = 2
 grow_vertical = 2
 pivot_offset = Vector2(10, 6)
-mouse_filter = 0
 mouse_default_cursor_shape = 2
 
-[node name="NumberLabel" type="Label" parent="Carousel/NumberContainer"]
+[node name="NumberLabel" type="Label" parent="Carousel/NumberContainer" unique_id=246645844]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -125,7 +122,7 @@ text = "02"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="NumberLabelAlt" type="Label" parent="Carousel/NumberContainer"]
+[node name="NumberLabelAlt" type="Label" parent="Carousel/NumberContainer" unique_id=1148554285]
 modulate = Color(1, 1, 1, 0)
 layout_mode = 1
 anchors_preset = 15
@@ -141,7 +138,7 @@ text = "02"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="RightArrow" type="Control" parent="Carousel"]
+[node name="RightArrow" type="Control" parent="Carousel" unique_id=1110482132]
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
@@ -155,15 +152,14 @@ offset_bottom = 7.0
 grow_horizontal = 2
 grow_vertical = 2
 pivot_offset = Vector2(7, 7)
-mouse_filter = 0
 mouse_default_cursor_shape = 2
 
-[node name="Polygon" type="Polygon2D" parent="Carousel/RightArrow"]
+[node name="Polygon" type="Polygon2D" parent="Carousel/RightArrow" unique_id=1182603675]
 position = Vector2(7, 7)
 color = Color(0.93845, 0.93845, 0.93845, 1)
 polygon = PackedVector2Array(2, 0, -2, -3, -2, 3)
 
-[node name="BackButton" type="Button" parent="."]
+[node name="BackButton" type="Button" parent="." unique_id=473032527]
 texture_filter = 1
 custom_minimum_size = Vector2(60, 16)
 layout_mode = 1
@@ -191,7 +187,7 @@ text = "back"
 script = ExtResource("3_btn")
 enable_slide = true
 
-[node name="Polygon" type="Polygon2D" parent="BackButton"]
+[node name="Polygon" type="Polygon2D" parent="BackButton" unique_id=1827974652]
 z_index = -1
 position = Vector2(30, 8)
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)

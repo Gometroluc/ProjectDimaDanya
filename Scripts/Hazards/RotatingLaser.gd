@@ -269,7 +269,7 @@ func _rebuild() -> void:
 		var col = CollisionShape2D.new()
 		col.name = "Col_" + str(i)
 		var rect = RectangleShape2D.new()
-		rect.size = Vector2(laser_length, maxf(beam_width + 2.0, 3.5))
+		rect.size = Vector2(laser_length, maxf(beam_width + 2.0, 3.5) / 3.0)
 		col.shape = rect
 		col.position = dir * (laser_length * 0.5)
 		col.rotation = arm_angle
@@ -307,7 +307,7 @@ func _update_geometry() -> void:
 			col.rotation = arm_angle
 			var rect = col.shape as RectangleShape2D
 			if rect:
-				rect.size = Vector2(laser_length, maxf(beam_width + 2.0, 3.5))
+				rect.size = Vector2(laser_length, maxf(beam_width + 2.0, 3.5) / 3.0)
 
 	_generate_beam_mesh()
 

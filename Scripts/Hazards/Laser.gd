@@ -149,7 +149,7 @@ func _update_geometry() -> void:
 		if rect == null:
 			rect = RectangleShape2D.new()
 			collision_shape.shape = rect
-		rect.size = Vector2(length, maxf(beam_width + 2.0, 3.5))
+		rect.size = Vector2(length, maxf(beam_width + 2.0, 3.5) / 3.0)
 		
 	_update_emitter_shapes()
 	_generate_beam_mesh()
