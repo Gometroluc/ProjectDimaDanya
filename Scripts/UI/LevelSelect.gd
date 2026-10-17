@@ -71,6 +71,8 @@ func _ready() -> void:
 	if is_instance_valid(back_button):
 		if not back_button.pressed.is_connected(_on_back_clicked):
 			back_button.pressed.connect(_on_back_clicked)
+		if not back_button.gui_input.is_connected(_on_back_button_gui_input):
+			back_button.gui_input.connect(_on_back_button_gui_input)
 
 	_setup_theme_colors()
 	_connect_theme_signal()
@@ -221,16 +223,13 @@ func discover_levels() -> void:
 			if m_title:
 				titles_from_file[path] = m_title.get_string(1)
 
-	# Find starting level: Test.tscn or Level1.tscn or first in chain
 	var pointed_to = {}
 	for from_path in next_map.keys():
 		var to_path = next_map[from_path]
 		pointed_to[to_path] = true
 
 	var start_level = ""
-	if all_files.has("res://Scenes/Levels/Test.tscn"):
-		start_level = "res://Scenes/Levels/Test.tscn"
-	elif all_files.has("res://Scenes/Levels/Level1.tscn"):
+	if all_files.has("res://Scenes/Levels/Level1.tscn"):
 		start_level = "res://Scenes/Levels/Level1.tscn"
 	else:
 		for path in all_files:
@@ -253,7 +252,14 @@ func discover_levels() -> void:
 	for p in all_files:
 		if not visited.has(p):
 			remaining.append(p)
-	remaining.sort()
+	var regex_num = RegEx.create_from_string("Level(\\d+)")
+	remaining.sort_custom(func(a: String, b: String) -> bool:
+		var ma = regex_num.search(a)
+		var mb = regex_num.search(b)
+		if ma and mb:
+			return int(ma.get_string(1)) < int(mb.get_string(1))
+		return a < b
+	)
 	ordered_paths.append_array(remaining)
 
 	for i in range(ordered_paths.size()):
@@ -267,7 +273,6 @@ func discover_levels() -> void:
 			"path": p
 		})
 
-	# Restore index if saved_level_path is known
 	if is_inside_tree():
 		var global = get_node_or_null("/root/Global")
 		if is_instance_valid(global) and "saved_level_path" in global:
@@ -329,6 +334,14 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("ui_right") or (event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_D or event.keycode == KEY_RIGHT)):
 		_cycle_level(1)
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_down") or (event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_S or event.keycode == KEY_DOWN)):
+		if is_instance_valid(back_button):
+			back_button.grab_focus()
+			get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_up") or (event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_W or event.keycode == KEY_UP)):
+		if is_instance_valid(back_button) and back_button.has_focus():
+			back_button.release_focus()
+			get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("ui_accept") or (event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_ENTER or event.keycode == KEY_SPACE)):
 		_launch_level()
 		get_viewport().set_input_as_handled()
@@ -374,7 +387,6 @@ func _update_title_text() -> void:
 	var hex_text = color_text.to_html(false)
 	var hex_accent = color_accent.to_html(false)
 
-	# If the title already has bbcode tags, use directly
 	if "[" in raw_title and "]" in raw_title:
 		title_label.text = "[center]" + raw_title + "[/center]"
 		return
@@ -411,7 +423,6 @@ func _animate_number_transition(dir: int) -> void:
 	if number_tween and number_tween.is_valid():
 		number_tween.kill()
 
-	# Prepare incoming label
 	incoming_label.text = levels[current_idx]["display_number"]
 	var slide_dist = 14.0
 	incoming_label.position.x = dir * slide_dist
@@ -419,15 +430,12 @@ func _animate_number_transition(dir: int) -> void:
 
 	number_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	
-	# Current label glides out smoothly in opposite direction
 	number_tween.tween_property(active_label, "position:x", -dir * slide_dist, 0.20)
 	number_tween.tween_property(active_label, "modulate:a", 0.0, 0.16)
 
-	# Incoming label glides in smoothly to center
 	number_tween.tween_property(incoming_label, "position:x", 0.0, 0.20)
 	number_tween.tween_property(incoming_label, "modulate:a", 1.0, 0.18)
 
-	# Swap active and incoming references
 	var temp = active_label
 	active_label = incoming_label
 	incoming_label = temp
@@ -460,7 +468,6 @@ func _launch_level() -> void:
 
 	_play_confirm_sound()
 
-	# Gentle confirmation punch
 	if is_instance_valid(number_container):
 		var tw = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		tw.tween_property(number_container, "scale", Vector2(1.2, 1.2), 0.1)
@@ -484,18 +491,41 @@ func _on_back_clicked() -> void:
 		return
 	back_pressed.emit()
 
+func _on_back_button_gui_input(event: InputEvent) -> void:
+	if not is_active or is_launching:
+		return
+	if event.is_action_pressed("ui_up") or (event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_W or event.keycode == KEY_UP)):
+		back_button.release_focus()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_left") or (event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_A or event.keycode == KEY_LEFT)):
+		back_button.release_focus()
+		_cycle_level(-1)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_right") or (event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_D or event.keycode == KEY_RIGHT)):
+		back_button.release_focus()
+		_cycle_level(1)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_down") or (event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_S or event.keycode == KEY_DOWN)):
+		get_viewport().set_input_as_handled()
+
 func _on_left_arrow_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		if is_instance_valid(back_button) and back_button.has_focus():
+			back_button.release_focus()
 		_cycle_level(-1)
 		get_viewport().set_input_as_handled()
 
 func _on_right_arrow_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		if is_instance_valid(back_button) and back_button.has_focus():
+			back_button.release_focus()
 		_cycle_level(1)
 		get_viewport().set_input_as_handled()
 
 func _on_number_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		if is_instance_valid(back_button) and back_button.has_focus():
+			back_button.release_focus()
 		_launch_level()
 		get_viewport().set_input_as_handled()
 

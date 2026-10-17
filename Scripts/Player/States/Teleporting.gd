@@ -110,7 +110,6 @@ func play_teleport_enter_sound() -> void:
 	get_tree().root.add_child(sound)
 	sound.play()
 	
-	# Smooth suction-in envelope: soften attack to avoid clicks, swell inward then fade
 	var tw = sound.create_tween()
 	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	tw.tween_property(sound, "pitch_scale", 1.25, 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -131,7 +130,6 @@ func play_teleport_exit_sound() -> void:
 	get_tree().root.add_child(sound)
 	sound.play()
 	
-	# Complementary release envelope: counterpart of the suck-in sweep, softening transient click
 	var tw = sound.create_tween()
 	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	tw.tween_property(sound, "pitch_scale", 0.65, 0.24).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)

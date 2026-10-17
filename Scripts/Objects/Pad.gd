@@ -47,15 +47,13 @@ func _update_style(style: String) -> void:
 	if is_instance_valid(poly):
 		if style == "paper":
 			poly.material = preload("res://Assets/Textures/Paper/mat_paper_pads.tres")
-			if Global.current_theme_colors.has(color_key):
-				poly.color = Global.current_theme_colors[color_key]
 		else:
 			if Global.has_method("is_hatch_theme") and Global.is_hatch_theme():
 				poly.material = _get_or_create_hatch_mat()
 			else:
 				poly.material = null
-			if Global.current_theme_colors.has(color_key):
-				poly.color = Global.current_theme_colors[color_key]
+		if Global.current_theme_colors.has(color_key):
+			poly.color = Global.current_theme_colors[color_key]
 
 func _process(delta):
 	if Engine.is_editor_hint():

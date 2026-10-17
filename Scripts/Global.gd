@@ -65,6 +65,18 @@ func get_theme_for_style(theme: Dictionary, _style: String) -> Dictionary:
 				copy["subAlt"] = Color(orig_sub.r * 0.1, orig_sub.g * 0.1, orig_sub.b * 0.1, 1.0)
 			if copy.has("text") and copy["text"].get_luminance() < 0.5:
 				copy["text"] = Color("#f0f0f0")
+	elif _style == "paper":
+		var theme_name = copy.get("name", "")
+		if theme_name == "anti_hero":
+			copy["caret"] = Color("#2d3164")
+		elif theme_name == "bingsu":
+			copy["caret"] = Color("#921341")
+		elif theme_name == "rgb":
+			copy["caret"] = Color("#353535")
+		elif theme_name == "chaos_theory":
+			copy["caret"] = Color("#fd77d7")
+		elif copy.has("caret") and copy["caret"].get_luminance() > 0.75:
+			copy["caret"] = copy.get("sub", Color("#333333")).darkened(0.2)
 	return copy
 
 var is_style_transitioning: bool = false
@@ -193,7 +205,7 @@ func _apply_display_settings() -> void:
 
 signal theme_color_changed(color_key: String, color: Color)
 signal hatch_theme_changed(is_hatch: bool)
-var saved_level_path: String = "res://Scenes/Levels/Test.tscn"
+var saved_level_path: String = "res://Scenes/Levels/Level1.tscn"
 var start_pos: Vector2 = Vector2.ZERO
 
 var palette_canvas: CanvasLayer
@@ -351,9 +363,9 @@ var themes = [
 		"sub": Color("#ea3352"),
 		"subAlt": Color("#202b50"),
 		"text": Color("#c2c3c7"),
-		"error": Color("#ea3352"),
+		"error": Color("#f92672"),
 		"errorExtra": Color("#ea3352"),
-		"colorfulError": Color("#ea3352"),
+		"colorfulError": Color("#f92672"),
 		"colorfulErrorExtra": Color("#ee7fa7")
 	}
 ]
@@ -482,7 +494,7 @@ func apply_theme(theme: Dictionary) -> void:
 						if is_instance_valid(tm):
 							tm.set_shader_parameter("new_" + color_key, c)
 					theme_color_changed.emit(color_key, c),
-				current_theme_colors[color_key],
+				current_theme_colors.get(color_key, final_theme[color_key]),
 				final_theme[color_key],
 				1.5
 			)

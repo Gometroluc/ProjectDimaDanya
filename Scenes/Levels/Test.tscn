@@ -1,4 +1,4 @@
-[gd_scene format=4 uid="uid://htkoegfnmf1c"]
+[gd_scene format=4 uid="uid://cqk7sq7i1mjv8"]
 
 [ext_resource type="PackedScene" uid="uid://cdj34qbaf502a" path="res://Scenes/GameObjects/Player.tscn" id="1_cmgem"]
 [ext_resource type="Script" uid="uid://cyrogal0mcd8t" path="res://Scripts/Environment/Level.gd" id="1_detqq"]

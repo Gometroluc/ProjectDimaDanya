@@ -300,6 +300,9 @@ func set_magnified(magnify: bool) -> void:
 		magnification_tween.tween_property(player_preview, "scale", player_idle_scale, 0.28)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if is_instance_valid(level_select) and level_select.is_active:
+		return
+
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_1:
 			_cycle_player_shape()
@@ -446,8 +449,8 @@ func _on_lock_pressed() -> void:
 
 func _on_play_pressed() -> void:
 	var global_node = get_node_or_null("/root/Global")
-	var target_scene = "res://Scenes/Levels/Test.tscn"
-	if is_instance_valid(global_node) and "saved_level_path" in global_node and global_node.saved_level_path != "":
+	var target_scene = "res://Scenes/Levels/Level1.tscn"
+	if is_instance_valid(global_node) and "saved_level_path" in global_node and global_node.saved_level_path != "" and ResourceLoader.exists(global_node.saved_level_path):
 		target_scene = global_node.saved_level_path
 	_load_level(target_scene)
 

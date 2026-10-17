@@ -182,8 +182,3 @@ func _apply_color(color_key: String, color: Color) -> void:
 		inner_ring.color = color
 	elif color_key == "main" and is_instance_valid(core_ring):
 		core_ring.color = color
-
-	if is_instance_valid(inner_ring) and is_instance_valid(outer_ring):
-		if absf(inner_ring.color.r - outer_ring.color.r) + absf(inner_ring.color.g - outer_ring.color.g) + absf(inner_ring.color.b - outer_ring.color.b) < 0.12:
-			var err_col = Global.current_theme_colors.get("error", Color("#ea3352"))
-			inner_ring.color = err_col

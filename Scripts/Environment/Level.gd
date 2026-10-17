@@ -61,8 +61,6 @@ func reset_timer() -> void:
 
 func get_leaderboard_key() -> String:
 	var path = scene_file_path
-	if path.ends_with("Test.tscn"):
-		return "level_1"
 	var regex = RegEx.create_from_string("Level(\\d+)")
 	var m = regex.search(path)
 	if m:
@@ -73,8 +71,6 @@ func get_level_display_name() -> String:
 	if not level_title.strip_edges().is_empty():
 		return level_title
 	var path = scene_file_path
-	if path.ends_with("Test.tscn"):
-		return "Level 1"
 	var regex = RegEx.create_from_string("Level(\\d+)")
 	var m = regex.search(path)
 	if m:

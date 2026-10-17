@@ -21,6 +21,12 @@ extends Node2D
 @export var max_vibration_amplitude: float = 4.5
 @export var vibration_duration: float = 0.4
 @export var vibration_frequency: float = 55.0
+@export var color_override: Color = Color(0, 0, 0, 0):
+	set(val):
+		color_override = val
+		var global_node = get_node_or_null("/root/Global")
+		if is_instance_valid(global_node) and not global_node.current_theme_colors.is_empty():
+			_update_theme_colors(global_node.current_theme_colors)
 
 @onready var marker_a: Marker2D = get_node_or_null("PointA")
 @onready var marker_b: Marker2D = get_node_or_null("PointB")
@@ -358,6 +364,11 @@ func _update_theme_colors(colors: Dictionary) -> void:
 	for k in colors.keys():
 		_apply_color(k, colors[k])
 
+func _get_laser_color(base_color: Color) -> Color:
+	if color_override.a > 0.001:
+		return color_override
+	return base_color
+
 func _apply_color(color_key: String, color: Color) -> void:
 	var global_node = get_node_or_null("/root/Global")
 	var current_s = global_node.current_style if is_instance_valid(global_node) and "current_style" in global_node else "default"
@@ -367,31 +378,34 @@ func _apply_color(color_key: String, color: Color) -> void:
 
 	if current_s == "default":
 		if color_key == "error":
+			var eff_col = _get_laser_color(color)
 			if is_instance_valid(beam_core):
-				beam_core.default_color = color
+				beam_core.default_color = eff_col
 			if is_instance_valid(beam_outer):
-				beam_outer.default_color = color
+				beam_outer.default_color = eff_col
 			for emitter in [emitter_a, emitter_b]:
 				if is_instance_valid(emitter):
 					if emitter.has_node("Base"):
-						emitter.get_node("Base").color = color
+						emitter.get_node("Base").color = eff_col
 					if emitter.has_node("Core"):
-						emitter.get_node("Core").color = color
+						emitter.get_node("Core").color = eff_col
 		return
 
 	if color_key == "error":
+		var eff_col = _get_laser_color(color)
 		if is_instance_valid(beam_outer):
 			var a = 0.95 if is_hatch else 0.5
-			beam_outer.default_color = Color(color.r, color.g, color.b, a)
+			beam_outer.default_color = Color(eff_col.r, eff_col.g, eff_col.b, a)
 		if is_instance_valid(beam_core):
-			beam_core.default_color = Color(color.r, color.g, color.b, 0.95)
+			beam_core.default_color = Color(eff_col.r, eff_col.g, eff_col.b, 0.95)
 		if is_instance_valid(emitter_a) and emitter_a.has_node("Core"):
-			emitter_a.get_node("Core").color = color
+			emitter_a.get_node("Core").color = eff_col
 		if is_instance_valid(emitter_b) and emitter_b.has_node("Core"):
-			emitter_b.get_node("Core").color = color
+			emitter_b.get_node("Core").color = eff_col
 	elif color_key == "errorExtra":
 		if not is_hatch and is_instance_valid(beam_core):
-			beam_core.default_color = Color(color.r, color.g, color.b, 0.95)
+			var eff_col = _get_laser_color(color)
+			beam_core.default_color = Color(eff_col.r, eff_col.g, eff_col.b, 0.95)
 	elif color_key == "subAlt":
 		if is_instance_valid(emitter_a) and emitter_a.has_node("Base"):
 			emitter_a.get_node("Base").color = color

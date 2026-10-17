@@ -55,6 +55,7 @@ func set_poly(polygon):
 	poly = polygon
 	orig_polygon = poly.polygon.duplicate()
 	if is_instance_valid(shadow):
+		shadow.polygon = orig_polygon.duplicate()
 		return
 	var canvas = get_tree().get_first_node_in_group("shadow_tilemaps")
 	if canvas:
@@ -103,7 +104,11 @@ func _apply_clipped_shadow_polygons(bands: Array[PackedVector2Array]) -> void:
 func _process(delta):
 	if poly == null or not is_instance_valid(poly) or not is_instance_valid(shadow):
 		return
-	if not is_active or not poly.visible or not poly.is_visible_in_tree() or poly.modulate.a <= 0.01:
+	var eff_alpha = poly.modulate.a
+	var parent_node = poly.get_parent()
+	if is_instance_valid(parent_node) and parent_node is CanvasItem:
+		eff_alpha *= parent_node.modulate.a
+	if not is_active or not poly.visible or not poly.is_visible_in_tree() or eff_alpha <= 0.01:
 		shadow.visible = false
 		return
 
@@ -121,9 +126,9 @@ func _process(delta):
 		shadow.global_scale = poly.global_scale * shadow_scale_mult
 
 	if is_hatch:
-		shadow.modulate.a = poly.modulate.a
+		shadow.modulate.a = eff_alpha
 	else:
-		shadow.modulate.a = shadow_opacity * poly.modulate.a
+		shadow.modulate.a = shadow_opacity * eff_alpha
 
 	var final_pos = poly.global_position + shadows_offset + Vector2(0, height_offset)
 	
