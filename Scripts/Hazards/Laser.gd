@@ -228,18 +228,27 @@ func _apply_shadow_polygons(polys: Array[PackedVector2Array]) -> void:
 		return
 	laser_shadow.visible = true
 	laser_shadow.polygon = polys[0]
+	var existing_extras: Array[Polygon2D] = []
 	for c in laser_shadow.get_children():
-		if c.name.begins_with("ExtraBand"):
-			laser_shadow.remove_child(c)
-			c.queue_free()
-	for i in range(1, polys.size()):
+		if c is Polygon2D and c.name.begins_with("ExtraBand"):
+			existing_extras.append(c)
+	var needed = polys.size() - 1
+	while existing_extras.size() < needed:
 		var extra = Polygon2D.new()
-		extra.name = "ExtraBand" + str(i)
-		extra.polygon = polys[i]
-		extra.color = laser_shadow.color
-		extra.material = laser_shadow.material
-		extra.modulate = laser_shadow.modulate
+		extra.name = "ExtraBand" + str(existing_extras.size() + 1)
 		laser_shadow.add_child(extra)
+		existing_extras.append(extra)
+	for idx in range(existing_extras.size()):
+		var ex = existing_extras[idx]
+		var p_idx = idx + 1
+		if p_idx < polys.size() and polys[p_idx].size() >= 3:
+			ex.polygon = polys[p_idx]
+			ex.color = laser_shadow.color
+			ex.material = laser_shadow.material
+			ex.modulate = laser_shadow.modulate
+			ex.visible = true
+		else:
+			ex.visible = false
 
 func _process(delta: float) -> void:
 	time += delta

@@ -1,4 +1,4 @@
-[gd_scene format=4 uid="uid://c666666666666"]
+[gd_scene format=4 uid="uid://1dp8f853y8jt"]
 
 [ext_resource type="Script" uid="uid://cyrogal0mcd8t" path="res://Scripts/Environment/Level.gd" id="1_level"]
 [ext_resource type="Script" uid="uid://p16pu7bgm7e6" path="res://Scripts/Objects/Camera.gd" id="2_camera"]
@@ -15,9 +15,10 @@
 [ext_resource type="PackedScene" uid="uid://dq77tuq3jx0am" path="res://Scenes/GameObjects/Hazards/Laser.tscn" id="13_eyf00"]
 [ext_resource type="PackedScene" uid="uid://c38x4s5g321pl" path="res://Scenes/GameObjects/Hazards/exploding_ball_spawner.tscn" id="14_34e73"]
 
-[node name="Level6" type="Node2D" unique_id=987123990]
+[node name="Level11" type="Node2D" unique_id=987123990]
 script = ExtResource("1_level")
-level_title = "toughest level"
+is_final_level = true
+level_title = "yikes ]:"
 
 [node name="PauseUI" type="CanvasLayer" parent="." unique_id=811946264]
 layer = 150
@@ -54,7 +55,7 @@ tile_map_data = PackedByteArray("AAB+/0kAAgAFAAAAAAB//0kAAgAFAAAAAACA/0kAAgAFAAA
 
 [node name="Portal" parent="Environment" unique_id=741098231 instance=ExtResource("8_lmdar")]
 position = Vector2(-113, 56)
-next_level_path = "res://Scenes/Levels/Level7.tscn"
+next_level_path = "res://Scenes/Levels/Level12.tscn"
 
 [node name="Pads" type="Node2D" parent="." unique_id=14542075]
 

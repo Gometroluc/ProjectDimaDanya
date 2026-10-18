@@ -194,18 +194,49 @@ func _apply_colors() -> void:
 
 func discover_levels() -> void:
 	levels.clear()
-	var dir = DirAccess.open(levels_dir)
-	if not dir:
-		return
-
+	var known_titles = {
+		"res://Scenes/Levels/Level1.tscn": "easy goings",
+		"res://Scenes/Levels/Level2.tscn": "two hop",
+		"res://Scenes/Levels/Level3.tscn": "bouncy introduction",
+		"res://Scenes/Levels/Level4.tscn": "hot complication",
+		"res://Scenes/Levels/Level5.tscn": "bouncy boingy",
+		"res://Scenes/Levels/Level6.tscn": "dont trip on the lasers",
+		"res://Scenes/Levels/Level7.tscn": "teleportation",
+		"res://Scenes/Levels/Level8.tscn": "put it all together",
+		"res://Scenes/Levels/Level9.tscn": "ball of fire",
+		"res://Scenes/Levels/Level10.tscn": "spin spin windmills",
+		"res://Scenes/Levels/Level11.tscn": "yikes ]:",
+		"res://Scenes/Levels/Level12.tscn": "",
+		"res://Scenes/Levels/Level13.tscn": "",
+		"res://Scenes/Levels/Level14.tscn": "",
+		"res://Scenes/Levels/Level15.tscn": "",
+		"res://Scenes/Levels/Test.tscn": "tough level"
+	}
 	var all_files: Array[String] = []
-	dir.list_dir_begin()
-	var file_name = dir.get_next()
-	while file_name != "":
-		if not dir.current_is_dir() and file_name.ends_with(".tscn"):
-			all_files.append(levels_dir + file_name)
-		file_name = dir.get_next()
-	dir.list_dir_end()
+	var dir = DirAccess.open(levels_dir)
+	if dir:
+		dir.list_dir_begin()
+		var file_name = dir.get_next()
+		while file_name != "":
+			if not dir.current_is_dir():
+				var clean_name = file_name
+				if clean_name.ends_with(".remap"):
+					clean_name = clean_name.trim_suffix(".remap")
+				if clean_name.ends_with(".tscn"):
+					var full_path = levels_dir + clean_name
+					if not all_files.has(full_path):
+						all_files.append(full_path)
+			file_name = dir.get_next()
+		dir.list_dir_end()
+
+	if all_files.is_empty():
+		for n in range(1, 30):
+			var candidate = levels_dir + "Level" + str(n) + ".tscn"
+			if ResourceLoader.exists(candidate) and not all_files.has(candidate):
+				all_files.append(candidate)
+		var test_scene = levels_dir + "Test.tscn"
+		if ResourceLoader.exists(test_scene) and not all_files.has(test_scene):
+			all_files.append(test_scene)
 
 	var next_map = {}
 	var titles_from_file = {}
@@ -222,6 +253,18 @@ func discover_levels() -> void:
 			var m_title = regex_title.search(content)
 			if m_title:
 				titles_from_file[path] = m_title.get_string(1)
+
+	for p in all_files:
+		if not titles_from_file.has(p) or titles_from_file[p].is_empty():
+			if known_titles.has(p):
+				titles_from_file[p] = known_titles[p]
+
+	if next_map.is_empty():
+		for i in range(1, 15):
+			var from_p = levels_dir + "Level" + str(i) + ".tscn"
+			var to_p = levels_dir + "Level" + str(i + 1) + ".tscn"
+			if all_files.has(from_p) and all_files.has(to_p):
+				next_map[from_p] = to_p
 
 	var pointed_to = {}
 	for from_path in next_map.keys():

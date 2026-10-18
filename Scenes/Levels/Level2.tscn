@@ -1,4 +1,4 @@
-[gd_scene format=4 uid="uid://chh8jtc7qo4sk"]
+[gd_scene format=4 uid="uid://b28472a283741"]
 
 [ext_resource type="Script" uid="uid://cyrogal0mcd8t" path="res://Scripts/Environment/Level.gd" id="1_level"]
 [ext_resource type="Script" uid="uid://p16pu7bgm7e6" path="res://Scripts/Objects/Camera.gd" id="2_camera"]
@@ -13,7 +13,7 @@
 
 [node name="Level1" type="Node2D" unique_id=987123986]
 script = ExtResource("1_level")
-level_title = "easy goings"
+level_title = "two hop"
 
 [node name="PauseUI" type="CanvasLayer" parent="." unique_id=811946264]
 layer = 150
@@ -48,7 +48,7 @@ tile_map_data = PackedByteArray("AAB+/0kAAgAFAAAAAAB//0kAAgAFAAAAAACA/0kAAgAFAAA
 
 [node name="Portal" parent="Environment" unique_id=741098231 instance=ExtResource("8_lmdar")]
 position = Vector2(49, 12)
-next_level_path = "uid://dwolcxq73ujc1"
+next_level_path = "res://Scenes/Levels/Level3.tscn"
 
 [node name="Pads" type="Node2D" parent="." unique_id=14542075]
 

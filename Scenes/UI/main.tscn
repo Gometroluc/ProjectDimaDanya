@@ -60,7 +60,7 @@ theme_override_constants/margin_bottom = 16
 
 [node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer" unique_id=1654878921]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 8
 alignment = 1
 
 [node name="TitleContainer" type="MarginContainer" parent="MarginContainer/VBoxContainer" unique_id=299307561]
@@ -73,18 +73,18 @@ texture_filter = 1
 layout_mode = 2
 theme_override_fonts/font = SubResource("FontVariation_28flt")
 theme_override_font_sizes/font_size = 16
-text = "PROJECT DIMA DANYA"
+text = "polyhop"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="Buttons" type="VBoxContainer" parent="MarginContainer/VBoxContainer" unique_id=313706290]
 layout_mode = 2
-theme_override_constants/separation = 5
+theme_override_constants/separation = 4
 alignment = 1
 
 [node name="Play" type="Button" parent="MarginContainer/VBoxContainer/Buttons" unique_id=1261689846]
 texture_filter = 1
-custom_minimum_size = Vector2(76, 18)
+custom_minimum_size = Vector2(76, 15)
 layout_mode = 2
 size_flags_horizontal = 4
 offset_transform_enabled = true
@@ -101,13 +101,36 @@ enable_slide = true
 
 [node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/Buttons/Play" unique_id=1392050018]
 z_index = -1
-position = Vector2(38, 9)
+position = Vector2(38, 7.5)
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)
-polygon = PackedVector2Array(-38, -9, 38, -9, 38, 9, -38, 9)
+polygon = PackedVector2Array(-38, -7.5, 38, -7.5, 38, 7.5, -38, 7.5)
+
+[node name="Infinite" type="Button" parent="MarginContainer/VBoxContainer/Buttons" unique_id=1961364442]
+texture_filter = 1
+custom_minimum_size = Vector2(76, 15)
+layout_mode = 2
+size_flags_horizontal = 4
+offset_transform_enabled = true
+theme_override_colors/font_color = Color(0.9384497, 0.9384497, 0.93844944, 1)
+theme_override_fonts/font = SubResource("FontVariation_28flt")
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBoxFlat_iukft")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_28flt")
+theme_override_styles/hover = SubResource("StyleBoxFlat_48xlc")
+theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
+text = "infinite"
+script = ExtResource("1_nardx")
+enable_slide = true
+
+[node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/Buttons/Infinite" unique_id=1352383647]
+z_index = -1
+position = Vector2(38, 7.5)
+color = Color(0.15294118, 0.15686275, 0.13333334, 1)
+polygon = PackedVector2Array(-38, -7.5, 38, -7.5, 38, 7.5, -38, 7.5)
 
 [node name="Levels" type="Button" parent="MarginContainer/VBoxContainer/Buttons" unique_id=1961364440]
 texture_filter = 1
-custom_minimum_size = Vector2(76, 18)
+custom_minimum_size = Vector2(76, 15)
 layout_mode = 2
 size_flags_horizontal = 4
 offset_transform_enabled = true
@@ -124,13 +147,36 @@ enable_slide = true
 
 [node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/Buttons/Levels" unique_id=1352383645]
 z_index = -1
-position = Vector2(38, 9)
+position = Vector2(38, 7.5)
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)
-polygon = PackedVector2Array(-38, -9, 38, -9, 38, 9, -38, 9)
+polygon = PackedVector2Array(-38, -7.5, 38, -7.5, 38, 7.5, -38, 7.5)
+
+[node name="Leaderboard" type="Button" parent="MarginContainer/VBoxContainer/Buttons" unique_id=1961364441]
+texture_filter = 1
+custom_minimum_size = Vector2(76, 15)
+layout_mode = 2
+size_flags_horizontal = 4
+offset_transform_enabled = true
+theme_override_colors/font_color = Color(0.9384497, 0.9384497, 0.93844944, 1)
+theme_override_fonts/font = SubResource("FontVariation_28flt")
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBoxFlat_iukft")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_28flt")
+theme_override_styles/hover = SubResource("StyleBoxFlat_48xlc")
+theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
+text = "leaderboard"
+script = ExtResource("1_nardx")
+enable_slide = true
+
+[node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/Buttons/Leaderboard" unique_id=1352383646]
+z_index = -1
+position = Vector2(38, 7.5)
+color = Color(0.15294118, 0.15686275, 0.13333334, 1)
+polygon = PackedVector2Array(-38, -7.5, 38, -7.5, 38, 7.5, -38, 7.5)
 
 [node name="Options" type="Button" parent="MarginContainer/VBoxContainer/Buttons" unique_id=285520668]
 texture_filter = 1
-custom_minimum_size = Vector2(76, 18)
+custom_minimum_size = Vector2(76, 15)
 layout_mode = 2
 size_flags_horizontal = 4
 offset_transform_enabled = true
@@ -147,9 +193,9 @@ enable_slide = true
 
 [node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/Buttons/Options" unique_id=599608558]
 z_index = -1
-position = Vector2(38, 9)
+position = Vector2(38, 7.5)
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)
-polygon = PackedVector2Array(-38, -9, 38, -9, 38, 9, -38, 9)
+polygon = PackedVector2Array(-38, -7.5, 38, -7.5, 38, 7.5, -38, 7.5)
 
 [node name="OptionsButtons" type="VBoxContainer" parent="MarginContainer/VBoxContainer" unique_id=987123984]
 visible = false

@@ -1,4 +1,4 @@
-[gd_scene format=4 uid="uid://tb2vg5b234gd"]
+[gd_scene format=4 uid="uid://c555555555555"]
 
 [ext_resource type="Script" uid="uid://cyrogal0mcd8t" path="res://Scripts/Environment/Level.gd" id="1_level"]
 [ext_resource type="Script" uid="uid://p16pu7bgm7e6" path="res://Scripts/Objects/Camera.gd" id="2_camera"]
@@ -15,7 +15,7 @@
 
 [node name="Level2" type="Node2D" unique_id=987123987]
 script = ExtResource("1_level")
-level_title = "introduction"
+level_title = "bouncy boingy"
 
 [node name="PauseUI" type="CanvasLayer" parent="." unique_id=811946264]
 layer = 150
@@ -51,7 +51,7 @@ tile_map_data = PackedByteArray("AACw/zEAAgACAAAAAACx/zEAAgACAAAAAACy/zEAAgACAAA
 
 [node name="Portal" parent="Environment" unique_id=741098231 instance=ExtResource("8_lmdar")]
 position = Vector2(36, -54)
-next_level_path = "uid://ba80ef835x6hr"
+next_level_path = "res://Scenes/Levels/Level6.tscn"
 
 [node name="Pads" type="Node2D" parent="." unique_id=14542075]
 

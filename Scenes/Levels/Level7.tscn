@@ -1,4 +1,4 @@
-[gd_scene format=4 uid="uid://c333333333333"]
+[gd_scene format=4 uid="uid://c777777777777"]
 
 [ext_resource type="Script" uid="uid://cyrogal0mcd8t" path="res://Scripts/Environment/Level.gd" id="1_level"]
 [ext_resource type="Script" uid="uid://p16pu7bgm7e6" path="res://Scripts/Objects/Camera.gd" id="2_camera"]
@@ -17,7 +17,7 @@
 
 [node name="Level3" type="Node2D" unique_id=987123988]
 script = ExtResource("1_level")
-level_title = "complication"
+level_title = "teleportation"
 
 [node name="PauseUI" type="CanvasLayer" parent="." unique_id=811946264]
 layer = 150
@@ -52,7 +52,7 @@ tile_map_data = PackedByteArray("AAB+/0kAAgAFAAAAAAB//0kAAgAFAAAAAACA/0kAAgAFAAA
 
 [node name="Portal" parent="Environment" unique_id=741098231 instance=ExtResource("8_lmdar")]
 position = Vector2(-106, 54)
-next_level_path = "uid://c444444444444"
+next_level_path = "res://Scenes/Levels/Level8.tscn"
 
 [node name="Pads" type="Node2D" parent="." unique_id=14542075]
 

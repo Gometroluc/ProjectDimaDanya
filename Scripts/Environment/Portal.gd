@@ -105,7 +105,12 @@ func _process(delta: float) -> void:
 func _on_body_entered(body: Node2D) -> void:
 	if is_triggered:
 		return
+	if "dead" in body and body.dead:
+		return
 	if body.is_in_group("player") or body.name.begins_with("Player") or body is CharacterBody2D:
+		var lvl = get_tree().current_scene
+		if is_instance_valid(lvl) and "is_level_completed" in lvl and lvl.is_level_completed:
+			return
 		is_triggered = true
 		play_portal_sound()
 
@@ -113,15 +118,17 @@ func _on_body_entered(body: Node2D) -> void:
 		if is_instance_valid(global_node):
 			global_node.saved_level_path = next_level_path
 
-		var lvl = get_tree().current_scene
 		if is_instance_valid(lvl) and "is_timer_running" in lvl:
 			lvl.is_timer_running = false
 
 		if body is CharacterBody2D:
 			body.velocity = Vector2.ZERO
 			body.set_physics_process(false)
+			body.set_process(false)
 			body.set_process_input(false)
 			body.set_process_unhandled_input(false)
+			if "fsm" in body and is_instance_valid(body.fsm):
+				body.fsm.process_mode = Node.PROCESS_MODE_DISABLED
 			if body.has_node("Collider"):
 				body.get_node("Collider").set_deferred("disabled", true)
 			if body.has_node("Hitbox"):

@@ -37,8 +37,8 @@ func _update_shadow_style() -> void:
 			if orig_polygon.size() > 0:
 				shadow.polygon = orig_polygon.duplicate()
 			for c in shadow.get_children():
-				if c.name.begins_with("ExtraHatchBand"):
-					c.queue_free()
+				if c is Polygon2D and c.name.begins_with("ExtraHatchBand"):
+					c.visible = false
 			if is_active and is_instance_valid(poly) and poly.visible and poly.is_visible_in_tree() and poly.modulate.a > 0.01:
 				shadow.visible = true
 				shadow.modulate.a = shadow_opacity * poly.modulate.a
@@ -90,16 +90,26 @@ func _apply_clipped_shadow_polygons(bands: Array[PackedVector2Array]) -> void:
 		return
 	shadow.visible = true
 	shadow.polygon = bands[0]
+	var existing_extras: Array[Polygon2D] = []
 	for c in shadow.get_children():
-		if c.name.begins_with("ExtraHatchBand"):
-			c.queue_free()
-	for i in range(1, bands.size()):
+		if c is Polygon2D and c.name.begins_with("ExtraHatchBand"):
+			existing_extras.append(c)
+	var needed = bands.size() - 1
+	while existing_extras.size() < needed:
 		var extra = Polygon2D.new()
-		extra.name = "ExtraHatchBand" + str(i)
-		extra.polygon = bands[i]
-		extra.color = shadow.color
-		extra.material = shadow.material
+		extra.name = "ExtraHatchBand" + str(existing_extras.size() + 1)
 		shadow.add_child(extra)
+		existing_extras.append(extra)
+	for idx in range(existing_extras.size()):
+		var ex = existing_extras[idx]
+		var b_idx = idx + 1
+		if b_idx < bands.size() and bands[b_idx].size() >= 3:
+			ex.polygon = bands[b_idx]
+			ex.color = shadow.color
+			ex.material = shadow.material
+			ex.visible = true
+		else:
+			ex.visible = false
 
 func _process(delta):
 	if poly == null or not is_instance_valid(poly) or not is_instance_valid(shadow):
@@ -154,8 +164,8 @@ func _process(delta):
 	else:
 		shadow.polygon = orig
 		for c in shadow.get_children():
-			if c.name.begins_with("ExtraHatchBand"):
-				c.queue_free()
+			if c is Polygon2D and c.name.begins_with("ExtraHatchBand"):
+				c.visible = false
 
 func _exit_tree():
 	if is_instance_valid(shadow):

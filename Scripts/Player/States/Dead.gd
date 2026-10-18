@@ -33,6 +33,10 @@ func enter():
 			teleporter.disappear(0.5)
 			
 	play_death_sound()
+
+	var cur_lvl = get_tree().current_scene
+	if is_instance_valid(cur_lvl) and cur_lvl.has_method("on_player_died"):
+		cur_lvl.on_player_died()
 	
 	if Global.has_method("pick_random_theme"):
 		Global.pick_random_theme()
@@ -57,11 +61,11 @@ func update_process(delta: float):
 	else:
 		if is_any_ball_exploding():
 			return
-			
-		# Global.register_death(player.global_position)
-		# var level = get_tree().current_scene
-		# if is_instance_valid(level) and level.has_method("add_death_marker"):
-		# 	level.add_death_marker(player.global_position)
+
+		var cur_lvl = get_tree().current_scene
+		if is_instance_valid(cur_lvl) and cur_lvl.has_method("on_player_death_finished"):
+			if cur_lvl.on_player_death_finished():
+				return
 			
 		var balls = get_tree().get_nodes_in_group("exploding_ball")
 		for ball in balls:

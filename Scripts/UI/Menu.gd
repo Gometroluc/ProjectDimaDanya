@@ -7,7 +7,9 @@ extends Node2D
 
 @onready var main_buttons_container: VBoxContainer = main_control.find_child("Buttons", true, false) if is_instance_valid(main_control) else null
 @onready var btn_play: Button = main_control.find_child("Play", true, false) if is_instance_valid(main_control) else null
+@onready var btn_infinite: Button = main_control.find_child("Infinite", true, false) if is_instance_valid(main_control) else null
 @onready var btn_levels: Button = main_control.find_child("Levels", true, false) if is_instance_valid(main_control) else null
+@onready var btn_leaderboard: Button = main_control.find_child("Leaderboard", true, false) if is_instance_valid(main_control) else null
 @onready var btn_options: Button = main_control.find_child("Options", true, false) if is_instance_valid(main_control) else null
 
 @onready var level_select: LevelSelect = main_control.find_child("LevelSelect", true, false) if is_instance_valid(main_control) else null
@@ -27,6 +29,7 @@ extends Node2D
 
 var player_preview: Node2D = null
 var name_modal: NameEntryModal = null
+var leaderboard_browser: LevelCompleteUI = null
 
 var is_customizing: bool = false
 var is_in_theme_menu: bool = false
@@ -56,7 +59,9 @@ func _ready() -> void:
 		title_container = main_control.find_child("TitleContainer", true, false)
 		main_buttons_container = main_control.find_child("Buttons", true, false)
 		btn_play = main_control.find_child("Play", true, false)
+		btn_infinite = main_control.find_child("Infinite", true, false)
 		btn_levels = main_control.find_child("Levels", true, false)
+		btn_leaderboard = main_control.find_child("Leaderboard", true, false)
 		btn_options = main_control.find_child("Options", true, false)
 		options_buttons_container = main_control.find_child("OptionsButtons", true, false)
 		btn_shape = main_control.find_child("Shape", true, false)
@@ -97,8 +102,12 @@ func _ready() -> void:
 	await get_tree().process_frame
 	if is_instance_valid(btn_play):
 		btn_play.pressed.connect(_on_play_pressed)
+	if is_instance_valid(btn_infinite):
+		btn_infinite.pressed.connect(_on_infinite_pressed)
 	if is_instance_valid(btn_levels):
 		btn_levels.pressed.connect(_on_levels_pressed)
+	if is_instance_valid(btn_leaderboard):
+		btn_leaderboard.pressed.connect(_on_leaderboard_pressed)
 	if is_instance_valid(btn_options):
 		btn_options.pressed.connect(_on_options_pressed)
 		
@@ -300,6 +309,8 @@ func set_magnified(magnify: bool) -> void:
 		magnification_tween.tween_property(player_preview, "scale", player_idle_scale, 0.28)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if is_instance_valid(leaderboard_browser) and leaderboard_browser.visible:
+		return
 	if is_instance_valid(level_select) and level_select.is_active:
 		return
 
@@ -450,9 +461,19 @@ func _on_lock_pressed() -> void:
 func _on_play_pressed() -> void:
 	var global_node = get_node_or_null("/root/Global")
 	var target_scene = "res://Scenes/Levels/Level1.tscn"
-	if is_instance_valid(global_node) and "saved_level_path" in global_node and global_node.saved_level_path != "" and ResourceLoader.exists(global_node.saved_level_path):
+	if is_instance_valid(global_node) and "saved_level_path" in global_node and global_node.saved_level_path != "" and not global_node.saved_level_path.ends_with("InfiniteMode.tscn") and ResourceLoader.exists(global_node.saved_level_path):
 		target_scene = global_node.saved_level_path
 	_load_level(target_scene)
+
+func _on_infinite_pressed() -> void:
+	var path = "res://Scenes/Levels/InfiniteMode.tscn"
+	var global_node = get_node_or_null("/root/Global")
+	if is_instance_valid(global_node):
+		global_node.level_path = ""
+		if global_node.has_method("change_scene_smooth"):
+			global_node.change_scene_smooth(path)
+			return
+	get_tree().change_scene_to_file(path)
 
 func _load_level(path: String) -> void:
 	var global_node = get_node_or_null("/root/Global")
@@ -484,6 +505,56 @@ func _on_levels_pressed() -> void:
 			player_shadow_canvas.visible = false
 	if is_instance_valid(level_select):
 		level_select.open()
+	_clear_focus()
+
+func _on_leaderboard_pressed() -> void:
+	if is_instance_valid(main_buttons_container):
+		main_buttons_container.hide()
+	if is_instance_valid(options_buttons_container):
+		options_buttons_container.hide()
+	if is_instance_valid(theme_buttons_container):
+		theme_buttons_container.hide()
+	if is_instance_valid(title):
+		title.hide()
+	if is_instance_valid(selection_indicator):
+		selection_indicator.hide()
+	if is_instance_valid(player_preview):
+		player_preview.visible = false
+		var player_canvas = player_preview.get_node_or_null("PlayerCanvas")
+		if is_instance_valid(player_canvas):
+			player_canvas.visible = false
+		var player_shadow_canvas = player_preview.get_node_or_null("PlayerShadowCanvas")
+		if is_instance_valid(player_shadow_canvas):
+			player_shadow_canvas.visible = false
+
+	if not is_instance_valid(leaderboard_browser):
+		var lb_scene = load("res://Scenes/UI/LevelCompleteUI.tscn")
+		if lb_scene:
+			leaderboard_browser = lb_scene.instantiate()
+			add_child(leaderboard_browser)
+
+	if is_instance_valid(leaderboard_browser):
+		leaderboard_browser.show_leaderboards_browser(0, _on_back_from_leaderboard)
+	_clear_focus()
+
+func _on_back_from_leaderboard() -> void:
+	if is_instance_valid(title):
+		title.show()
+	if is_instance_valid(selection_indicator):
+		selection_indicator.show()
+	if is_instance_valid(player_preview):
+		player_preview.visible = true
+		player_preview.modulate.a = 1.0
+		var player_canvas = player_preview.get_node_or_null("PlayerCanvas")
+		if is_instance_valid(player_canvas):
+			player_canvas.visible = true
+		var player_shadow_canvas = player_preview.get_node_or_null("PlayerShadowCanvas")
+		if is_instance_valid(player_shadow_canvas):
+			player_shadow_canvas.visible = true
+	if is_instance_valid(main_buttons_container):
+		main_buttons_container.show()
+	if is_instance_valid(btn_leaderboard):
+		btn_leaderboard.grab_focus()
 	_clear_focus()
 
 func _on_options_pressed() -> void:

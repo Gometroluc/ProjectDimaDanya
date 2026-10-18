@@ -66,15 +66,7 @@ func spawn_ghost() -> void:
 	var target_color_key = ghost_color
 	
 	if target_color_key == "inherit":
-		for key in Global.BASE_REFERENCE_COLORS.keys():
-			var base_c = Global.BASE_REFERENCE_COLORS[key]
-			if active_shape.color.is_equal_approx(base_c) or (
-				abs(active_shape.color.r - base_c.r) < 0.05 and
-				abs(active_shape.color.g - base_c.g) < 0.05 and
-				abs(active_shape.color.b - base_c.b) < 0.05
-			):
-				target_color_key = key
-				break
+		target_color_key = "main"
 				
 	if Global.current_theme_colors.has(target_color_key):
 		ghost.color = Global.current_theme_colors[target_color_key]
@@ -85,6 +77,9 @@ func spawn_ghost() -> void:
 	var canvas_layer = get_tree().get_first_node_in_group("shadow_tilemaps")
 	if canvas_layer:
 		canvas_layer.add_child(ghost)
+	elif is_instance_valid(player.player_canvas):
+		ghost.z_index = -5
+		player.player_canvas.add_child(ghost)
 	else:
 		player.get_parent().add_child(ghost)
 	ghost.global_transform = active_shape.global_transform

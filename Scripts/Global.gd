@@ -43,6 +43,77 @@ func load_style() -> void:
 		current_style = st
 	pixelated = (current_style == "default" or current_style == "hatched")
 
+func save_theme() -> void:
+	var config = ConfigFile.new()
+	config.load(SAVE_PATH)
+	config.set_value("theme", "theme_idx", current_theme_idx)
+	config.save(SAVE_PATH)
+
+func load_theme() -> void:
+	var config = ConfigFile.new()
+	var err = config.load(SAVE_PATH)
+	if err == OK:
+		current_theme_idx = config.get_value("theme", "theme_idx", 0)
+
+func save_lock() -> void:
+	var config = ConfigFile.new()
+	config.load(SAVE_PATH)
+	config.set_value("customization", "locked", theme_locked)
+	config.save(SAVE_PATH)
+
+func load_lock() -> bool:
+	var config = ConfigFile.new()
+	var err = config.load(SAVE_PATH)
+	if err == OK:
+		theme_locked = config.get_value("customization", "locked", false)
+	else:
+		theme_locked = false
+	return theme_locked
+
+func record_level_time(level_key: String, time_ms: int) -> void:
+	if time_ms <= 0:
+		return
+	var config = ConfigFile.new()
+	config.load(SAVE_PATH)
+	var prev = config.get_value("best_times", level_key, 0)
+	if prev <= 0 or time_ms < prev:
+		config.set_value("best_times", level_key, time_ms)
+		config.save(SAVE_PATH)
+
+func get_level_best_time(level_key: String) -> int:
+	var config = ConfigFile.new()
+	var err = config.load(SAVE_PATH)
+	if err == OK:
+		return config.get_value("best_times", level_key, 0)
+	return 0
+
+func record_infinite_score(points: int) -> void:
+	if points <= 0:
+		return
+	var config = ConfigFile.new()
+	config.load(SAVE_PATH)
+	var prev = int(config.get_value("best_times", "infinite_points", 0))
+	if points > prev:
+		config.set_value("best_times", "infinite_points", points)
+		config.save(SAVE_PATH)
+
+func get_infinite_best_score() -> int:
+	var config = ConfigFile.new()
+	var err = config.load(SAVE_PATH)
+	if err == OK:
+		return int(config.get_value("best_times", "infinite_points", 0))
+	return 0
+
+var last_level_scene_path: String = ""
+
+func pick_next_shape_for_level(scene_path: String = "") -> void:
+	if theme_locked:
+		return
+	if not scene_path.is_empty() and scene_path == last_level_scene_path:
+		return
+	last_level_scene_path = scene_path
+	current_shape_index = (current_shape_index + 1 + (randi() % 3)) % 4
+
 func get_theme_for_style(theme: Dictionary, _style: String) -> Dictionary:
 	var copy = theme.duplicate()
 	if _style == "hatched":
@@ -225,19 +296,6 @@ const BASE_REFERENCE_COLORS = {
 }
 
 var themes = [
-	#{
-		#"name": "monokai",
-		#"bg": Color("23241eff"),
-		#"main": Color("c0ff42ff"),
-		#"caret": Color("fa327bff"),
-		#"sub": Color("fff280ff"), 
-		#"subAlt": Color("#1f201b"),
-		#"text": Color("#e2e2dc"),
-		#"error": Color("fa2573ff"),
-		#"errorExtra": Color("fff280ff"),
-		#"colorfulError": Color("#f92672"),
-		#"colorfulErrorExtra": Color("#f92672")
-	#},
 	{
 		"name": "8008",
 		"bg": Color("282e38ff"),
@@ -378,8 +436,21 @@ var color_tween: Tween
 
 func _ready():
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	load_shape()
-	load_style()
+	randomize()
+	load_lock()
+	if theme_locked:
+		load_shape()
+		load_style()
+		load_theme()
+	else:
+		current_shape_index = randi() % 4
+		save_shape()
+		var styles = ["default", "paper", "hatched"]
+		current_style = styles[randi() % styles.size()]
+		pixelated = (current_style == "default" or current_style == "hatched")
+		save_style()
+		current_theme_idx = randi() % themes.size()
+		save_theme()
 	palette_canvas = CanvasLayer.new()
 	palette_canvas.layer = 128 
 	
@@ -404,8 +475,6 @@ func _ready():
 		palette_shader.set_shader_parameter("base_" + key, BASE_REFERENCE_COLORS[key])
 		current_theme_colors[key] = BASE_REFERENCE_COLORS[key]
 		
-	randomize()
-	current_theme_idx = randi() % themes.size()
 	var final_theme = get_theme_for_style(themes[current_theme_idx], current_style)
 
 	for key in final_theme.keys():
@@ -435,6 +504,8 @@ signal theme_lock_changed(is_locked: bool)
 func cycle_theme() -> void:
 	current_theme_idx = (current_theme_idx + 1) % themes.size()
 	apply_theme(themes[current_theme_idx])
+	if theme_locked:
+		save_theme()
 
 func pick_random_theme() -> void:
 	if theme_locked:
@@ -449,6 +520,11 @@ func pick_random_theme() -> void:
 
 func toggle_theme_lock() -> bool:
 	theme_locked = !theme_locked
+	save_lock()
+	if theme_locked:
+		save_shape()
+		save_style()
+		save_theme()
 	theme_lock_changed.emit(theme_locked)
 	return theme_locked
 
@@ -520,9 +596,6 @@ func register_shadow_tilemap(tm) -> void:
 		var color = current_theme_colors.get(key, BASE_REFERENCE_COLORS[key])
 		tm.set_shader_parameter("new_" + key, color)
 
-#endregion
-
-#region DeathManagement
 var death_markers: Dictionary = {}
 var level_path: String = ""
 
@@ -534,17 +607,41 @@ func register_death(position: Vector2) -> void:
 		death_markers[level_path] = []
 	
 	death_markers[level_path].append(position)
-#endregion
 
-#region SceneTransitions
 var is_scene_transitioning: bool = false
 
-func change_scene_smooth(target_path: String, duration: float = 0.55) -> void:
+func resolve_scene_path(path: String) -> String:
+	if path.is_empty():
+		return path
+	if path.begins_with("uid://"):
+		var id = ResourceUID.text_to_id(path)
+		if ResourceUID.has_id(id):
+			var res_path = ResourceUID.get_id_path(id)
+			if not res_path.is_empty():
+				return res_path
+		var dir = DirAccess.open("res://Scenes/Levels")
+		if dir:
+			dir.list_dir_begin()
+			var fn = dir.get_next()
+			while fn != "":
+				if fn.ends_with(".tscn"):
+					var full_p = "res://Scenes/Levels/" + fn
+					var f = FileAccess.open(full_p, FileAccess.READ)
+					if f:
+						var first_line = f.get_line()
+						if path in first_line:
+							return full_p
+				fn = dir.get_next()
+	return path
+
+func change_scene_smooth(target_path: String, duration: float = 0.55, use_cache: bool = true) -> void:
 	if is_scene_transitioning:
 		return
 	is_scene_transitioning = true
 	
-	ResourceLoader.load_threaded_request(target_path)
+	target_path = resolve_scene_path(target_path)
+	var cache_mode = ResourceLoader.CACHE_MODE_REUSE if use_cache else ResourceLoader.CACHE_MODE_IGNORE
+	var req_err = ResourceLoader.load_threaded_request(target_path, "", false, cache_mode)
 	
 	var canvas = CanvasLayer.new()
 	canvas.layer = 210
@@ -565,11 +662,16 @@ func change_scene_smooth(target_path: String, duration: float = 0.55) -> void:
 	fade_in.tween_property(rect, "modulate:a", 1.0, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	await fade_in.finished
 	
-	while ResourceLoader.load_threaded_get_status(target_path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-		await get_tree().process_frame
+	var packed_scene = null
+	if req_err == OK:
+		while ResourceLoader.load_threaded_get_status(target_path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			await get_tree().process_frame
+		if ResourceLoader.load_threaded_get_status(target_path) == ResourceLoader.THREAD_LOAD_LOADED:
+			packed_scene = ResourceLoader.load_threaded_get(target_path)
+	if packed_scene == null:
+		packed_scene = ResourceLoader.load(target_path, "", cache_mode)
 		
 	get_tree().paused = false
-	var packed_scene = ResourceLoader.load_threaded_get(target_path)
 	if packed_scene is PackedScene:
 		get_tree().change_scene_to_packed(packed_scene)
 	else:
@@ -588,6 +690,11 @@ func change_scene_smooth(target_path: String, duration: float = 0.55) -> void:
 	is_scene_transitioning = false
 
 func reload_scene_smooth(duration: float = 0.55) -> void:
+	var curr_scene = get_tree().current_scene
+	var curr_path = curr_scene.scene_file_path if is_instance_valid(curr_scene) else level_path
+	if not curr_path.is_empty():
+		change_scene_smooth(curr_path, duration, false)
+		return
 	if is_scene_transitioning:
 		return
 	is_scene_transitioning = true
@@ -654,4 +761,3 @@ func play_level_start_transition(duration: float = 0.35) -> void:
 	
 	canvas.queue_free()
 	is_scene_transitioning = false
-#endregion

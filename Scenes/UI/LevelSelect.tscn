@@ -55,7 +55,7 @@ theme_override_fonts/normal_font = ExtResource("2_font")
 theme_override_font_sizes/normal_font_size = 16
 theme_override_styles/normal = SubResource("StyleBoxEmpty_label")
 bbcode_enabled = true
-text = "[center]around the [color=#fae877]corner[/color][/center]"
+text = "[center]easy [color=#fae877]goings[/color][/center]"
 fit_content = true
 scroll_active = false
 
@@ -118,7 +118,7 @@ pivot_offset = Vector2(10, 6)
 theme_override_colors/font_color = Color(0.93845, 0.93845, 0.93845, 1)
 theme_override_fonts/font = ExtResource("2_font")
 theme_override_font_sizes/font_size = 16
-text = "02"
+text = "01"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -134,7 +134,7 @@ pivot_offset = Vector2(10, 6)
 theme_override_colors/font_color = Color(0.93845, 0.93845, 0.93845, 1)
 theme_override_fonts/font = ExtResource("2_font")
 theme_override_font_sizes/font_size = 16
-text = "02"
+text = "01"
 horizontal_alignment = 1
 vertical_alignment = 1
 

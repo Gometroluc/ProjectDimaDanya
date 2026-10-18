@@ -1,4 +1,4 @@
-[gd_scene format=4 uid="uid://cm63hcouc04js"]
+[gd_scene format=4 uid="uid://c666666666666"]
 
 [ext_resource type="Script" uid="uid://cyrogal0mcd8t" path="res://Scripts/Environment/Level.gd" id="1_level"]
 [ext_resource type="Script" uid="uid://p16pu7bgm7e6" path="res://Scripts/Objects/Camera.gd" id="2_camera"]
@@ -16,7 +16,7 @@
 
 [node name="Level2" type="Node2D" unique_id=987123987]
 script = ExtResource("1_level")
-level_title = "introduction"
+level_title = "dont trip on the lasers"
 
 [node name="PauseUI" type="CanvasLayer" parent="." unique_id=811946264]
 layer = 150
@@ -71,7 +71,7 @@ rotation = -2.6179938
 
 [node name="Portal" parent="." unique_id=741098231 instance=ExtResource("8_lmdar")]
 position = Vector2(-177, -61)
-next_level_path = "uid://c333333333333"
+next_level_path = "res://Scenes/Levels/Level7.tscn"
 
 [node name="Player" parent="." unique_id=129384756 instance=ExtResource("3_player")]
 position = Vector2(-40, 36.999996)

@@ -14,7 +14,7 @@
 
 [node name="Level2" type="Node2D" unique_id=987123987]
 script = ExtResource("1_level")
-level_title = "introduction"
+level_title = "hot complication"
 
 [node name="PauseUI" type="CanvasLayer" parent="." unique_id=811946264]
 layer = 150
@@ -50,7 +50,7 @@ tile_map_data = PackedByteArray("AACw/zEAAgACAAAAAACx/zEAAgACAAAAAACy/zEAAgACAAA
 
 [node name="Portal" parent="Environment" unique_id=741098231 instance=ExtResource("8_lmdar")]
 position = Vector2(35, -54)
-next_level_path = "uid://tb2vg5b234gd"
+next_level_path = "res://Scenes/Levels/Level5.tscn"
 
 [node name="Pads" type="Node2D" parent="." unique_id=14542075]
 

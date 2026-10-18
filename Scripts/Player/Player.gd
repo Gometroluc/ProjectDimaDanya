@@ -60,6 +60,10 @@ func _ready() -> void:
 		for key in Global.current_theme_colors.keys():
 			_on_theme_color_changed(key, Global.current_theme_colors[key])
 			
+	var curr_scene = get_tree().current_scene
+	var scene_p = curr_scene.scene_file_path if is_instance_valid(curr_scene) else ""
+	if not is_preview and not Global.theme_locked:
+		Global.pick_next_shape_for_level(scene_p)
 	current_shape_index = Global.current_shape_index
 	set_shape(shape_names[current_shape_index], true)
 	
@@ -357,6 +361,8 @@ func respawn() -> void:
 			shadows.modulate.a = shadows.shadow_opacity
 
 	var lvl = get_tree().current_scene
+	if is_instance_valid(lvl) and "is_level_completed" in lvl and lvl.is_level_completed:
+		return
 	if is_instance_valid(lvl) and lvl.has_method("reset_timer"):
 		lvl.reset_timer()
 		shadows.update_shadows(shadows_offset, 0.0)

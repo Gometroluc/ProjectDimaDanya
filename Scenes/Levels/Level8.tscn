@@ -1,4 +1,4 @@
-[gd_scene format=4 uid="uid://ba80ef835x6hr"]
+[gd_scene format=4 uid="uid://htkoegfnmf1c"]
 
 [ext_resource type="Script" uid="uid://cyrogal0mcd8t" path="res://Scripts/Environment/Level.gd" id="1_level"]
 [ext_resource type="Script" uid="uid://p16pu7bgm7e6" path="res://Scripts/Objects/Camera.gd" id="2_camera"]
@@ -17,7 +17,7 @@
 
 [node name="Level2" type="Node2D" unique_id=987123987]
 script = ExtResource("1_level")
-level_title = "introduction"
+level_title = "put it all together"
 
 [node name="PauseUI" type="CanvasLayer" parent="." unique_id=811946264]
 layer = 150
@@ -79,7 +79,7 @@ position = Vector2(-111, 56)
 
 [node name="Portal" parent="." unique_id=741098231 instance=ExtResource("8_lmdar")]
 position = Vector2(-236, 44)
-next_level_path = "uid://cm63hcouc04js"
+next_level_path = "res://Scenes/Levels/Level9.tscn"
 
 [node name="Player" parent="." unique_id=129384756 instance=ExtResource("3_player")]
 position = Vector2(-31, -47)

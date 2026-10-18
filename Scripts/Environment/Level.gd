@@ -1,5 +1,7 @@
 class_name Level extends Node2D
 
+@export_category("Level Settings")
+@export var is_final_level: bool = false
 @export var level_title: String = ""
 
 var death_marker_scene = preload("res://Scenes/GameObjects/Environment/death_marker.tscn")
@@ -54,6 +56,8 @@ func _process(delta: float) -> void:
 			timer_hud.set_time(level_time)
 
 func reset_timer() -> void:
+	if is_level_completed:
+		return
 	level_time = 0.0
 	is_timer_running = false
 	if is_instance_valid(timer_hud):
@@ -83,7 +87,7 @@ func complete_level(next_level_path: String) -> void:
 	is_level_completed = true
 	is_timer_running = false
 	if is_instance_valid(complete_ui):
-		complete_ui.show_complete(get_level_display_name(), level_time, get_leaderboard_key(), next_level_path)
+		complete_ui.show_complete(get_level_display_name(), level_time, get_leaderboard_key(), next_level_path, is_final_level)
 
 func open_leaderboard_view(on_close_cb: Callable = Callable()) -> void:
 	_setup_timer_and_ui()
