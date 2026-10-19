@@ -791,11 +791,6 @@ func reload_scene_smooth(duration: float = 0.30) -> void:
 	var curr_scene = get_tree().current_scene
 	var curr_path = curr_scene.scene_file_path if is_instance_valid(curr_scene) else level_path
 	if not curr_path.is_empty():
-		if "Infinite" in curr_path and not theme_locked:
-			if current_style != "hatched" and has_method("set_style"):
-				set_style("hatched", false)
-			if has_method("set_theme_by_name"):
-				set_theme_by_name("codeboy")
 		change_scene_smooth(curr_path, duration, false, true)
 		return
 	if is_scene_transitioning:

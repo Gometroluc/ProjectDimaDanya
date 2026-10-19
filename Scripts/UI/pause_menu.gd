@@ -157,7 +157,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if get_tree().paused:
-		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_2:
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_1:
+			_on_shape_pressed()
+			get_viewport().set_input_as_handled()
+			return
+		elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_2:
 			_on_palette_pressed()
 			get_viewport().set_input_as_handled()
 			return
@@ -317,7 +321,7 @@ func _on_shape_pressed() -> void:
 	var shapes = ["Square", "Circle", "Triangle", "Star"]
 	var next_idx = (Global.current_shape_index + 1) % shapes.size()
 	Global.current_shape_index = next_idx
-	_pending_shape_change = true
+	_apply_pending_shape_change()
 	_update_shape_button_text()
 
 func _update_shape_button_text() -> void:

@@ -1238,11 +1238,6 @@ func _on_retry_pressed() -> void:
 	if curr_path.is_empty() and "level_path" in Global:
 		curr_path = Global.level_path
 	if not curr_path.is_empty():
-		if "Infinite" in curr_path and not Global.theme_locked:
-			if Global.current_style != "hatched" and Global.has_method("set_style"):
-				Global.set_style("hatched", false)
-			if Global.has_method("set_theme_by_name"):
-				Global.set_theme_by_name("codeboy")
 		_transition_to_scene(curr_path, false, true)
 
 func _on_menu_pressed() -> void:

@@ -55,12 +55,6 @@ const ARENA_HALF_H: float = 67.0
 const SHADOW_OPACITY: float = 0.35
 
 func _ready() -> void:
-	if not Global.theme_locked:
-		if Global.current_style != "hatched" and Global.has_method("set_style"):
-			Global.set_style("hatched", false)
-		if Global.has_method("set_theme_by_name"):
-			Global.set_theme_by_name("codeboy")
-
 	_setup_paper_background()
 	_setup_arena_layers()
 	_setup_boundary_walls()

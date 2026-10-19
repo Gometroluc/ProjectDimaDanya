@@ -7,10 +7,14 @@ extends Node2D
 
 @onready var main_buttons_container: Control = main_control.find_child("Buttons", true, false) if is_instance_valid(main_control) else null
 @onready var btn_play: Button = main_control.find_child("Play", true, false) if is_instance_valid(main_control) else null
-@onready var btn_infinite: Button = main_control.find_child("Infinite", true, false) if is_instance_valid(main_control) else null
-@onready var btn_levels: Button = main_control.find_child("Levels", true, false) if is_instance_valid(main_control) else null
 @onready var btn_leaderboard: Button = main_control.find_child("Leaderboard", true, false) if is_instance_valid(main_control) else null
 @onready var btn_options: Button = main_control.find_child("Options", true, false) if is_instance_valid(main_control) else null
+
+@onready var play_buttons_container: Control = main_control.find_child("PlayButtons", true, false) if is_instance_valid(main_control) else null
+@onready var btn_regular: Button = main_control.find_child("Regular", true, false) if is_instance_valid(main_control) else null
+@onready var btn_infinite: Button = main_control.find_child("Infinite", true, false) if is_instance_valid(main_control) else null
+@onready var btn_levels: Button = main_control.find_child("Levels", true, false) if is_instance_valid(main_control) else null
+@onready var btn_back_play: Button = main_control.find_child("BackPlay", true, false) if is_instance_valid(main_control) else null
 
 @onready var level_select: LevelSelect = main_control.find_child("LevelSelect", true, false) if is_instance_valid(main_control) else null
 @onready var selection_indicator: Control = main_control.find_child("Selection", true, false) if is_instance_valid(main_control) else null
@@ -33,6 +37,7 @@ var leaderboard_browser: LevelCompleteUI = null
 
 var is_customizing: bool = false
 var is_in_theme_menu: bool = false
+var is_in_play_menu: bool = false
 var is_transitioning: bool = false
 var is_magnified: bool = false
 var is_mouse_over_player: bool = false
@@ -60,10 +65,13 @@ func _ready() -> void:
 		title_container = main_control.find_child("TitleContainer", true, false)
 		main_buttons_container = main_control.find_child("Buttons", true, false)
 		btn_play = main_control.find_child("Play", true, false)
-		btn_infinite = main_control.find_child("Infinite", true, false)
-		btn_levels = main_control.find_child("Levels", true, false)
 		btn_leaderboard = main_control.find_child("Leaderboard", true, false)
 		btn_options = main_control.find_child("Options", true, false)
+		play_buttons_container = main_control.find_child("PlayButtons", true, false)
+		btn_regular = main_control.find_child("Regular", true, false)
+		btn_infinite = main_control.find_child("Infinite", true, false)
+		btn_levels = main_control.find_child("Levels", true, false)
+		btn_back_play = main_control.find_child("BackPlay", true, false)
 		options_buttons_container = main_control.find_child("OptionsButtons", true, false)
 		btn_shape = main_control.find_child("Shape", true, false)
 		btn_theme = main_control.find_child("Theme", true, false)
@@ -104,14 +112,18 @@ func _ready() -> void:
 	await get_tree().process_frame
 	if is_instance_valid(btn_play):
 		btn_play.pressed.connect(_on_play_pressed)
-	if is_instance_valid(btn_infinite):
-		btn_infinite.pressed.connect(_on_infinite_pressed)
-	if is_instance_valid(btn_levels):
-		btn_levels.pressed.connect(_on_levels_pressed)
 	if is_instance_valid(btn_leaderboard):
 		btn_leaderboard.pressed.connect(_on_leaderboard_pressed)
 	if is_instance_valid(btn_options):
 		btn_options.pressed.connect(_on_options_pressed)
+	if is_instance_valid(btn_regular):
+		btn_regular.pressed.connect(_on_regular_pressed)
+	if is_instance_valid(btn_infinite):
+		btn_infinite.pressed.connect(_on_infinite_pressed)
+	if is_instance_valid(btn_levels):
+		btn_levels.pressed.connect(_on_levels_pressed)
+	if is_instance_valid(btn_back_play):
+		btn_back_play.pressed.connect(_on_back_play)
 		
 	if is_instance_valid(level_select):
 		level_select.back_pressed.connect(_on_back_to_main)
@@ -343,6 +355,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			_on_back_to_main()
 			get_viewport().set_input_as_handled()
 			return
+		elif is_in_play_menu:
+			_on_back_play()
+			get_viewport().set_input_as_handled()
+			return
 
 	if event.is_action_pressed("ui_up") or event.is_action_pressed("ui_down") or event.is_action_pressed("ui_focus_next") or event.is_action_pressed("ui_focus_prev") or (event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_W or event.keycode == KEY_S or event.keycode == KEY_UP or event.keycode == KEY_DOWN or event.keycode == KEY_TAB)):
 		var current_focus = get_viewport().gui_get_focus_owner()
@@ -355,6 +371,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			elif is_customizing:
 				if is_instance_valid(btn_shape):
 					btn_shape.grab_focus()
+					get_viewport().set_input_as_handled()
+					return
+			elif is_in_play_menu:
+				if is_instance_valid(btn_regular):
+					btn_regular.grab_focus()
 					get_viewport().set_input_as_handled()
 					return
 			else:
@@ -461,6 +482,22 @@ func _on_lock_pressed() -> void:
 		_update_lock_text(is_locked)
 
 func _on_play_pressed() -> void:
+	is_in_play_menu = true
+	if is_instance_valid(main_buttons_container):
+		main_buttons_container.hide()
+	if is_instance_valid(play_buttons_container):
+		play_buttons_container.show()
+	_clear_focus()
+
+func _on_back_play() -> void:
+	is_in_play_menu = false
+	if is_instance_valid(play_buttons_container):
+		play_buttons_container.hide()
+	if is_instance_valid(main_buttons_container):
+		main_buttons_container.show()
+	_clear_focus()
+
+func _on_regular_pressed() -> void:
 	var global_node = get_node_or_null("/root/Global")
 	var target_scene = "res://Scenes/Levels/Level1.tscn"
 	if is_instance_valid(global_node) and "saved_level_path" in global_node and global_node.saved_level_path != "" and not global_node.saved_level_path.ends_with("InfiniteMode.tscn") and ResourceLoader.exists(global_node.saved_level_path):
@@ -475,11 +512,6 @@ func _on_infinite_pressed() -> void:
 	var global_node = get_node_or_null("/root/Global")
 	if is_instance_valid(global_node):
 		global_node.level_path = ""
-		if not global_node.theme_locked:
-			if global_node.has_method("set_style"):
-				global_node.set_style("hatched", false)
-			if global_node.has_method("set_theme_by_name"):
-				global_node.set_theme_by_name("codeboy")
 		if global_node.has_method("change_scene_smooth"):
 			global_node.change_scene_smooth(path)
 			return
@@ -500,6 +532,8 @@ func _load_level(path: String) -> void:
 func _on_levels_pressed() -> void:
 	if is_instance_valid(main_buttons_container):
 		main_buttons_container.hide()
+	if is_instance_valid(play_buttons_container):
+		play_buttons_container.hide()
 	if is_instance_valid(options_buttons_container):
 		options_buttons_container.hide()
 	if is_instance_valid(theme_buttons_container):
@@ -523,6 +557,8 @@ func _on_levels_pressed() -> void:
 func _on_leaderboard_pressed() -> void:
 	if is_instance_valid(main_buttons_container):
 		main_buttons_container.hide()
+	if is_instance_valid(play_buttons_container):
+		play_buttons_container.hide()
 	if is_instance_valid(options_buttons_container):
 		options_buttons_container.hide()
 	if is_instance_valid(theme_buttons_container):
@@ -573,8 +609,11 @@ func _on_back_from_leaderboard() -> void:
 func _on_options_pressed() -> void:
 	is_customizing = true
 	is_in_theme_menu = false
+	is_in_play_menu = false
 	if is_instance_valid(main_buttons_container):
 		main_buttons_container.hide()
+	if is_instance_valid(play_buttons_container):
+		play_buttons_container.hide()
 	if is_instance_valid(level_select):
 		level_select.close()
 	if is_instance_valid(theme_buttons_container):
@@ -616,6 +655,7 @@ func _enter_customization_view() -> void:
 func _on_back_to_main() -> void:
 	is_customizing = false
 	is_in_theme_menu = false
+	is_in_play_menu = false
 	is_btn_shape_hovered = false
 	is_mouse_over_player = false
 	set_magnified(false)
@@ -626,6 +666,8 @@ func _on_back_to_main() -> void:
 		theme_buttons_container.hide()
 	if is_instance_valid(options_buttons_container):
 		options_buttons_container.hide()
+	if is_instance_valid(play_buttons_container):
+		play_buttons_container.hide()
 	if is_instance_valid(title):
 		title.show()
 	if is_instance_valid(selection_indicator):

@@ -12,6 +12,8 @@ extends Area2D
 func _ready():
 	if not Engine.is_editor_hint():
 		if poly:
+			poly.global_position = global_position
+			poly.global_rotation = global_rotation
 			poly.visible = true
 			shadow_generator.set_poly(poly)
 			

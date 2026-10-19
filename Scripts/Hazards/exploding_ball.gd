@@ -387,9 +387,6 @@ func _animate_bounce_step(progress: float, start_pos: Vector2, target_pos: Vecto
 					last_bounce_phase = 2
 					_play_bounce_impact(0.55, false)
 		else:
-			# Default: 2 bounces
-			# Stage 1 (0.0 to 0.68): rush in from behind the camera (huge -> normal)
-			# Stage 2 (0.68 to 1.0): small ground settling rebound
 			if progress < 0.68:
 				var u = progress / 0.68
 				var fall_factor = pow(1.0 - u, 2.5)
@@ -414,12 +411,6 @@ func _animate_bounce_step(progress: float, start_pos: Vector2, target_pos: Vecto
 		current_jump_scale = 1.0 + (jump_magnification - 1.0) * arc
 		normalized_alt = arc
 	elif bounces == 3:
-		# Discrete 3-bounce friction model:
-		# Bounce 1 (progress in [0.0, 0.55)): steady high speed covering 64% of distance
-		# Impact 1 (progress = 0.55): hits ground, audio + squash, floor friction cuts speed
-		# Bounce 2 (progress in [0.55, 0.82)): steady medium speed covering next 24% of distance
-		# Impact 2 (progress = 0.82): hits ground, audio + squash, floor friction cuts speed again
-		# Bounce 3 (progress in [0.82, 1.0]): steady low speed covering final 12% of distance
 		if progress < 0.55:
 			var u = progress / 0.55
 			ground_factor = u * 0.64
@@ -445,11 +436,6 @@ func _animate_bounce_step(progress: float, start_pos: Vector2, target_pos: Vecto
 				last_bounce_phase = 2
 				_play_bounce_impact(0.55, false)
 	else:
-		# Standard 2 bounces matching JumpPad / BouncePad
-		# Discrete per-bounce friction model:
-		# Bounce 1 (progress in [0.0, 0.65)): travels at steady high velocity covering 78% of distance
-		# Impact 1 (progress = 0.65): strikes ground, audio + squash, floor friction cuts speed by ~48%
-		# Bounce 2 (progress in [0.65, 1.0]): travels at steady lower velocity covering remaining 22% of distance
 		if progress < 0.65:
 			var u = progress / 0.65
 			ground_factor = u * 0.78
@@ -469,11 +455,9 @@ func _animate_bounce_step(progress: float, start_pos: Vector2, target_pos: Vecto
 	if not is_sky_drop:
 		current_ground = start_pos.lerp(target_pos, clampf(ground_factor, 0.0, 1.0))
 
-	# Ground position stays true to top-down floor plane
 	global_position = current_ground
 	poly.global_position = current_ground + Vector2(0, -normalized_alt * perspective_lift)
 	
-	# Scale swells towards camera/player, blended with elastic impact squash
 	var effective_scale_x = current_jump_scale * impact_squash.x
 	var effective_scale_y = current_jump_scale * impact_squash.y
 	poly.scale = Vector2(effective_scale_x, effective_scale_y)
@@ -489,7 +473,6 @@ func _animate_bounce_step(progress: float, start_pos: Vector2, target_pos: Vecto
 			shadow_generator.shadow_opacity = 0.35 * sky_shadow_alpha
 
 func _play_bounce_impact(strength_factor: float = 1.0, is_final_landing: bool = false) -> void:
-	# Deep punchy bounce sound matching Bounced.gd (pitch ~0.38 to 0.46)
 	var pitch = lerpf(0.46, 0.38, clampf(strength_factor, 0.0, 1.2))
 	var vol = -2.5 + strength_factor * 1.5
 	play_bounce_sound(vol, pitch)
@@ -499,13 +482,11 @@ func _play_bounce_impact(strength_factor: float = 1.0, is_final_landing: bool = 
 
 	squash_tween = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_STOP)
 	if is_final_landing:
-		# Multi-stage organic elastic settling ripple so it smoothly dampens into place without freezing
 		squash_tween.tween_property(self, "impact_squash", Vector2(1.26, 0.76), 0.05).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		squash_tween.tween_property(self, "impact_squash", Vector2(0.94, 1.06), 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 		squash_tween.tween_property(self, "impact_squash", Vector2(1.03, 0.97), 0.10).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 		squash_tween.tween_property(self, "impact_squash", Vector2.ONE, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	else:
-		# Mid-flight bounce squash
 		var squash_x = 1.0 + 0.22 * strength_factor
 		var squash_y = 1.0 - 0.18 * strength_factor
 		squash_tween.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_ELASTIC)
@@ -654,13 +635,10 @@ func play_explosion_sound() -> void:
 		var dc_tw = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_STOP)
 		dc_tw.tween_property(danger_circle, "modulate:a", 0.0, 0.04)
 
-	# 1. Fireball / Flash core expanding and collapsing
 	_spawn_explosion_core()
 
-	# 2. Debris sparks shooting outward radially
 	_spawn_explosion_shards()
 
-	# 3. Expanding shockwave ring with dynamic tapering line width
 	_animate_shockwaves()
 
 	await explode_tween.finished
@@ -684,7 +662,6 @@ func _play_layered_explosion_audio() -> void:
 	if not is_instance_valid(parent_node):
 		parent_node = get_tree().root
 
-	# Layer 1: Deep sub bass impact rumble
 	var sub_sound = AudioStreamPlayer.new()
 	sub_sound.stream = audio_stream
 	sub_sound.bus = &"Master"
@@ -698,7 +675,6 @@ func _play_layered_explosion_audio() -> void:
 	sub_tw.tween_property(sub_sound, "pitch_scale", 0.05, 0.32).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	sub_sound.finished.connect(sub_sound.queue_free)
 
-	# Layer 2: Sharp detonation crack transient
 	var crack_sound = AudioStreamPlayer.new()
 	crack_sound.stream = audio_stream
 	crack_sound.bus = &"Master"

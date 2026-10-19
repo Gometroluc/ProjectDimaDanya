@@ -62,7 +62,13 @@ func set_poly(polygon):
 		shadow = Polygon2D.new()
 		shadow.polygon = orig_polygon.duplicate()
 		shadow.color = Color.BLACK
+		shadow.visible = false
+		shadow.modulate.a = 0.0
+		shadow.global_position = poly.global_position + shadows_offset
+		shadow.global_scale = poly.global_scale * shadow_scale_mult
+		shadow.global_rotation = poly.global_rotation
 		_update_shadow_style()
+		shadow.visible = false
 		canvas.call_deferred("add_child", shadow)
 
 func hide_shadow() -> void:
@@ -118,14 +124,13 @@ func _process(delta):
 	var parent_node = poly.get_parent()
 	if is_instance_valid(parent_node) and parent_node is CanvasItem:
 		eff_alpha *= parent_node.modulate.a
-	if not is_active or not poly.visible or not poly.is_visible_in_tree() or eff_alpha <= 0.01:
+	if not is_active or not poly.visible or not poly.is_visible_in_tree() or eff_alpha <= 0.01 or poly.scale.length_squared() <= 0.0001:
 		shadow.visible = false
 		return
 
 	var global_node = get_node_or_null("/root/Global")
 	var is_hatch = is_instance_valid(global_node) and global_node.has_method("is_hatch_theme") and global_node.is_hatch_theme()
 
-	shadow.visible = true
 	shadow.global_rotation = poly.global_rotation
 	if jump_scale > 1.001:
 		shadow.global_scale = (poly.global_scale / jump_scale) * shadow_scale_mult
@@ -153,6 +158,7 @@ func _process(delta):
 				break
 				
 	shadow.global_position = final_pos + lava_offset
+	shadow.visible = true
 
 	var orig = orig_polygon if orig_polygon.size() > 0 else poly.polygon
 	if is_hatch:
