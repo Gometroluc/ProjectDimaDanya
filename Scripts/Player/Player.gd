@@ -62,8 +62,12 @@ func _ready() -> void:
 			
 	var curr_scene = get_tree().current_scene
 	var scene_p = curr_scene.scene_file_path if is_instance_valid(curr_scene) else ""
-	if not is_preview and not Global.theme_locked:
-		Global.pick_next_shape_for_level(scene_p)
+	var is_infinite = ("Infinite" in scene_p)
+	if not is_preview:
+		if is_infinite:
+			Global.current_shape_index = (Global.current_shape_index + 1 + (randi() % 3)) % 4
+		elif not Global.theme_locked:
+			Global.pick_next_shape_for_level(scene_p)
 	current_shape_index = Global.current_shape_index
 	set_shape(shape_names[current_shape_index], true)
 	

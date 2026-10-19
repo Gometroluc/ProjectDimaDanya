@@ -55,10 +55,11 @@ const ARENA_HALF_H: float = 67.0
 const SHADOW_OPACITY: float = 0.35
 
 func _ready() -> void:
-	var is_entering_infinite = (Global.level_path != scene_file_path)
-	if is_entering_infinite and not Global.theme_locked and Global.current_style != "hatched":
-		if Global.has_method("set_style"):
+	if not Global.theme_locked:
+		if Global.current_style != "hatched" and Global.has_method("set_style"):
 			Global.set_style("hatched", false)
+		if Global.has_method("set_theme_by_name"):
+			Global.set_theme_by_name("codeboy")
 
 	_setup_paper_background()
 	_setup_arena_layers()
@@ -231,12 +232,10 @@ func _get_paper_lava_color(base_color: Color) -> Color:
 func _get_hazard_color() -> Color:
 	if _is_paper_style():
 		return Color(0.85, 0.22, 0.18, 1.0)
-	if _is_hatch_style():
-		return Global.current_theme_colors.get("main", Color.WHITE)
-	return Global.current_theme_colors.get("error", Color("#ea3352"))
+	return Global.current_theme_colors.get("error", Color("#f92672"))
 
 func _get_lava_color() -> Color:
-	var base_err = Global.current_theme_colors.get("errorExtra", Color("#fd971f"))
+	var base_err = Global.current_theme_colors.get("errorExtra", Color("#ea3352"))
 	if _is_paper_style():
 		return _get_paper_lava_color(base_err)
 	return base_err
@@ -487,17 +486,6 @@ func _spawn_floor_opening(diff: float, ramp: float, player: Node2D) -> void:
 	warn_outline.points = full_pts
 	root.add_child(warn_outline)
 
-	var seam_line = Line2D.new()
-	seam_line.width = 1.0
-	if kind == "trench" or kind == "quad":
-		if split_vertical:
-			seam_line.points = PackedVector2Array([Vector2(0.0, -half_size.y), Vector2(0.0, half_size.y)])
-		else:
-			seam_line.points = PackedVector2Array([Vector2(-half_size.x, 0.0), Vector2(half_size.x, 0.0)])
-	elif base_vertices.size() >= 3:
-		seam_line.points = PackedVector2Array([base_vertices[0] * 0.75, -base_vertices[0] * 0.75])
-	root.add_child(seam_line)
-
 	var lava_poly = Polygon2D.new()
 	lava_poly.visible = false
 	root.add_child(lava_poly)
@@ -522,7 +510,6 @@ func _spawn_floor_opening(diff: float, ramp: float, player: Node2D) -> void:
 		"current_pts": PackedVector2Array(),
 		"warn_poly": warn_poly,
 		"warn_outline": warn_outline,
-		"seam_line": seam_line,
 		"lava_poly": lava_poly,
 		"rim_poly": rim_poly
 	}
@@ -555,13 +542,13 @@ func _style_pit_nodes(p: Dictionary) -> void:
 	var pit_line_col = haz_col.lerp(pit_warn_col, 0.35) if is_paper else haz_col
 	var warn_poly = p["warn_poly"]
 	var warn_outline = p["warn_outline"]
-	var seam_line = p["seam_line"]
 	var lava_poly = p["lava_poly"]
 	var rim_poly = p["rim_poly"]
 
 	if is_instance_valid(warn_poly):
 		if is_paper:
-			warn_poly.material = paper_lava_mat
+			warn_poly.material = null
+			warn_poly.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 			warn_poly.color = Color(pit_warn_col.r, pit_warn_col.g, pit_warn_col.b, 0.44)
 		elif is_hatch:
 			warn_poly.material = _get_preview_fill_hatch_mat()
@@ -571,31 +558,24 @@ func _style_pit_nodes(p: Dictionary) -> void:
 			warn_poly.color = Color(haz_col.r, haz_col.g, haz_col.b, 0.14)
 	if is_instance_valid(warn_outline):
 		if is_paper:
-			warn_outline.material = paper_enemy_mat
+			warn_outline.material = null
 			warn_outline.width = 1.6
-			warn_outline.joint_mode = Line2D.LINE_JOINT_ROUND
-			warn_outline.default_color = Color(pit_line_col.r, pit_line_col.g, pit_line_col.b, 0.85)
+			warn_outline.joint_mode = Line2D.LINE_JOINT_SHARP
+			warn_outline.sharp_limit = 3.0
+			warn_outline.begin_cap_mode = Line2D.LINE_CAP_NONE
+			warn_outline.end_cap_mode = Line2D.LINE_CAP_NONE
+			warn_outline.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			warn_outline.default_color = Color(pit_line_col.r, pit_line_col.g, pit_line_col.b, 0.95)
 		elif is_hatch:
 			warn_outline.material = _get_preview_line_hatch_mat()
 			warn_outline.width = 1.6
+			warn_outline.joint_mode = Line2D.LINE_JOINT_ROUND
 			warn_outline.default_color = Color(haz_col.r, haz_col.g, haz_col.b, 0.90)
 		else:
 			warn_outline.material = null
 			warn_outline.width = 1.2
+			warn_outline.joint_mode = Line2D.LINE_JOINT_ROUND
 			warn_outline.default_color = Color(haz_col.r, haz_col.g, haz_col.b, 0.78)
-	if is_instance_valid(seam_line):
-		if is_paper:
-			seam_line.material = paper_enemy_mat
-			seam_line.width = 1.3
-			seam_line.default_color = Color(pit_line_col.r, pit_line_col.g, pit_line_col.b, 0.68)
-		elif is_hatch:
-			seam_line.material = _get_preview_line_hatch_mat()
-			seam_line.width = 1.4
-			seam_line.default_color = Color(haz_col.r, haz_col.g, haz_col.b, 0.72)
-		else:
-			seam_line.material = null
-			seam_line.width = 1.0
-			seam_line.default_color = Color(haz_col.r, haz_col.g, haz_col.b, 0.55)
 
 	if is_instance_valid(lava_poly):
 		if is_paper:
@@ -621,16 +601,27 @@ func _style_pit_nodes(p: Dictionary) -> void:
 func _style_telegraph_node(node: Node) -> void:
 	if not is_instance_valid(node):
 		return
+	var is_pad = node.has_meta("is_pad_preview")
 	var is_paper = _is_paper_style()
 	var is_hatch = _is_hatch_style() and not is_paper
-	var fill_mat = paper_lava_mat if is_paper else (_get_preview_fill_hatch_mat() if is_hatch else null)
-	var line_mat = paper_enemy_mat if is_paper else (_get_preview_line_hatch_mat() if is_hatch else null)
+	var fill_mat = null if (is_paper or is_pad) else (_get_preview_fill_hatch_mat() if is_hatch else null)
+	var line_mat = null if (is_paper or is_pad) else (_get_preview_line_hatch_mat() if is_hatch else null)
+	if not is_pad and is_paper:
+		fill_mat = paper_lava_mat
+		line_mat = paper_enemy_mat
 	for child in node.get_children():
 		if child is Line2D:
 			child.material = line_mat
-			child.joint_mode = Line2D.LINE_JOINT_ROUND
-			child.begin_cap_mode = Line2D.LINE_CAP_ROUND
-			child.end_cap_mode = Line2D.LINE_CAP_ROUND
+			if is_paper or is_pad:
+				child.joint_mode = Line2D.LINE_JOINT_SHARP
+				child.sharp_limit = 3.0
+				child.begin_cap_mode = Line2D.LINE_CAP_NONE
+				child.end_cap_mode = Line2D.LINE_CAP_NONE
+				child.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			else:
+				child.joint_mode = Line2D.LINE_JOINT_ROUND
+				child.begin_cap_mode = Line2D.LINE_CAP_ROUND
+				child.end_cap_mode = Line2D.LINE_CAP_ROUND
 		elif child is Polygon2D:
 			if child.name == "PreviewFill":
 				child.material = fill_mat
@@ -662,22 +653,20 @@ func _update_pits(delta: float, player: Node2D) -> void:
 
 		if phase == "warn":
 			var progress = clampf(t / p["warn_dur"], 0.0, 1.0)
-			var pulse = 0.5 + 0.5 * sin(t * (9.0 + progress * 20.0))
+			var opp = lerpf(0.18, 1.0, pow(progress, 1.6))
+			var pulse = 0.5 + (0.2 + 0.3 * progress) * sin(t * (7.0 + progress * 22.0))
 			var haz_col = _get_hazard_color()
 			var fill_col = _get_lava_color() if is_paper else haz_col
 			var line_col = haz_col.lerp(fill_col, 0.35) if is_paper else haz_col
-			var fill_a = lerpf(0.28, 0.62, pulse) if is_paper else (lerpf(0.24, 0.65, pulse) if is_hatch else lerpf(0.07, 0.25, pulse))
-			var out_a = lerpf(0.52, 0.96, pulse) if is_paper else (lerpf(0.45, 1.0, pulse) if is_hatch else lerpf(0.32, 0.92, pulse))
-			var seam_a = lerpf(0.38, 0.85, pulse) if is_paper else (lerpf(0.35, 0.90, pulse) if is_hatch else lerpf(0.22, 0.80, pulse))
+			var fill_a = (lerpf(0.28, 0.64, pulse) if is_paper else (lerpf(0.24, 0.65, pulse) if is_hatch else lerpf(0.08, 0.26, pulse))) * opp
+			var out_a = (lerpf(0.52, 0.98, pulse) if is_paper else (lerpf(0.48, 1.0, pulse) if is_hatch else lerpf(0.35, 0.95, pulse))) * opp
 			p["warn_poly"].color = Color(fill_col.r, fill_col.g, fill_col.b, fill_a)
 			p["warn_outline"].default_color = Color(line_col.r, line_col.g, line_col.b, out_a)
-			p["seam_line"].default_color = Color(line_col.r, line_col.g, line_col.b, seam_a)
 			if t >= p["warn_dur"]:
 				p["phase"] = "opening"
 				p["timer"] = 0.0
 				p["warn_poly"].visible = false
 				p["warn_outline"].visible = false
-				p["seam_line"].visible = false
 				p["lava_poly"].visible = true
 				p["rim_poly"].visible = true
 				p["lava_poly"].modulate.a = 1.0
@@ -949,19 +938,26 @@ func _spawn_rotating_laser_telegraph(diff: float, ramp: float) -> void:
 
 func _update_telegraphs(delta: float) -> void:
 	var haz_col = _get_hazard_color()
+	var pad_col = _get_pad_color()
 	var is_paper = _is_paper_style()
 	var is_hatch = _is_hatch_style() and not is_paper
-	var fill_col = _get_lava_color() if is_paper else haz_col
 	for i in range(active_telegraphs.size() - 1, -1, -1):
 		var tg = active_telegraphs[i]
 		tg["timer"] += delta
 		var t: float = tg["timer"]
 		var dur: float = tg["duration"]
 		var progress = clampf(t / dur, 0.0, 1.0)
-		var pulse = 0.5 + 0.5 * sin(t * (10.0 + progress * 24.0))
-		var line_a = lerpf(0.48, 0.96, pulse) if is_paper else (lerpf(0.45, 1.0, pulse) if is_hatch else lerpf(0.22, 0.92, pulse))
-		var fill_a = lerpf(0.22, 0.50, pulse) if is_paper else (lerpf(0.22, 0.58, pulse) if is_hatch else lerpf(0.05, 0.16, pulse))
-		var col = Color(haz_col.r, haz_col.g, haz_col.b, line_a)
+		var opp = lerpf(0.20, 1.0, pow(progress, 1.6))
+		var pulse = 0.5 + (0.2 + 0.3 * progress) * sin(t * (7.0 + progress * 24.0))
+		var is_pad = (tg.get("type", "") == "pad_preview")
+		var target_col = pad_col if is_pad else haz_col
+		var fill_base_col = pad_col if is_pad else (_get_lava_color() if is_paper else haz_col)
+		var line_a = (lerpf(0.48, 0.98, pulse) if is_paper else (lerpf(0.45, 1.0, pulse) if is_hatch else lerpf(0.24, 0.94, pulse))) * opp
+		var fill_a = (lerpf(0.22, 0.52, pulse) if is_paper else (lerpf(0.22, 0.58, pulse) if is_hatch else lerpf(0.06, 0.18, pulse))) * opp
+		if is_pad:
+			fill_a = lerpf(0.18, 0.46, pulse) * opp
+			line_a = lerpf(0.55, 1.0, pulse) * opp
+		var col = Color(target_col.r, target_col.g, target_col.b, line_a)
 
 		if is_instance_valid(tg["node"]):
 			if is_paper:
@@ -973,7 +969,7 @@ func _update_telegraphs(delta: float) -> void:
 					child.default_color = col
 				elif child is Polygon2D:
 					if child.name == "PreviewFill":
-						child.color = Color(fill_col.r, fill_col.g, fill_col.b, fill_a)
+						child.color = Color(fill_base_col.r, fill_base_col.g, fill_base_col.b, fill_a)
 					else:
 						child.color = col
 
@@ -987,6 +983,12 @@ func _update_telegraphs(delta: float) -> void:
 				_activate_shard_from_telegraph(tg)
 			elif t_type == "ball_preview":
 				_activate_ball_from_telegraph(tg)
+				active_telegraphs.remove_at(i)
+				continue
+			elif t_type == "pad_preview":
+				_activate_pad_from_telegraph(tg)
+				if is_instance_valid(tg["node"]):
+					tg["node"].queue_free()
 				active_telegraphs.remove_at(i)
 				continue
 
@@ -1338,16 +1340,17 @@ func _activate_shard_from_telegraph(tg: Dictionary) -> void:
 func _style_shard_nodes(s: Dictionary) -> void:
 	var body = s["body"]
 	var shadow = s["shadow"]
+	var star_col = _get_lava_color()
 	if is_instance_valid(body):
 		if _is_paper_style():
 			body.material = paper_enemy_mat
-			body.color = Global.current_theme_colors.get("error", Color(0.85, 0.22, 0.18, 1.0))
+			body.color = star_col
 		elif _is_hatch_style():
 			body.material = _get_shard_hatch_mat()
-			body.color = _get_hazard_color()
+			body.color = star_col
 		else:
 			body.material = null
-			body.color = _get_hazard_color()
+			body.color = star_col
 	if is_instance_valid(shadow):
 		if _is_hatch_style() and not _is_paper_style():
 			shadow.material = _get_shadow_hatch_mat()
@@ -1384,8 +1387,25 @@ func _update_active_shards(delta: float, player: Node2D) -> void:
 			root.queue_free()
 			active_shards.remove_at(i)
 
+func _count_pad_previews() -> int:
+	var count = 0
+	for tg in active_telegraphs:
+		if tg.get("type", "") == "pad_preview":
+			count += 1
+	return count
+
+func _get_pad_color() -> Color:
+	if _is_paper_style():
+		return Color(0.18, 0.52, 0.88, 1.0)
+	var pad_col = Global.current_theme_colors.get("caret", Color(0.35, 0.75, 0.95))
+	var haz_col = _get_hazard_color()
+	var diff = absf(pad_col.r - haz_col.r) + absf(pad_col.g - haz_col.g) + absf(pad_col.b - haz_col.b)
+	if diff < 0.35:
+		return Global.current_theme_colors.get("main", Color(0.35, 0.75, 0.95))
+	return pad_col
+
 func _spawn_helpful_pad() -> void:
-	if active_pads.size() >= 5:
+	if active_pads.size() + _count_pad_previews() >= 5:
 		return
 
 	var pos = Vector2(randf_range(-88.0, 88.0), randf_range(-40.0, 40.0))
@@ -1396,10 +1416,94 @@ func _spawn_helpful_pad() -> void:
 			break
 
 	var is_jump = randf() < 0.78
+	var rot = 0.0 if is_jump else randf_range(0.0, TAU)
+	_spawn_pad_preview(pos, is_jump, rot)
+
+func _spawn_pad_preview(pos: Vector2, is_jump: bool, rot: float) -> void:
+	var node = Node2D.new()
+	node.position = pos
+	node.rotation = rot
+	node.set_meta("is_pad_preview", true)
+	telegraphs_root.add_child(node)
+
+	var pad_col = _get_pad_color()
+	var is_paper = _is_paper_style()
+	var is_hatch = _is_hatch_style() and not is_paper
+
+	var fill_poly = Polygon2D.new()
+	fill_poly.name = "PreviewFill"
+	var outline = Line2D.new()
+	outline.name = "PreviewOutline"
+	outline.closed = true
+	outline.width = 1.4
+
+	if is_jump:
+		var pts = PackedVector2Array()
+		var segs = 16
+		var r = 12.0
+		for i in range(segs):
+			var a = (float(i) / float(segs)) * TAU
+			pts.append(Vector2(cos(a) * r, sin(a) * r))
+		fill_poly.polygon = pts
+		outline.points = pts
+
+		var icon = Line2D.new()
+		icon.name = "PadIcon"
+		icon.points = PackedVector2Array([Vector2(-4.0, 2.0), Vector2(0.0, -3.0), Vector2(4.0, 2.0)])
+		icon.width = 1.2
+		icon.default_color = pad_col
+		node.add_child(icon)
+	else:
+		var hw = 16.0
+		var hh = 1.5
+		var pts = PackedVector2Array([
+			Vector2(-hw, -hh),
+			Vector2(hw, -hh),
+			Vector2(hw, hh),
+			Vector2(-hw, hh)
+		])
+		fill_poly.polygon = pts
+		outline.points = pts
+
+	fill_poly.color = Color(pad_col.r, pad_col.g, pad_col.b, 0.28)
+	outline.default_color = Color(pad_col.r, pad_col.g, pad_col.b, 0.90)
+
+	if is_paper:
+		fill_poly.material = null
+		fill_poly.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		outline.material = null
+		outline.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		outline.joint_mode = Line2D.LINE_JOINT_SHARP
+	elif is_hatch:
+		fill_poly.material = _get_preview_fill_hatch_mat()
+		outline.material = _get_preview_line_hatch_mat()
+	else:
+		fill_poly.material = null
+		outline.material = null
+
+	node.add_child(fill_poly)
+	node.add_child(outline)
+
+	_play_sfx_sweep(0.75, 1.25, 0.12, -22.0)
+
+	active_telegraphs.append({
+		"type": "pad_preview",
+		"duration": 1.05,
+		"timer": 0.0,
+		"node": node,
+		"pos": pos,
+		"is_jump": is_jump,
+		"rot": rot
+	})
+
+func _activate_pad_from_telegraph(tg: Dictionary) -> void:
+	if active_pads.size() >= 5:
+		return
+	var is_jump: bool = tg["is_jump"]
 	var pad = (jump_pad_scene if is_jump else bounce_pad_scene).instantiate()
-	pad.position = pos
+	pad.position = tg["pos"]
 	if not is_jump:
-		pad.rotation = randf_range(0.0, TAU)
+		pad.rotation = tg["rot"]
 	hazards_container.add_child(pad)
 	_play_sfx_sweep(0.92, 1.58, 0.16, -15.0, Tween.TRANS_BACK, Tween.EASE_OUT)
 
@@ -1510,13 +1614,184 @@ func _play_laser_fire_sfx(is_rotating: bool = false) -> void:
 	s_tw.tween_property(sub, "pitch_scale", 0.18, 0.16).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	sub.finished.connect(sub.queue_free)
 
+func _exit_tree() -> void:
+	Engine.time_scale = 1.0
+	var cam = get_node_or_null("Camera")
+	if is_instance_valid(cam):
+		cam.zoom = Vector2.ONE
+
 func _shake_camera(duration: float, magnitude: float) -> void:
 	var cam = get_node_or_null("Camera")
 	if is_instance_valid(cam) and cam.has_method("shake"):
-		cam.shake(duration, magnitude)
+		cam.shake(magnitude, 12.0)
 
 func on_player_died() -> void:
 	is_game_over = true
+
+func start_custom_player_death(dead_player: Player) -> bool:
+	if is_game_over:
+		return true
+	is_game_over = true
+
+	var death_pos = dead_player.global_position if is_instance_valid(dead_player) else Vector2.ZERO
+	var cam = get_node_or_null("Camera")
+	var orig_zoom = cam.zoom if is_instance_valid(cam) else Vector2.ONE
+	var orig_cam_pos = cam.position if is_instance_valid(cam) else Vector2.ZERO
+
+	if is_instance_valid(dead_player):
+		if is_instance_valid(dead_player.visuals):
+			var dissolve_tw = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS).set_parallel(true)
+			dissolve_tw.tween_property(dead_player.visuals, "scale", Vector2.ZERO, 0.70).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+			dissolve_tw.tween_property(dead_player.visuals, "modulate:a", 0.0, 0.70).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		if is_instance_valid(dead_player.foreground_visuals):
+			dead_player.foreground_visuals.visible = false
+
+	var death_canvas = CanvasLayer.new()
+	death_canvas.layer = 180
+	death_canvas.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(death_canvas)
+
+	var pulse_rect = ColorRect.new()
+	pulse_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pulse_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	pulse_rect.color = Global.current_theme_colors.get("accent", Color.WHITE)
+	pulse_rect.modulate.a = 0.16
+	death_canvas.add_child(pulse_rect)
+
+	var p_tw = pulse_rect.create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	p_tw.tween_property(pulse_rect, "modulate:a", 0.0, 0.65).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	p_tw.chain().tween_callback(death_canvas.queue_free)
+
+	if is_instance_valid(cam):
+		if cam.has_method("shake"):
+			cam.shake(3.5, 12.0)
+		var cam_tw = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS).set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		cam_tw.tween_property(cam, "zoom", Vector2(1.06, 1.06), 0.50)
+		cam_tw.tween_property(cam, "position", (death_pos * 0.20).round(), 0.50)
+
+	_play_dramatic_death_sfx(dead_player)
+	_spawn_death_shards(death_pos)
+
+	Engine.time_scale = 0.22
+	var ts_tw = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	ts_tw.tween_method(func(val: float): Engine.time_scale = val, 0.22, 1.0, 1.05).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+
+	var seq_tw = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	seq_tw.tween_interval(1.10)
+	seq_tw.tween_callback(func():
+		Engine.time_scale = 1.0
+		if is_instance_valid(cam):
+			var reset_cam_tw = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS).set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+			reset_cam_tw.tween_property(cam, "zoom", orig_zoom, 0.35)
+			reset_cam_tw.tween_property(cam, "position", orig_cam_pos, 0.35)
+		on_player_death_finished()
+	)
+
+	return true
+
+func _clear_all_active_hazards() -> void:
+	for p in active_pits:
+		if is_instance_valid(p.get("root", null)):
+			p["root"].queue_free()
+	active_pits.clear()
+
+	for tg in active_telegraphs:
+		if is_instance_valid(tg.get("node", null)):
+			tg["node"].queue_free()
+	active_telegraphs.clear()
+
+	for l in active_lasers:
+		if is_instance_valid(l.get("node", null)):
+			l["node"].queue_free()
+	active_lasers.clear()
+
+	for rl in active_rotating_lasers:
+		if is_instance_valid(rl.get("node", null)):
+			rl["node"].queue_free()
+	active_rotating_lasers.clear()
+
+	for s in active_shards:
+		if is_instance_valid(s.get("node", null)):
+			s["node"].queue_free()
+	active_shards.clear()
+
+	for b in get_tree().get_nodes_in_group("exploding_ball"):
+		if is_instance_valid(b):
+			b.queue_free()
+
+func _play_dramatic_death_sfx(dead_player: Player = null) -> void:
+	var death_snd = null
+	if is_instance_valid(dead_player) and "dash_sound" in dead_player and is_instance_valid(dead_player.dash_sound):
+		death_snd = dead_player.dash_sound.duplicate()
+		dead_player.add_child(death_snd)
+	elif laser_sfx_stream:
+		death_snd = AudioStreamPlayer.new()
+		death_snd.stream = laser_sfx_stream
+		add_child(death_snd)
+
+	if not death_snd:
+		return
+
+	death_snd.process_mode = Node.PROCESS_MODE_ALWAYS
+	death_snd.pitch_scale = 0.26
+	death_snd.volume_db = 4.5
+	death_snd.play()
+
+	var s_tw = death_snd.create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	s_tw.tween_property(death_snd, "pitch_scale", 0.08, 1.80).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	s_tw.parallel().tween_property(death_snd, "volume_db", -14.0, 1.80).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	death_snd.finished.connect(death_snd.queue_free)
+
+	var sub_snd = AudioStreamPlayer.new()
+	sub_snd.stream = laser_sfx_stream if laser_sfx_stream else (dead_player.dash_sound.stream if is_instance_valid(dead_player) and "dash_sound" in dead_player and is_instance_valid(dead_player.dash_sound) else null)
+	if sub_snd.stream:
+		sub_snd.process_mode = Node.PROCESS_MODE_ALWAYS
+		sub_snd.pitch_scale = 0.14
+		sub_snd.volume_db = 2.0
+		add_child(sub_snd)
+		sub_snd.play()
+
+		var sub_tw = sub_snd.create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		sub_tw.tween_property(sub_snd, "pitch_scale", 0.05, 1.85).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		sub_tw.parallel().tween_property(sub_snd, "volume_db", -20.0, 1.85)
+		sub_snd.finished.connect(sub_snd.queue_free)
+
+func _spawn_death_shards(center: Vector2) -> void:
+	var shard_holder = Node2D.new()
+	shard_holder.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(shard_holder)
+
+	var accent_col = Global.current_theme_colors.get("accent", Color(0.4, 0.85, 0.94))
+	var fg_col = Global.current_theme_colors.get("fg", Color.WHITE)
+
+	for i in range(8):
+		var shard = Polygon2D.new()
+		shard.process_mode = Node.PROCESS_MODE_ALWAYS
+		var s_size = randf_range(1.5, 2.5)
+		var p1 = Vector2(-s_size, -s_size)
+		var p2 = Vector2(s_size, -s_size)
+		var p3 = Vector2(s_size, s_size)
+		var p4 = Vector2(-s_size, s_size)
+		shard.polygon = PackedVector2Array([p1, p2, p3, p4])
+		shard.color = accent_col if (i % 2 == 0) else fg_col
+		shard.position = center + Vector2(randf_range(-2.0, 2.0), randf_range(-2.0, 2.0))
+		shard_holder.add_child(shard)
+
+		var angle = randf() * TAU
+		var spd = randf_range(40.0, 85.0)
+		var vel = Vector2(cos(angle), sin(angle)) * spd
+		var end_pos = shard.position + vel * 0.9 + Vector2(0.0, randf_range(8.0, 20.0))
+		var rot_amount = randf_range(-4.0, 4.0)
+
+		var s_tw = shard.create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS).set_parallel(true)
+		s_tw.tween_property(shard, "position", end_pos, 1.65).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		s_tw.tween_property(shard, "rotation", rot_amount, 1.65)
+		s_tw.tween_property(shard, "scale", Vector2.ZERO, 1.65).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		s_tw.tween_property(shard, "modulate:a", 0.0, 1.65).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+
+	var clean_tw = shard_holder.create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	clean_tw.tween_interval(1.8)
+	clean_tw.tween_callback(shard_holder.queue_free)
 
 func on_player_death_finished() -> bool:
 	is_level_completed = true
@@ -1527,11 +1802,16 @@ func on_player_death_finished() -> bool:
 	return false
 
 func reset_timer() -> void:
+	Engine.time_scale = 1.0
+	var cam = get_node_or_null("Camera")
+	if is_instance_valid(cam):
+		cam.zoom = Vector2.ONE
 	if is_level_completed:
 		return
 	survival_time = 0.0
 	has_started = false
 	is_game_over = false
+	_clear_all_active_hazards()
 	if is_instance_valid(timer_hud):
 		timer_hud.set_points(0)
 

@@ -5,7 +5,7 @@ extends Node2D
 @onready var title: Label = main_control.find_child("Title", true, false) if is_instance_valid(main_control) else null
 @onready var title_container: Control = main_control.find_child("TitleContainer", true, false) if is_instance_valid(main_control) else null
 
-@onready var main_buttons_container: VBoxContainer = main_control.find_child("Buttons", true, false) if is_instance_valid(main_control) else null
+@onready var main_buttons_container: Control = main_control.find_child("Buttons", true, false) if is_instance_valid(main_control) else null
 @onready var btn_play: Button = main_control.find_child("Play", true, false) if is_instance_valid(main_control) else null
 @onready var btn_infinite: Button = main_control.find_child("Infinite", true, false) if is_instance_valid(main_control) else null
 @onready var btn_levels: Button = main_control.find_child("Levels", true, false) if is_instance_valid(main_control) else null
@@ -15,13 +15,13 @@ extends Node2D
 @onready var level_select: LevelSelect = main_control.find_child("LevelSelect", true, false) if is_instance_valid(main_control) else null
 @onready var selection_indicator: Control = main_control.find_child("Selection", true, false) if is_instance_valid(main_control) else null
 
-@onready var options_buttons_container: VBoxContainer = main_control.find_child("OptionsButtons", true, false) if is_instance_valid(main_control) else null
+@onready var options_buttons_container: Control = main_control.find_child("OptionsButtons", true, false) if is_instance_valid(main_control) else null
 @onready var btn_shape: Button = main_control.find_child("Shape", true, false) if is_instance_valid(main_control) else null
 @onready var btn_theme: Button = main_control.find_child("Theme", true, false) if is_instance_valid(main_control) else null
 @onready var btn_name: Button = main_control.find_child("Name", true, false) if is_instance_valid(main_control) else null
 @onready var btn_back_options: Button = main_control.find_child("BackOptions", true, false) if is_instance_valid(main_control) else null
 
-@onready var theme_buttons_container: VBoxContainer = main_control.find_child("ThemeMenuButtons", true, false) if is_instance_valid(main_control) else null
+@onready var theme_buttons_container: Control = main_control.find_child("ThemeMenuButtons", true, false) if is_instance_valid(main_control) else null
 @onready var btn_palette: Button = main_control.find_child("Palette", true, false) if is_instance_valid(main_control) else null
 @onready var btn_style: Button = main_control.find_child("Style", true, false) if is_instance_valid(main_control) else null
 @onready var btn_lock: Button = main_control.find_child("LockTheme", true, false) if is_instance_valid(main_control) else null
@@ -33,13 +33,14 @@ var leaderboard_browser: LevelCompleteUI = null
 
 var is_customizing: bool = false
 var is_in_theme_menu: bool = false
+var is_transitioning: bool = false
 var is_magnified: bool = false
 var is_mouse_over_player: bool = false
 var is_btn_shape_hovered: bool = false
 
-var player_idle_pos: Vector2 = Vector2(-64, 17)
+var player_idle_pos: Vector2 = Vector2(-72, 20)
 var player_idle_scale: Vector2 = Vector2(0.28, 0.28)
-var player_zoom_pos: Vector2 = Vector2(-62, 14)
+var player_zoom_pos: Vector2 = Vector2(-70, 18)
 var player_zoom_scale: Vector2 = Vector2(0.78, 0.78)
 
 var magnification_tween: Tween
@@ -66,6 +67,7 @@ func _ready() -> void:
 		options_buttons_container = main_control.find_child("OptionsButtons", true, false)
 		btn_shape = main_control.find_child("Shape", true, false)
 		btn_theme = main_control.find_child("Theme", true, false)
+		btn_name = main_control.find_child("Name", true, false)
 		btn_back_options = main_control.find_child("BackOptions", true, false)
 		theme_buttons_container = main_control.find_child("ThemeMenuButtons", true, false)
 		btn_palette = main_control.find_child("Palette", true, false)
@@ -82,7 +84,7 @@ func _ready() -> void:
 		if player_scene:
 			player_preview = player_scene.instantiate()
 			add_child(player_preview)
-			player_preview.position = Vector2(-64, 17)
+			player_preview.position = player_idle_pos
 
 	if is_instance_valid(player_preview):
 		player_idle_pos = player_preview.position
@@ -466,16 +468,27 @@ func _on_play_pressed() -> void:
 	_load_level(target_scene)
 
 func _on_infinite_pressed() -> void:
+	if is_transitioning:
+		return
+	is_transitioning = true
 	var path = "res://Scenes/Levels/InfiniteMode.tscn"
 	var global_node = get_node_or_null("/root/Global")
 	if is_instance_valid(global_node):
 		global_node.level_path = ""
+		if not global_node.theme_locked:
+			if global_node.has_method("set_style"):
+				global_node.set_style("hatched", false)
+			if global_node.has_method("set_theme_by_name"):
+				global_node.set_theme_by_name("codeboy")
 		if global_node.has_method("change_scene_smooth"):
 			global_node.change_scene_smooth(path)
 			return
 	get_tree().change_scene_to_file(path)
 
 func _load_level(path: String) -> void:
+	if is_transitioning:
+		return
+	is_transitioning = true
 	var global_node = get_node_or_null("/root/Global")
 	if is_instance_valid(global_node):
 		global_node.saved_level_path = path

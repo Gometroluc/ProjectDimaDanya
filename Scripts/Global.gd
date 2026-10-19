@@ -507,6 +507,18 @@ func cycle_theme() -> void:
 	if theme_locked:
 		save_theme()
 
+func get_theme_index_by_name(theme_name: String) -> int:
+	for i in range(themes.size()):
+		if themes[i].get("name", "").to_lower() == theme_name.to_lower():
+			return i
+	return -1
+
+func set_theme_by_name(theme_name: String) -> void:
+	var idx = get_theme_index_by_name(theme_name)
+	if idx != -1:
+		current_theme_idx = idx
+		apply_theme(themes[current_theme_idx])
+
 func pick_random_theme() -> void:
 	if theme_locked:
 		return
@@ -634,12 +646,20 @@ func resolve_scene_path(path: String) -> String:
 				fn = dir.get_next()
 	return path
 
-func change_scene_smooth(target_path: String, duration: float = 0.55, use_cache: bool = true) -> void:
+func is_campaign_level_path(path: String) -> bool:
+	if path.is_empty() or "Infinite" in path:
+		return false
+	if path.contains("Scenes/Levels/Level") or path.contains("Scenes/Levels/Test"):
+		return true
+	return false
+
+func change_scene_smooth(target_path: String, duration: float = 0.35, use_cache: bool = true, is_reload: bool = false) -> void:
 	if is_scene_transitioning:
 		return
 	is_scene_transitioning = true
 	
 	target_path = resolve_scene_path(target_path)
+	var is_campaign_level = is_campaign_level_path(target_path) and not is_reload
 	var cache_mode = ResourceLoader.CACHE_MODE_REUSE if use_cache else ResourceLoader.CACHE_MODE_IGNORE
 	var req_err = ResourceLoader.load_threaded_request(target_path, "", false, cache_mode)
 	
@@ -648,7 +668,7 @@ func change_scene_smooth(target_path: String, duration: float = 0.55, use_cache:
 	canvas.process_mode = Node.PROCESS_MODE_ALWAYS
 	
 	var rect = ColorRect.new()
-	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rect.mouse_filter = Control.MOUSE_FILTER_STOP
 	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	rect.color = current_theme_colors.get("bg", Color.BLACK)
 	rect.modulate.a = 0.0
@@ -681,6 +701,84 @@ func change_scene_smooth(target_path: String, duration: float = 0.55, use_cache:
 	
 	rect.color = current_theme_colors.get("bg", Color.BLACK)
 	
+	if is_campaign_level:
+		var info = get_level_info(target_path)
+		var lvl_num = info.get("number", "")
+		var lvl_title = info.get("title", "")
+		if not lvl_num.is_empty() or not lvl_title.is_empty():
+			var is_paper = (current_style == "paper")
+			var font = preload("res://Fonts/FirstTimeWriting.ttf") if is_paper else preload("res://Fonts/Desert 6.ttf")
+			var fg_color = current_theme_colors.get("fg", Color.WHITE)
+			var accent_color = current_theme_colors.get("accent", Color(0.4, 0.85, 0.94))
+			if is_paper:
+				fg_color = Color("#222f3e")
+				accent_color = Color("#b33939")
+			
+			var container = VBoxContainer.new()
+			container.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			container.alignment = BoxContainer.ALIGNMENT_CENTER
+			container.add_theme_constant_override("separation", 1 if is_paper else 0)
+			container.anchors_preset = Control.PRESET_CENTER_TOP
+			container.anchor_left = 0.5
+			container.anchor_right = 0.5
+			container.offset_left = -110.0
+			container.offset_right = 110.0
+			var base_y = 38.0
+			container.offset_top = base_y
+			container.offset_bottom = base_y + 42.0
+			container.modulate.a = 0.0
+			
+			if not lvl_num.is_empty():
+				var num_lbl = Label.new()
+				num_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				num_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				num_lbl.texture_filter = Control.TEXTURE_FILTER_LINEAR if is_paper else Control.TEXTURE_FILTER_NEAREST
+				num_lbl.add_theme_font_override("font", font)
+				num_lbl.add_theme_font_size_override("font_size", 10 if is_paper else 16)
+				num_lbl.add_theme_color_override("font_color", fg_color)
+				num_lbl.text = lvl_num.to_lower()
+				container.add_child(num_lbl)
+				
+			if not lvl_title.is_empty():
+				var title_lbl = Label.new()
+				title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				title_lbl.texture_filter = Control.TEXTURE_FILTER_LINEAR if is_paper else Control.TEXTURE_FILTER_NEAREST
+				title_lbl.add_theme_font_override("font", font)
+				title_lbl.add_theme_font_size_override("font_size", 13 if is_paper else 16)
+				title_lbl.add_theme_color_override("font_color", accent_color)
+				title_lbl.text = lvl_title.to_lower()
+				container.add_child(title_lbl)
+				
+			canvas.add_child(container)
+			
+			var audio_stream = load("res://Assets/Sounds/dash.wav")
+			if audio_stream:
+				var snd = AudioStreamPlayer.new()
+				snd.stream = audio_stream
+				snd.pitch_scale = randf_range(1.65, 1.85)
+				snd.volume_db = -22.0
+				canvas.add_child(snd)
+				snd.play()
+				snd.finished.connect(snd.queue_free)
+				
+			container.position.y = base_y - 3.0
+			var tw_in = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+			tw_in.set_parallel(true).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			tw_in.tween_property(container, "modulate:a", 1.0, 0.40)
+			tw_in.tween_property(container, "position:y", base_y, 0.40)
+			await tw_in.finished
+			
+			await get_tree().create_timer(1.30, true, false, true).timeout
+			
+			if is_instance_valid(container):
+				var tw_out = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+				tw_out.set_parallel(true).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+				tw_out.tween_property(container, "modulate:a", 0.0, 0.35)
+				tw_out.tween_property(container, "position:y", base_y + 2.0, 0.35)
+				await tw_out.finished
+				container.queue_free()
+
 	var fade_out = create_tween()
 	fade_out.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	fade_out.tween_property(rect, "modulate:a", 0.0, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
@@ -689,11 +787,16 @@ func change_scene_smooth(target_path: String, duration: float = 0.55, use_cache:
 	canvas.queue_free()
 	is_scene_transitioning = false
 
-func reload_scene_smooth(duration: float = 0.55) -> void:
+func reload_scene_smooth(duration: float = 0.30) -> void:
 	var curr_scene = get_tree().current_scene
 	var curr_path = curr_scene.scene_file_path if is_instance_valid(curr_scene) else level_path
 	if not curr_path.is_empty():
-		change_scene_smooth(curr_path, duration, false)
+		if "Infinite" in curr_path and not theme_locked:
+			if current_style != "hatched" and has_method("set_style"):
+				set_style("hatched", false)
+			if has_method("set_theme_by_name"):
+				set_theme_by_name("codeboy")
+		change_scene_smooth(curr_path, duration, false, true)
 		return
 	if is_scene_transitioning:
 		return
@@ -704,7 +807,7 @@ func reload_scene_smooth(duration: float = 0.55) -> void:
 	canvas.process_mode = Node.PROCESS_MODE_ALWAYS
 	
 	var rect = ColorRect.new()
-	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rect.mouse_filter = Control.MOUSE_FILTER_STOP
 	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	rect.color = current_theme_colors.get("bg", Color.BLACK)
 	rect.modulate.a = 0.0
@@ -743,7 +846,7 @@ func play_level_start_transition(duration: float = 0.35) -> void:
 	canvas.process_mode = Node.PROCESS_MODE_ALWAYS
 	
 	var rect = ColorRect.new()
-	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rect.mouse_filter = Control.MOUSE_FILTER_STOP
 	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	rect.color = current_theme_colors.get("bg", Color.BLACK)
 	rect.modulate.a = 1.0
@@ -761,3 +864,45 @@ func play_level_start_transition(duration: float = 0.35) -> void:
 	
 	canvas.queue_free()
 	is_scene_transitioning = false
+
+func get_level_info(path: String) -> Dictionary:
+	var regex_num = RegEx.create_from_string("Level(\\d+)")
+	var m = regex_num.search(path)
+	var num_str = ""
+	if m:
+		num_str = "level " + m.get_string(1)
+	elif "Test" in path:
+		num_str = "test level"
+	elif "Infinite" in path:
+		num_str = "infinite"
+
+	var title_str = ""
+	var known_titles = {
+		"res://Scenes/Levels/Level1.tscn": "easy goings",
+		"res://Scenes/Levels/Level2.tscn": "two hop",
+		"res://Scenes/Levels/Level3.tscn": "bouncy introduction",
+		"res://Scenes/Levels/Level4.tscn": "hot complication",
+		"res://Scenes/Levels/Level5.tscn": "bouncy boingy",
+		"res://Scenes/Levels/Level6.tscn": "dont trip on the lasers",
+		"res://Scenes/Levels/Level7.tscn": "teleportation",
+		"res://Scenes/Levels/Level8.tscn": "put it all together",
+		"res://Scenes/Levels/Level9.tscn": "ball of fire",
+		"res://Scenes/Levels/Level10.tscn": "spin spin windmills",
+		"res://Scenes/Levels/Level11.tscn": "yikes ]:",
+		"res://Scenes/Levels/Test.tscn": "tough level"
+	}
+	if known_titles.has(path):
+		title_str = known_titles[path]
+	elif FileAccess.file_exists(path):
+		var f = FileAccess.open(path, FileAccess.READ)
+		if f:
+			var content = f.get_as_text()
+			var regex_title = RegEx.create_from_string('level_title\\s*=\\s*"([^"]+)"')
+			var m_title = regex_title.search(content)
+			if m_title:
+				title_str = m_title.get_string(1)
+
+	return {
+		"number": num_str,
+		"title": title_str
+	}

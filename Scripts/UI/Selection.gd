@@ -9,6 +9,8 @@ var click_duration: float = 0.1
 var tween: Tween
 var click_tween: Tween
 var current_target: Control = null
+var shadow: Polygon2D = null
+var pulse_time: float = 0.0
 
 @onready var polygon: Polygon2D = $Polygon
 @onready var shadow_generator = %UIShadowGenerator
@@ -18,7 +20,7 @@ func _ready() -> void:
 	get_viewport().gui_focus_changed.connect(_on_focus_changed)
 	
 	if shadow_generator:
-		shadow_generator.generate_shadow(self, polygon)
+		shadow = shadow_generator.generate_shadow(self, polygon)
 		
 	var global_node = get_node_or_null("/root/Global")
 	if global_node:
@@ -50,7 +52,7 @@ func _on_focus_changed(node: Control) -> void:
 	move_to(current_target)
 
 func get_target_caret_pos(target: Control) -> Vector2:
-	return Vector2(target.global_position.x - 4.0, target.global_position.y + target.size.y * 0.5)
+	return Vector2(target.global_position.x - 5.5, target.global_position.y + target.size.y * 0.5)
 
 func move_to(target: Control) -> void:
 	var target_pos = get_target_caret_pos(target)
@@ -62,6 +64,12 @@ func move_to(target: Control) -> void:
 	tween.tween_property(self, "global_position", target_pos, anim_duration)
 	
 func _process(delta: float) -> void:
+	pulse_time += delta
+	var pulse_x = sin(pulse_time * 6.5) * 1.15
+	if is_instance_valid(polygon):
+		polygon.position.x = pulse_x
+	if is_instance_valid(shadow):
+		shadow.position = Vector2(pulse_x + 2.0, 2.0)
 	if is_instance_valid(current_target):
 		if not (tween and tween.is_running()) and not (click_tween and click_tween.is_running()):
 			var target_pos = get_target_caret_pos(current_target)

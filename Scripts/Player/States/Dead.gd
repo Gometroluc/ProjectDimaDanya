@@ -19,9 +19,6 @@ func enter():
 	if is_instance_valid(player.visuals):
 		player.visuals.position = Vector2.ZERO
 	
-	tween = create_tween().set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_CUBIC)
-	tween.tween_property(player.visuals, "scale", Vector2.ZERO, 0.6)
-	
 	var balls = get_tree().get_nodes_in_group("exploding_ball")
 	for ball in balls:
 		if is_instance_valid(ball) and ball.has_method("disappear"):
@@ -31,14 +28,22 @@ func enter():
 	for teleporter in teleporters:
 		if is_instance_valid(teleporter) and teleporter.has_method("reset_teleporter"):
 			teleporter.disappear(0.5)
-			
-	play_death_sound()
 
 	var cur_lvl = get_tree().current_scene
-	if is_instance_valid(cur_lvl) and cur_lvl.has_method("on_player_died"):
-		cur_lvl.on_player_died()
-	
-	if Global.has_method("pick_random_theme"):
+	var custom_death = false
+	if is_instance_valid(cur_lvl) and cur_lvl.has_method("start_custom_player_death"):
+		custom_death = cur_lvl.start_custom_player_death(player)
+
+	if not custom_death:
+		tween = create_tween().set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_CUBIC)
+		tween.tween_property(player.visuals, "scale", Vector2.ZERO, 0.6)
+		play_death_sound()
+		if is_instance_valid(cur_lvl) and cur_lvl.has_method("on_player_died"):
+			cur_lvl.on_player_died()
+	else:
+		death_timer = 999.0
+
+	if not custom_death and Global.has_method("pick_random_theme"):
 		Global.pick_random_theme()
 
 func play_death_sound():

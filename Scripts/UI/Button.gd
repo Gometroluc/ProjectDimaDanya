@@ -3,10 +3,11 @@ extends Button
 
 signal action_triggered
 
-var shift_offset: Vector2 = Vector2(5, 0)
-var anim_duration: float = 0.15
+var shift_offset: Vector2 = Vector2(4, 0)
+var anim_duration: float = 0.14
 
 var shadow: Polygon2D = null
+var is_active_focus: bool = false
 
 @onready var polygon: Polygon2D = get_node_or_null("Polygon") if has_node("Polygon") else get_node_or_null("../Ground")
 @onready var shadow_generator = get_node_or_null("%UIShadowGenerator") if has_node("%UIShadowGenerator") else (get_tree().root.find_child("UIShadowGenerator", true, false) if is_inside_tree() else null)
@@ -68,13 +69,39 @@ func _ready() -> void:
 		if global_node.has_signal("theme_color_changed"):
 			global_node.theme_color_changed.connect(_on_theme_color_changed)
 		if global_node.has_signal("hatch_theme_changed"):
-			global_node.hatch_theme_changed.connect(func(_h): _update_shadow_shape())
+			global_node.hatch_theme_changed.connect(func(_h):
+				_update_shadow_shape()
+				_refresh_visual_colors()
+			)
 		if global_node.has_signal("style_changed"):
 			global_node.style_changed.connect(_update_style)
 		if "current_style" in global_node:
 			_update_style(global_node.current_style)
 		if "current_theme_colors" in global_node and not global_node.current_theme_colors.is_empty():
 			_update_theme_colors(global_node.current_theme_colors)
+
+func _is_paper_mode() -> bool:
+	var global_node = get_node_or_null("/root/Global")
+	return is_instance_valid(global_node) and "current_style" in global_node and global_node.current_style == "paper"
+
+func _get_computed_surface_color() -> Color:
+	var global_node = get_node_or_null("/root/Global")
+	if not is_instance_valid(global_node) or global_node.current_theme_colors.is_empty():
+		return Color(0.15, 0.15, 0.14, 1.0)
+	var colors: Dictionary = global_node.current_theme_colors
+	var base: Color = colors.get(polygon_color_key, Color(0.15, 0.15, 0.14, 1.0))
+	if is_active_focus and not _is_paper_mode():
+		var caret: Color = colors.get("caret", Color.WHITE)
+		base = base.lerp(caret, 0.14)
+	return base
+
+func _refresh_visual_colors() -> void:
+	var global_node = get_node_or_null("/root/Global")
+	if is_instance_valid(polygon):
+		polygon.color = _get_computed_surface_color()
+	if is_instance_valid(global_node) and not global_node.current_theme_colors.is_empty():
+		if global_node.current_theme_colors.has(font_color_key):
+			_set_font_color(global_node.current_theme_colors[font_color_key])
 
 func _update_style(style: String) -> void:
 	if style == "paper":
@@ -84,13 +111,9 @@ func _update_style(style: String) -> void:
 		add_theme_font_override("font", preload("res://Fonts/FirstTimeWriting.ttf"))
 		add_theme_font_size_override("font_size", 9)
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		if Global.current_theme_colors.has(polygon_color_key) and is_instance_valid(polygon):
-			polygon.color = Global.current_theme_colors[polygon_color_key]
 	else:
 		if is_instance_valid(polygon):
 			polygon.material = null
-			if Global.current_theme_colors.has(polygon_color_key):
-				polygon.color = Global.current_theme_colors[polygon_color_key]
 		material = null
 		add_theme_font_override("font", preload("res://Fonts/Desert 6.ttf"))
 		add_theme_font_size_override("font_size", 16)
@@ -100,55 +123,77 @@ func _update_style(style: String) -> void:
 		remove_theme_constant_override("shadow_offset_y")
 		remove_theme_constant_override("outline_size")
 		remove_theme_color_override("font_outline_color")
-		if Global.current_theme_colors.has(font_color_key):
-			_set_font_color(Global.current_theme_colors[font_color_key])
+	_refresh_visual_colors()
 	_update_shadow_shape()
 
-func _on_theme_color_changed(color_key: String, color: Color) -> void:
-	if color_key == polygon_color_key and is_instance_valid(polygon):
-		polygon.color = color
-	elif color_key == font_color_key:
-		_set_font_color(color)
+func _on_theme_color_changed(color_key: String, _color: Color) -> void:
+	if color_key == polygon_color_key or color_key == font_color_key or color_key == "caret" or color_key == "main":
+		_refresh_visual_colors()
 
-func _update_theme_colors(colors: Dictionary) -> void:
-	if colors.has(polygon_color_key) and is_instance_valid(polygon):
-		polygon.color = colors[polygon_color_key]
-	if colors.has(font_color_key):
-		_set_font_color(colors[font_color_key])
+func _update_theme_colors(_colors: Dictionary) -> void:
+	_refresh_visual_colors()
 	_update_shadow_shape()
 
 func _set_font_color(color: Color) -> void:
-	add_theme_color_override("font_color", color)
-	add_theme_color_override("font_hover_color", color)
-	add_theme_color_override("font_focus_color", color)
-	add_theme_color_override("font_pressed_color", color)
+	var global_node = get_node_or_null("/root/Global")
+	var hover_col = color
+	var press_col = color
+	if is_instance_valid(global_node) and not global_node.current_theme_colors.is_empty():
+		if not _is_paper_mode():
+			hover_col = global_node.current_theme_colors.get("caret", color)
+			press_col = global_node.current_theme_colors.get("main", hover_col)
+	add_theme_color_override("font_color", hover_col if is_active_focus else color)
+	add_theme_color_override("font_hover_color", hover_col)
+	add_theme_color_override("font_focus_color", hover_col)
+	add_theme_color_override("font_pressed_color", press_col)
 
 func _on_mouse_entered() -> void:
+	var global_node = get_node_or_null("/root/Global")
+	var is_transitioning = is_instance_valid(global_node) and ("is_scene_transitioning" in global_node) and global_node.is_scene_transitioning
+	if is_transitioning:
+		return
 	grab_focus()
 
 func _on_mouse_exited() -> void:
 	if not has_focus():
+		is_active_focus = false
+		_refresh_visual_colors()
 		animate_state(Vector2.ZERO, Vector2.ONE, Color.WHITE)
 
 func _on_focus_entered() -> void:
+	var global_node = get_node_or_null("/root/Global")
+	var is_transitioning = is_instance_valid(global_node) and ("is_scene_transitioning" in global_node) and global_node.is_scene_transitioning
+	if is_transitioning:
+		return
+	is_active_focus = true
+	_refresh_visual_colors()
 	var off = shift_offset if enable_slide else Vector2.ZERO
-	animate_state(off, Vector2.ONE, Color(1.15, 1.15, 1.15, 1.0))
+	animate_state(off, Vector2.ONE, Color(1.08, 1.08, 1.08, 1.0))
 	play_select_sound()
 
 func _on_focus_exited() -> void:
+	is_active_focus = false
+	_refresh_visual_colors()
 	animate_state(Vector2.ZERO, Vector2.ONE, Color.WHITE)
 
 func _on_button_down() -> void:
+	var global_node = get_node_or_null("/root/Global")
+	var is_transitioning = is_instance_valid(global_node) and ("is_scene_transitioning" in global_node) and global_node.is_scene_transitioning
+	if is_transitioning:
+		release_focus()
+		return
 	play_press_sound()
 	var off = shift_offset if enable_slide else Vector2.ZERO
-	animate_state(off, Vector2.ONE, Color(0.9, 0.9, 0.9, 1.0))
+	animate_state(off, Vector2(0.95, 0.95), Color(0.92, 0.92, 0.92, 1.0))
 	action_triggered.emit()
 
 func _on_button_up() -> void:
 	var has_foc = has_focus()
+	is_active_focus = has_foc
+	_refresh_visual_colors()
 	var off = (shift_offset if enable_slide else Vector2.ZERO) if has_foc else Vector2.ZERO
 	var sc = Vector2.ONE
-	var mod_c = Color(1.15, 1.15, 1.15, 1.0) if has_foc else Color.WHITE
+	var mod_c = Color(1.08, 1.08, 1.08, 1.0) if has_foc else Color.WHITE
 	animate_state(off, sc, mod_c)
 
 func play_select_sound() -> void:
@@ -158,8 +203,8 @@ func play_select_sound() -> void:
 	var sound = AudioStreamPlayer.new()
 	sound.stream = audio_stream
 	sound.bus = &"Master"
-	sound.volume_db = -10.0
-	sound.pitch_scale = randf_range(2.8, 3.2)
+	sound.volume_db = -18.0
+	sound.pitch_scale = randf_range(1.35, 1.45)
 	sound.process_mode = Node.PROCESS_MODE_ALWAYS
 	
 	var parent_node = get_tree().current_scene
@@ -170,7 +215,7 @@ func play_select_sound() -> void:
 	
 	var tw = sound.create_tween()
 	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	tw.tween_property(sound, "pitch_scale", randf_range(3.3, 3.6), 0.05).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(sound, "volume_db", -36.0, 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	sound.finished.connect(sound.queue_free)
 
 func play_press_sound() -> void:
@@ -180,8 +225,8 @@ func play_press_sound() -> void:
 	var sound = AudioStreamPlayer.new()
 	sound.stream = audio_stream
 	sound.bus = &"Master"
-	sound.volume_db = -4.0
-	sound.pitch_scale = randf_range(2.0, 2.2)
+	sound.volume_db = -8.0
+	sound.pitch_scale = randf_range(1.6, 1.7)
 	sound.process_mode = Node.PROCESS_MODE_ALWAYS
 	
 	get_tree().root.add_child(sound)
@@ -189,7 +234,7 @@ func play_press_sound() -> void:
 	
 	var tw = sound.create_tween()
 	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	tw.tween_property(sound, "pitch_scale", randf_range(1.6, 1.8), 0.06).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(sound, "pitch_scale", randf_range(1.3, 1.4), 0.07).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	sound.finished.connect(sound.queue_free)
 
 func animate_state(target_offset: Vector2, target_scale: Vector2 = Vector2.ONE, target_modulate: Color = Color.WHITE) -> void:

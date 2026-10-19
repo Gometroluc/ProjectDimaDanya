@@ -385,7 +385,7 @@ func _setup_nav_header() -> void:
 	btn_prev_board.visible = false
 	btn_next_board.visible = false
 
-func show_complete(level_name: String, time_sec: float, l_key: String, next_path: String, is_final: bool = false) -> void:
+func show_complete(level_name: String, time_sec: float, l_key: String, next_path: String = "", is_final: bool = false, lvl_title: String = "") -> void:
 	_setup_nav_header()
 	is_browsing = false
 	is_points_board = false
@@ -417,7 +417,10 @@ func show_complete(level_name: String, time_sec: float, l_key: String, next_path
 	if is_instance_valid(title_label):
 		title_label.text = level_name.to_lower()
 	if is_instance_valid(subtitle_label):
-		subtitle_label.text = "complete"
+		if not lvl_title.strip_edges().is_empty():
+			subtitle_label.text = lvl_title.strip_edges().to_lower()
+		else:
+			subtitle_label.text = "complete"
 	if is_instance_valid(time_header):
 		time_header.text = "time"
 	if is_instance_valid(time_label):
@@ -427,7 +430,15 @@ func show_complete(level_name: String, time_sec: float, l_key: String, next_path
 
 	if is_instance_valid(btn_next):
 		btn_next.visible = is_final_screen or not next_scene_path.is_empty()
-		btn_next.text = "next"
+		if not next_scene_path.is_empty():
+			var n_info = Global.get_level_info(next_scene_path) if Global.has_method("get_level_info") else {}
+			var n_num = n_info.get("number", "")
+			if not n_num.is_empty():
+				btn_next.text = "next: " + n_num.replace("level ", "lvl ")
+			else:
+				btn_next.text = "next"
+		else:
+			btn_next.text = "next"
 	if is_instance_valid(btn_retry):
 		btn_retry.visible = true
 	if is_instance_valid(btn_menu):
@@ -1190,7 +1201,7 @@ func _create_row(rank: int, p_name: String, score_ms: int, is_me: bool) -> void:
 
 	rows_container.add_child(row_panel)
 
-func _transition_to_scene(target_path: String, use_cache: bool = true) -> void:
+func _transition_to_scene(target_path: String, use_cache: bool = true, is_reload: bool = false) -> void:
 	if is_transitioning_out:
 		return
 	is_transitioning_out = true
@@ -1207,7 +1218,7 @@ func _transition_to_scene(target_path: String, use_cache: bool = true) -> void:
 
 	var global = get_node_or_null("/root/Global")
 	if is_instance_valid(global) and global.has_method("change_scene_smooth"):
-		global.change_scene_smooth(target_path, 0.55, use_cache)
+		global.change_scene_smooth(target_path, 0.35, use_cache, is_reload)
 	else:
 		get_tree().paused = false
 		visible = false
@@ -1227,7 +1238,12 @@ func _on_retry_pressed() -> void:
 	if curr_path.is_empty() and "level_path" in Global:
 		curr_path = Global.level_path
 	if not curr_path.is_empty():
-		_transition_to_scene(curr_path, false)
+		if "Infinite" in curr_path and not Global.theme_locked:
+			if Global.current_style != "hatched" and Global.has_method("set_style"):
+				Global.set_style("hatched", false)
+			if Global.has_method("set_theme_by_name"):
+				Global.set_theme_by_name("codeboy")
+		_transition_to_scene(curr_path, false, true)
 
 func _on_menu_pressed() -> void:
 	menu_pressed.emit()

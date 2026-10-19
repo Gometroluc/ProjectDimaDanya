@@ -24,10 +24,104 @@ func _ready() -> void:
 	if Global.has_method("play_level_start_transition"):
 		Global.play_level_start_transition()
 	
+	_show_level_intro_title()
+
 	if not Global.death_markers.has(scene_file_path):
 		return
 	
 	spawn_death_markers()
+
+func _show_level_intro_title() -> void:
+	if not scene_file_path or scene_file_path.is_empty():
+		return
+	var global_node = get_node_or_null("/root/Global")
+	if is_instance_valid(global_node) and global_node.is_scene_transitioning:
+		return
+	var info = Global.get_level_info(scene_file_path) if Global.has_method("get_level_info") else {}
+	var lvl_num = info.get("number", "")
+	var lvl_title = level_title.strip_edges() if not level_title.strip_edges().is_empty() else info.get("title", "")
+	if lvl_num.is_empty() and lvl_title.is_empty():
+		return
+
+	var canvas = CanvasLayer.new()
+	canvas.layer = 215
+	canvas.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(canvas)
+
+	var is_paper = (Global.current_style == "paper")
+	var font = preload("res://Fonts/FirstTimeWriting.ttf") if is_paper else preload("res://Fonts/Desert 6.ttf")
+	var fg_color = Global.current_theme_colors.get("fg", Color.WHITE)
+	var accent_color = Global.current_theme_colors.get("accent", Color(0.4, 0.85, 0.94))
+	if is_paper:
+		fg_color = Color("#222f3e")
+		accent_color = Color("#b33939")
+
+	var container = VBoxContainer.new()
+	container.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	container.alignment = BoxContainer.ALIGNMENT_CENTER
+	container.add_theme_constant_override("separation", 1 if is_paper else 0)
+	container.anchors_preset = Control.PRESET_CENTER_TOP
+	container.anchor_left = 0.5
+	container.anchor_right = 0.5
+	container.offset_left = -110.0
+	container.offset_right = 110.0
+	var base_y = 38.0
+	container.offset_top = base_y
+	container.offset_bottom = base_y + 42.0
+	container.modulate.a = 0.0
+
+	if not lvl_num.is_empty():
+		var num_lbl = Label.new()
+		num_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		num_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		num_lbl.texture_filter = Control.TEXTURE_FILTER_LINEAR if is_paper else Control.TEXTURE_FILTER_NEAREST
+		num_lbl.add_theme_font_override("font", font)
+		num_lbl.add_theme_font_size_override("font_size", 10 if is_paper else 16)
+		num_lbl.add_theme_color_override("font_color", fg_color)
+		num_lbl.text = lvl_num.to_lower()
+		container.add_child(num_lbl)
+
+	if not lvl_title.is_empty():
+		var title_lbl = Label.new()
+		title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		title_lbl.texture_filter = Control.TEXTURE_FILTER_LINEAR if is_paper else Control.TEXTURE_FILTER_NEAREST
+		title_lbl.add_theme_font_override("font", font)
+		title_lbl.add_theme_font_size_override("font_size", 13 if is_paper else 16)
+		title_lbl.add_theme_color_override("font_color", accent_color)
+		title_lbl.text = lvl_title.to_lower()
+		container.add_child(title_lbl)
+
+	canvas.add_child(container)
+
+	var audio_stream = load("res://Assets/Sounds/dash.wav")
+	if audio_stream:
+		var snd = AudioStreamPlayer.new()
+		snd.stream = audio_stream
+		snd.pitch_scale = randf_range(2.35, 2.55)
+		snd.volume_db = -18.5
+		canvas.add_child(snd)
+		snd.play()
+		snd.finished.connect(snd.queue_free)
+
+	container.position.y = base_y - 4.0
+	var tw_in = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tw_in.set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw_in.tween_property(container, "modulate:a", 1.0, 0.15)
+	tw_in.tween_property(container, "position:y", base_y, 0.15)
+	await tw_in.finished
+
+	await get_tree().create_timer(1.35, true, false, true).timeout
+
+	if is_instance_valid(container):
+		var tw_out = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		tw_out.set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		tw_out.tween_property(container, "modulate:a", 0.0, 0.15)
+		tw_out.tween_property(container, "position:y", base_y + 4.0, 0.15)
+		await tw_out.finished
+
+	if is_instance_valid(canvas):
+		canvas.queue_free()
 
 func _setup_timer_and_ui() -> void:
 	if not timer_hud:
@@ -72,14 +166,14 @@ func get_leaderboard_key() -> String:
 	return "level_1"
 
 func get_level_display_name() -> String:
-	if not level_title.strip_edges().is_empty():
-		return level_title
 	var path = scene_file_path
 	var regex = RegEx.create_from_string("Level(\\d+)")
 	var m = regex.search(path)
 	if m:
-		return "Level " + m.get_string(1)
-	return "Level"
+		return "level " + m.get_string(1)
+	if not level_title.strip_edges().is_empty():
+		return level_title
+	return "level"
 
 func complete_level(next_level_path: String) -> void:
 	if is_level_completed:
@@ -87,7 +181,7 @@ func complete_level(next_level_path: String) -> void:
 	is_level_completed = true
 	is_timer_running = false
 	if is_instance_valid(complete_ui):
-		complete_ui.show_complete(get_level_display_name(), level_time, get_leaderboard_key(), next_level_path, is_final_level)
+		complete_ui.show_complete(get_level_display_name(), level_time, get_leaderboard_key(), next_level_path, is_final_level, level_title)
 
 func open_leaderboard_view(on_close_cb: Callable = Callable()) -> void:
 	_setup_timer_and_ui()

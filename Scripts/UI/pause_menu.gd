@@ -283,6 +283,9 @@ func _play_return_animation(focus_target: Button = null) -> void:
 		_clear_focus()
 
 func _on_restart_pressed() -> void:
+	if _is_transitioning:
+		return
+	_is_transitioning = true
 	var global_node = get_node_or_null("/root/Global")
 	if is_instance_valid(global_node) and global_node.has_method("reload_scene_smooth"):
 		global_node.reload_scene_smooth()
@@ -380,6 +383,9 @@ func _on_lock_pressed() -> void:
 		_update_lock_text(is_locked)
 
 func _on_tomain_pressed() -> void:
+	if _is_transitioning:
+		return
+	_is_transitioning = true
 	var global_node = get_node_or_null("/root/Global")
 	if is_instance_valid(global_node) and global_node.has_method("change_scene_smooth"):
 		global_node.change_scene_smooth("res://Scenes/UI/Menu.tscn")

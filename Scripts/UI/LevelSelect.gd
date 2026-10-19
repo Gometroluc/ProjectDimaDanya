@@ -623,8 +623,8 @@ func _play_switch_sound(dir: int) -> void:
 	var sound = AudioStreamPlayer.new()
 	sound.stream = audio_stream
 	sound.bus = &"Master"
-	sound.volume_db = -10.0
-	sound.pitch_scale = randf_range(2.8, 3.0) if dir > 0 else randf_range(2.4, 2.6)
+	sound.volume_db = -16.0
+	sound.pitch_scale = randf_range(1.4, 1.5) if dir > 0 else randf_range(1.25, 1.35)
 	sound.process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().root.add_child(sound)
 	sound.play()
@@ -637,12 +637,12 @@ func _play_confirm_sound() -> void:
 	var sound = AudioStreamPlayer.new()
 	sound.stream = audio_stream
 	sound.bus = &"Master"
-	sound.volume_db = -2.0
-	sound.pitch_scale = 1.9
+	sound.volume_db = -7.0
+	sound.pitch_scale = 1.6
 	sound.process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().root.add_child(sound)
 	sound.play()
 
 	var tw = sound.create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	tw.tween_property(sound, "pitch_scale", 1.5, 0.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(sound, "pitch_scale", 1.3, 0.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	sound.finished.connect(sound.queue_free)
