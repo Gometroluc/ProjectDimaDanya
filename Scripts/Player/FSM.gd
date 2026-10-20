@@ -27,6 +27,8 @@ func _physics_process(delta: float) -> void:
 		current_state.update_process(delta)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if is_instance_valid(player) and player.is_preview:
+		return
 	if current_state:
 		current_state.handle_input(event)
 

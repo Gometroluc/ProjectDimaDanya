@@ -47,7 +47,7 @@ func update_process(delta: float):
 	
 	for i in player.hitbox.get_overlapping_bodies():
 		if i.is_in_group('enemy') and not (i is TileMapLayer and i.name.begins_with("Lava")):
-			if not player.dead:
+			if not player.dead and not player.is_preview:
 				fsm.change_state(fsm.dead)
 
 @export_range(0.0, 1.0) var ghost_opacity: float = 0.4

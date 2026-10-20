@@ -12,12 +12,12 @@ func update_process(delta: float):
 	
 	if not player.check_collisions():
 		if player.check_lava_death():
-			if not player.dead:
+			if not player.dead and not player.is_preview:
 				fsm.change_state(fsm.dead)
 		else:
 			for i in player.hitbox.get_overlapping_bodies():
 				if i.is_in_group('enemy') and not (i is TileMapLayer and i.name.begins_with("Lava")):
-					if not player.dead:
+					if not player.dead and not player.is_preview:
 						fsm.change_state(fsm.dead)
 	
 func handle_input(event: InputEvent):

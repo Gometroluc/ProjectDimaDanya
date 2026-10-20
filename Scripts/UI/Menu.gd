@@ -3,7 +3,19 @@ extends Node2D
 @onready var main_control: Control = get_node_or_null("UI/Main") if has_node("UI/Main") else find_child("Main", true, false)
 @onready var bg: Control = main_control.get_node_or_null("Background") if is_instance_valid(main_control) else null
 @onready var title: Label = main_control.find_child("Title", true, false) if is_instance_valid(main_control) else null
+@onready var title_shadow: Label = main_control.find_child("TitleShadow", true, false) if is_instance_valid(main_control) else null
 @onready var title_container: Control = main_control.find_child("TitleContainer", true, false) if is_instance_valid(main_control) else null
+
+var title_hatch_mat: ShaderMaterial = null
+
+func _get_or_create_title_hatch_mat() -> ShaderMaterial:
+	if title_hatch_mat == null:
+		title_hatch_mat = ShaderMaterial.new()
+		title_hatch_mat.shader = preload("res://Shaders/hatch_pattern.gdshader")
+		title_hatch_mat.set_shader_parameter("stripe_interval", 2)
+		title_hatch_mat.set_shader_parameter("transparent_bg", true)
+		title_hatch_mat.set_shader_parameter("direction", 2)
+	return title_hatch_mat
 
 @onready var main_buttons_container: Control = main_control.find_child("Buttons", true, false) if is_instance_valid(main_control) else null
 @onready var btn_play: Button = main_control.find_child("Play", true, false) if is_instance_valid(main_control) else null
@@ -42,16 +54,22 @@ var is_transitioning: bool = false
 var is_magnified: bool = false
 var is_mouse_over_player: bool = false
 var is_btn_shape_hovered: bool = false
+var is_shape_active: bool = false
+var sim_dash_timer: float = 1.0
+var sim_switch_timer: float = 3.5
+var roam_center: Vector2 = Vector2(80.0, -10.0)
+var last_spin_switch_time: float = 0.0
 
-var player_idle_pos: Vector2 = Vector2(-72, 20)
+var player_idle_pos: Vector2 = Vector2(80, -12)
 var player_idle_scale: Vector2 = Vector2(0.28, 0.28)
-var player_zoom_pos: Vector2 = Vector2(-70, 18)
+var player_zoom_pos: Vector2 = Vector2(74, -12)
 var player_zoom_scale: Vector2 = Vector2(0.78, 0.78)
 
 var magnification_tween: Tween
 
 func _ready() -> void:
 	_setup_paper_background()
+	_setup_menu_boundaries()
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().paused = false
 	
@@ -62,7 +80,12 @@ func _ready() -> void:
 		selection_indicator = main_control.find_child("Selection", true, false)
 		bg = main_control.get_node_or_null("Background")
 		title = main_control.find_child("Title", true, false)
+		title_shadow = main_control.find_child("TitleShadow", true, false)
 		title_container = main_control.find_child("TitleContainer", true, false)
+		if is_instance_valid(title) and is_instance_valid(title_shadow):
+			title.visibility_changed.connect(func():
+				title_shadow.visible = title.visible
+			)
 		main_buttons_container = main_control.find_child("Buttons", true, false)
 		btn_play = main_control.find_child("Play", true, false)
 		btn_leaderboard = main_control.find_child("Leaderboard", true, false)
@@ -95,10 +118,11 @@ func _ready() -> void:
 			player_preview.position = player_idle_pos
 
 	if is_instance_valid(player_preview):
-		player_idle_pos = player_preview.position
+		player_idle_pos = Vector2(80, -12)
+		player_preview.position = player_idle_pos
 		player_idle_scale = player_preview.scale
+		player_zoom_pos = Vector2(74, -12)
 		player_preview.is_preview = true
-		player_preview.set_physics_process(false)
 		
 		var player_canvas = player_preview.get_node_or_null("PlayerCanvas")
 		if is_instance_valid(player_canvas):
@@ -129,7 +153,7 @@ func _ready() -> void:
 		level_select.back_pressed.connect(_on_back_to_main)
 		
 	if is_instance_valid(btn_shape):
-		btn_shape.pressed.connect(_cycle_player_shape)
+		btn_shape.pressed.connect(_on_shape_pressed)
 		btn_shape.mouse_entered.connect(_on_btn_shape_hover.bind(true))
 		btn_shape.mouse_exited.connect(_on_btn_shape_hover.bind(false))
 		btn_shape.focus_entered.connect(_on_btn_shape_hover.bind(true))
@@ -187,6 +211,8 @@ func _open_name_modal(is_mandatory: bool) -> void:
 	name_modal.open_prompt(is_mandatory)
 
 func _on_name_pressed() -> void:
+	is_shape_active = false
+	set_magnified(false)
 	_open_name_modal(false)
 
 func _update_name_button_text() -> void:
@@ -207,6 +233,7 @@ func _on_style_changed(new_style: String) -> void:
 
 func _update_style_visuals(style: String) -> void:
 	var is_paper = (style == "paper")
+	var is_hatch = (style == "hatched")
 	var bg_canvas = get_node_or_null("PaperBackgroundCanvas")
 	if is_instance_valid(bg_canvas):
 		var bg_tex = bg_canvas.get_node_or_null("BackgroundTexture") as TextureRect
@@ -229,7 +256,7 @@ func _update_style_visuals(style: String) -> void:
 		else:
 			title.material = null
 			title.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			title.add_theme_font_override("font", preload("res://Fonts/Desert 6.ttf"))
+			title.add_theme_font_override("font", preload("res://Fonts/Awesome 9.ttf"))
 			title.add_theme_font_size_override("font_size", 16)
 			title.remove_theme_color_override("font_shadow_color")
 			title.remove_theme_constant_override("shadow_offset_x")
@@ -237,6 +264,41 @@ func _update_style_visuals(style: String) -> void:
 			title.remove_theme_constant_override("outline_size")
 			title.remove_theme_color_override("font_color")
 			title.remove_theme_color_override("font_outline_color")
+
+	if is_instance_valid(title_shadow):
+		if is_paper:
+			title_shadow.material = preload("res://Assets/Textures/Paper/mat_paper_text.tres")
+			title_shadow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			title_shadow.add_theme_font_override("font", preload("res://Fonts/FirstTimeWriting.ttf"))
+			title_shadow.add_theme_font_size_override("font_size", 9)
+			title_shadow.add_theme_color_override("font_color", Color.BLACK)
+			title_shadow.modulate = Color(0, 0, 0, 0.25)
+			title_shadow.offset_left = 3.0
+			title_shadow.offset_top = 3.0
+			title_shadow.offset_right = 3.0
+			title_shadow.offset_bottom = 3.0
+		elif is_hatch:
+			title_shadow.material = _get_or_create_title_hatch_mat()
+			title_shadow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			title_shadow.add_theme_font_override("font", preload("res://Fonts/Awesome 9.ttf"))
+			title_shadow.add_theme_font_size_override("font_size", 16)
+			title_shadow.add_theme_color_override("font_color", Color.BLACK)
+			title_shadow.modulate = Color(0, 0, 0, 1.0)
+			title_shadow.offset_left = 3.0
+			title_shadow.offset_top = 3.0
+			title_shadow.offset_right = 3.0
+			title_shadow.offset_bottom = 3.0
+		else:
+			title_shadow.material = null
+			title_shadow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			title_shadow.add_theme_font_override("font", preload("res://Fonts/Awesome 9.ttf"))
+			title_shadow.add_theme_font_size_override("font_size", 16)
+			title_shadow.add_theme_color_override("font_color", Color.BLACK)
+			title_shadow.modulate = Color(0, 0, 0, 0.35)
+			title_shadow.offset_left = 3.0
+			title_shadow.offset_top = 3.0
+			title_shadow.offset_right = 3.0
+			title_shadow.offset_bottom = 3.0
 
 func _setup_paper_background() -> void:
 	if has_node("PaperBackgroundCanvas"):
@@ -278,6 +340,8 @@ func _clear_focus() -> void:
 	var focus_owner = get_viewport().gui_get_focus_owner()
 	if is_instance_valid(focus_owner):
 		focus_owner.release_focus()
+	if is_instance_valid(selection_indicator):
+		selection_indicator.visible = false
 
 func _on_theme_lock_changed(is_locked: bool) -> void:
 	_update_lock_text(is_locked)
@@ -286,7 +350,7 @@ func _update_lock_text(is_locked: bool) -> void:
 	if is_instance_valid(btn_lock):
 		btn_lock.text = "lock: on" if is_locked else "lock: off"
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if not is_instance_valid(player_preview) or not player_preview.visible:
 		return
 
@@ -294,13 +358,81 @@ func _process(_delta: float) -> void:
 	var threshold: float = 38.0 if is_magnified else 20.0
 	is_mouse_over_player = global_mouse.distance_to(player_preview.global_position) < threshold
 
-	var should_magnify: bool = is_customizing and (is_mouse_over_player or is_btn_shape_hovered)
+	var should_magnify: bool = is_customizing and (is_shape_active or is_mouse_over_player or is_btn_shape_hovered)
 	if should_magnify != is_magnified:
 		set_magnified(should_magnify)
 
+	_update_simulated_player_input(delta)
+
+func _setup_menu_boundaries() -> void:
+	if has_node("MenuBoundaries"):
+		return
+	var bounds_body = StaticBody2D.new()
+	bounds_body.name = "MenuBoundaries"
+	bounds_body.collision_layer = 1
+	bounds_body.collision_mask = 0
+	add_child(bounds_body)
+	
+	var walls = [
+		{"pos": Vector2(34.0, -9.0), "size": Vector2(16.0, 110.0)},
+		{"pos": Vector2(126.0, -9.0), "size": Vector2(16.0, 110.0)},
+		{"pos": Vector2(80.0, -62.0), "size": Vector2(110.0, 16.0)},
+		{"pos": Vector2(80.0, 44.0), "size": Vector2(110.0, 16.0)}
+	]
+	for w in walls:
+		var col = CollisionShape2D.new()
+		var box = RectangleShape2D.new()
+		box.size = w.size
+		col.shape = box
+		col.position = w.pos
+		bounds_body.add_child(col)
+
+func _update_simulated_player_input(delta: float) -> void:
+	if not is_instance_valid(player_preview) or not is_instance_valid(player_preview.fsm) or not player_preview.visible or is_transitioning:
+		return
+	if is_instance_valid(level_select) and level_select.is_active:
+		return
+	if is_instance_valid(leaderboard_browser) and leaderboard_browser.visible:
+		return
+	if is_magnified or is_shape_active:
+		player_preview.velocity = Vector2.ZERO
+		return
+
+	sim_switch_timer -= delta
+	if sim_switch_timer <= 0.0:
+		sim_switch_timer = randf_range(3.5, 6.0)
+		var now = Time.get_ticks_msec() / 1000.0
+		if now - last_spin_switch_time > 2.5:
+			last_spin_switch_time = now
+			player_preview.spin_dir = -player_preview.spin_dir
+
+	sim_dash_timer -= delta
+	if sim_dash_timer <= 0.0:
+		var cur_state = player_preview.fsm.current_state
+		if cur_state == player_preview.fsm.idle:
+			var cur_pos = player_preview.position
+			var to_center = (roam_center - cur_pos).normalized()
+			var dist_to_center = cur_pos.distance_to(roam_center)
+			
+			var can_dash = false
+			if dist_to_center > 24.0:
+				var dot = player_preview.direction.dot(to_center)
+				if dot > 0.15:
+					can_dash = true
+			else:
+				can_dash = true
+
+			if can_dash:
+				player_preview.fsm.change_state(player_preview.fsm.dash)
+				sim_dash_timer = randf_range(1.5, 2.8)
+				var now = Time.get_ticks_msec() / 1000.0
+				if randf() < 0.25 and now - last_spin_switch_time > 3.0:
+					last_spin_switch_time = now
+					player_preview.spin_dir = -player_preview.spin_dir
+
 func _on_btn_shape_hover(hovered: bool) -> void:
 	is_btn_shape_hovered = hovered
-	var should_magnify: bool = is_customizing and (is_mouse_over_player or is_btn_shape_hovered)
+	var should_magnify: bool = is_customizing and (is_shape_active or is_mouse_over_player or is_btn_shape_hovered)
 	if should_magnify != is_magnified:
 		set_magnified(should_magnify)
 
@@ -308,6 +440,16 @@ func set_magnified(magnify: bool) -> void:
 	is_magnified = magnify
 	if not is_instance_valid(player_preview):
 		return
+
+	if is_instance_valid(player_preview.fsm) and player_preview.fsm.current_state != player_preview.fsm.idle:
+		player_preview.fsm.change_state(player_preview.fsm.idle)
+
+	player_preview.velocity = Vector2.ZERO
+
+	if is_instance_valid(player_preview.direction_triangle):
+		player_preview.direction_triangle.offset.x = 0.0
+	if is_instance_valid(player_preview.visuals):
+		player_preview.visuals.scale = Vector2.ONE
 
 	if magnification_tween and magnification_tween.is_valid():
 		magnification_tween.kill()
@@ -317,10 +459,24 @@ func set_magnified(magnify: bool) -> void:
 		magnification_tween.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		magnification_tween.tween_property(player_preview, "position", player_zoom_pos, 0.35)
 		magnification_tween.tween_property(player_preview, "scale", player_zoom_scale, 0.35)
+		magnification_tween.tween_property(player_preview, "shadows_offset", Vector2(3.0, 3.0), 0.2)
+		if is_instance_valid(player_preview.visuals):
+			magnification_tween.tween_property(player_preview.visuals, "scale", Vector2.ONE, 0.2)
 	else:
 		magnification_tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		magnification_tween.tween_property(player_preview, "position", player_idle_pos, 0.28)
 		magnification_tween.tween_property(player_preview, "scale", player_idle_scale, 0.28)
+		magnification_tween.tween_property(player_preview, "shadows_offset", Vector2(3.0, 3.0), 0.2)
+		if is_instance_valid(player_preview.visuals):
+			magnification_tween.tween_property(player_preview.visuals, "scale", Vector2.ONE, 0.2)
+		magnification_tween.chain().tween_callback(func():
+			sim_dash_timer = randf_range(1.0, 1.8)
+		)
+
+func _on_shape_pressed() -> void:
+	is_shape_active = true
+	_cycle_player_shape()
+	set_magnified(true)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if is_instance_valid(leaderboard_browser) and leaderboard_browser.visible:
@@ -330,7 +486,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_1:
-			_cycle_player_shape()
+			_on_shape_pressed()
 			get_viewport().set_input_as_handled()
 			return
 		elif event.keycode == KEY_2:
@@ -390,7 +546,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			var global_mouse = get_global_mouse_position()
 			var hit_dist = 42.0 if is_magnified else 24.0
 			if global_mouse.distance_to(player_preview.global_position) < hit_dist:
-				_cycle_player_shape()
+				_on_shape_pressed()
 				get_viewport().set_input_as_handled()
 
 func _cycle_player_shape() -> void:
@@ -440,6 +596,8 @@ func _update_style_button_text() -> void:
 
 func _on_theme_pressed() -> void:
 	is_in_theme_menu = true
+	is_shape_active = false
+	set_magnified(false)
 	if is_instance_valid(options_buttons_container):
 		options_buttons_container.hide()
 	if is_instance_valid(theme_buttons_container):
@@ -457,7 +615,7 @@ func _on_palette_pressed() -> void:
 			var swoosh = player_preview.dash_sound.duplicate()
 			player_preview.add_child(swoosh)
 			swoosh.pitch_scale = randf_range(0.3, 0.4)
-			swoosh.volume_db = 2.0
+			swoosh.volume_db = -2.0
 			swoosh.play()
 			swoosh.finished.connect(swoosh.queue_free)
 
@@ -610,6 +768,7 @@ func _on_options_pressed() -> void:
 	is_customizing = true
 	is_in_theme_menu = false
 	is_in_play_menu = false
+	is_shape_active = false
 	if is_instance_valid(main_buttons_container):
 		main_buttons_container.hide()
 	if is_instance_valid(play_buttons_container):
@@ -650,6 +809,7 @@ func _enter_customization_view() -> void:
 	if is_instance_valid(dir_shadow):
 		dir_shadow.visible = true
 
+	is_shape_active = false
 	set_magnified(is_btn_shape_hovered or is_mouse_over_player)
 
 func _on_back_to_main() -> void:
@@ -658,6 +818,7 @@ func _on_back_to_main() -> void:
 	is_in_play_menu = false
 	is_btn_shape_hovered = false
 	is_mouse_over_player = false
+	is_shape_active = false
 	set_magnified(false)
 
 	if is_instance_valid(level_select):
@@ -679,6 +840,7 @@ func _on_back_to_main() -> void:
 	_exit_customization_view()
 
 func _exit_customization_view() -> void:
+	is_shape_active = false
 	if is_instance_valid(player_preview):
 		player_preview.visible = true
 		player_preview.modulate.a = 1.0
@@ -689,12 +851,7 @@ func _exit_customization_view() -> void:
 		if is_instance_valid(player_shadow_canvas):
 			player_shadow_canvas.visible = true
 
-		if magnification_tween and magnification_tween.is_valid():
-			magnification_tween.kill()
-
-		magnification_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		magnification_tween.tween_property(player_preview, "position", player_idle_pos, 0.30)
-		magnification_tween.tween_property(player_preview, "scale", player_idle_scale, 0.30)
+		set_magnified(false)
 
 		var dir_triangle = player_preview.get_node_or_null("PlayerCanvas/ForegroundVisuals/DirectionTriangle")
 		if is_instance_valid(dir_triangle):

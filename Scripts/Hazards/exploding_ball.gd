@@ -665,14 +665,14 @@ func _play_layered_explosion_audio() -> void:
 	var sub_sound = AudioStreamPlayer.new()
 	sub_sound.stream = audio_stream
 	sub_sound.bus = &"Master"
-	sub_sound.volume_db = 4.5
+	sub_sound.volume_db = -1.5
 	sub_sound.pitch_scale = randf_range(0.20, 0.24)
 	sub_sound.process_mode = Node.PROCESS_MODE_PAUSABLE
 	parent_node.add_child(sub_sound)
 	sub_sound.play()
 
 	var sub_tw = sub_sound.create_tween().set_pause_mode(Tween.TWEEN_PAUSE_STOP)
-	sub_tw.tween_property(sub_sound, "pitch_scale", 0.05, 0.32).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	sub_tw.tween_property(sub_sound, "pitch_scale", 0.12, 0.32).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	sub_sound.finished.connect(sub_sound.queue_free)
 
 	var crack_sound = AudioStreamPlayer.new()

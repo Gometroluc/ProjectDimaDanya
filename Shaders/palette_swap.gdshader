@@ -111,7 +111,7 @@ void fragment() {
 		} else {
 			color = new_colorfulErrorExtra.rgb;
 		}
-	} else if (distance(color, base_caret.rgb) < 0.28 || distance(color, new_caret.rgb) < 0.28) {
+	} else if (distance(color, base_caret.rgb) < threshold || distance(color, new_caret.rgb) < threshold) {
 		if (do_hatch) {
 			int m = (int(pix.x - pix.y) % 2 + 2) % 2;
 			if (m == 0) {

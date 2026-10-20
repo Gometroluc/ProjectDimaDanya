@@ -164,7 +164,7 @@ func play_portal_sound() -> void:
 		var sound = AudioStreamPlayer.new()
 		sound.stream = audio_stream
 		sound.bus = &"Master"
-		sound.volume_db = 2.0
+		sound.volume_db = -2.0
 		sound.pitch_scale = 0.5
 		sound.process_mode = Node.PROCESS_MODE_ALWAYS
 		get_tree().root.add_child(sound)

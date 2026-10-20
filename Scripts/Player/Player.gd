@@ -33,21 +33,12 @@ var is_jumping: bool = false
 var dead: bool = false
 var last_wall_bounce_time: float = 0.0
 @export var wall_bounce_multiplier: float = 0.45
-@export var is_preview: bool = false:
-	set(val):
-		is_preview = val
-		if is_preview:
-			spin_velocity = 0.03
-			if is_node_ready() and is_instance_valid(fsm):
-				fsm.process_mode = Node.PROCESS_MODE_DISABLED
+@export var is_preview: bool = false
 
 func _ready() -> void:
-	if is_preview:
-		spin_velocity = 0.03
-		if is_instance_valid(fsm):
-			fsm.process_mode = Node.PROCESS_MODE_DISABLED
 	add_to_group("player")
-	Global.start_pos = global_position
+	if not is_preview:
+		Global.start_pos = global_position
 	Global.theme_color_changed.connect(_on_theme_color_changed)
 	if Global.has_signal("hatch_theme_changed"):
 		Global.hatch_theme_changed.connect(_on_hatch_theme_changed)
@@ -141,11 +132,6 @@ func _update_style(style: String) -> void:
 			direction_triangle_shadow.material = null
 
 func _process(delta: float) -> void:
-	if is_preview:
-		shadows.update_shadows(shadows_offset, delta)
-		apply_spinning(delta)
-		return
-
 	if velocity != Vector2.ZERO:
 		absolute_direction = velocity.normalized()
 		
@@ -156,7 +142,7 @@ func _process(delta: float) -> void:
 	shadows.update_shadows(shadows_offset, delta)
 
 func _handle_wall_bounce(pre_velocity: Vector2) -> void:
-	if dead or is_preview:
+	if dead:
 		return
 	if get_slide_collision_count() > 0 and pre_velocity.length() > 20.0:
 		var current_time = Time.get_ticks_msec() / 1000.0
@@ -271,7 +257,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				var swoosh = dash_sound.duplicate()
 				add_child(swoosh)
 				swoosh.pitch_scale = randf_range(0.3, 0.4)
-				swoosh.volume_db = 2.0
+				swoosh.volume_db = -2.0
 				swoosh.play()
 				swoosh.finished.connect(swoosh.queue_free)
 		elif event.keycode == KEY_3:
@@ -323,7 +309,7 @@ func play_spin_switch_sound() -> void:
 	var switch_snd: AudioStreamPlayer = dash_sound.duplicate()
 	add_child(switch_snd)
 	
-	switch_snd.volume_db = -6.0
+	switch_snd.volume_db = -12.0 if is_preview else -6.0
 	var start_pitch: float = 1.1 if spin_dir > 0 else 1.5
 	var target_pitch: float = 1.5 if spin_dir > 0 else 1.1
 	

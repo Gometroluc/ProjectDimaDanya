@@ -51,11 +51,11 @@ func play_death_sound():
 		var death_snd = player.dash_sound.duplicate()
 		player.add_child(death_snd)
 		death_snd.pitch_scale = randf_range(0.22, 0.28)
-		death_snd.volume_db = 3.0
+		death_snd.volume_db = -1.5
 		death_snd.play()
 		
 		var sound_tween = death_snd.create_tween()
-		sound_tween.tween_property(death_snd, "pitch_scale", 0.05, 0.5)
+		sound_tween.tween_property(death_snd, "pitch_scale", 0.12, 0.5)
 		death_snd.finished.connect(death_snd.queue_free)
 
 func update_process(delta: float):

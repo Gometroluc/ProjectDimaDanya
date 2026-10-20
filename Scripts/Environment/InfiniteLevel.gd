@@ -30,6 +30,11 @@ var has_started: bool = false
 var is_game_over: bool = false
 var is_level_completed: bool = false
 
+var start_prompt_canvas: CanvasLayer = null
+var start_prompt_container: Control = null
+var start_prompt_label: Label = null
+var start_prompt_tween: Tween = null
+
 var floor_event_timer: float = 2.4
 var ball_event_timer: float = 5.2
 var laser_event_timer: float = 9.0
@@ -59,6 +64,7 @@ func _ready() -> void:
 	_setup_arena_layers()
 	_setup_boundary_walls()
 	_setup_timer_and_ui()
+	_show_start_prompt()
 
 	if scene_file_path and not scene_file_path.is_empty():
 		Global.level_path = scene_file_path
@@ -362,8 +368,23 @@ func _process(delta: float) -> void:
 	_update_active_shards(delta, player)
 	_update_active_pads(delta)
 
+func _unhandled_input(event: InputEvent) -> void:
+	if not has_started and not is_game_over and not is_level_completed:
+		if get_tree().paused:
+			return
+		if event.is_action_pressed("ui_cancel") or (event is InputEventKey and (event.keycode == KEY_ESCAPE or event.keycode == KEY_P)):
+			return
+		if (event is InputEventKey and event.pressed and not event.echo) \
+			or (event is InputEventMouseButton and event.pressed) \
+			or (event is InputEventJoypadButton and event.pressed):
+			_begin_infinite_run()
+			get_viewport().set_input_as_handled()
+
 func _begin_infinite_run() -> void:
+	if has_started:
+		return
 	has_started = true
+	_fade_out_start_prompt()
 	_spawn_helpful_pad()
 	if is_instance_valid(border_line) and is_instance_valid(border_shadow_line):
 		var tw = create_tween().set_parallel(true)
@@ -699,14 +720,20 @@ func _update_pits(delta: float, player: Node2D) -> void:
 				continue
 
 		if p["open_ratio"] > 0.42 and is_instance_valid(player):
-			if not player.dead and not player.is_jumping:
-				var local_pt = player.global_position - p["center"]
-				var pts: PackedVector2Array = p["current_pts"]
-				if pts.size() >= 3:
-					var shrunk = Geometry2D.offset_polygon(pts, -3.5)
-					var check_poly = shrunk[0] if not shrunk.is_empty() else pts
-					if Geometry2D.is_point_in_polygon(local_pt, check_poly):
-						player.kill()
+			var is_airborne = player.is_jumping or player.is_dashing
+			if "fsm" in player and player.fsm and player.fsm.current_state:
+				var st = player.fsm.current_state.name.to_lower()
+				if st == "jumped" or st == "dash" or st == "bounced":
+					is_airborne = true
+			if not player.dead and not is_airborne:
+				if not _is_player_on_active_pad(player) and not (player.has_method("check_collisions") and player.check_collisions()):
+					var local_pt = player.global_position - p["center"]
+					var pts: PackedVector2Array = p["current_pts"]
+					if pts.size() >= 3:
+						var shrunk = Geometry2D.offset_polygon(pts, -3.5)
+						var check_poly = shrunk[0] if not shrunk.is_empty() else pts
+						if Geometry2D.is_point_in_polygon(local_pt, check_poly):
+							player.kill()
 
 func _refresh_pit_open_geometry(p: Dictionary) -> void:
 	var pts = _build_pit_polygon(p["shape_params"], p["open_ratio"])
@@ -1540,6 +1567,16 @@ func _update_active_pads(delta: float) -> void:
 			node.queue_free()
 			active_pads.remove_at(i)
 
+func _is_player_on_active_pad(player_node: Node2D) -> bool:
+	if not is_instance_valid(player_node):
+		return false
+	for p in active_pads:
+		var node = p.get("node", null)
+		if is_instance_valid(node):
+			if player_node.global_position.distance_to(node.global_position) <= 16.0:
+				return true
+	return false
+
 func _make_circle_poly(radius: float, count: int = 12) -> PackedVector2Array:
 	var pts = PackedVector2Array()
 	for i in range(count):
@@ -1648,7 +1685,7 @@ func start_custom_player_death(dead_player: Player) -> bool:
 	var pulse_rect = ColorRect.new()
 	pulse_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pulse_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-	pulse_rect.color = Global.current_theme_colors.get("accent", Color.WHITE)
+	pulse_rect.color = Global.current_theme_colors.get("main", Color.WHITE)
 	pulse_rect.modulate.a = 0.16
 	death_canvas.add_child(pulse_rect)
 
@@ -1728,11 +1765,11 @@ func _play_dramatic_death_sfx(dead_player: Player = null) -> void:
 
 	death_snd.process_mode = Node.PROCESS_MODE_ALWAYS
 	death_snd.pitch_scale = 0.26
-	death_snd.volume_db = 4.5
+	death_snd.volume_db = -1.5
 	death_snd.play()
 
 	var s_tw = death_snd.create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	s_tw.tween_property(death_snd, "pitch_scale", 0.08, 1.80).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	s_tw.tween_property(death_snd, "pitch_scale", 0.12, 1.80).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	s_tw.parallel().tween_property(death_snd, "volume_db", -14.0, 1.80).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	death_snd.finished.connect(death_snd.queue_free)
 
@@ -1741,51 +1778,59 @@ func _play_dramatic_death_sfx(dead_player: Player = null) -> void:
 	if sub_snd.stream:
 		sub_snd.process_mode = Node.PROCESS_MODE_ALWAYS
 		sub_snd.pitch_scale = 0.14
-		sub_snd.volume_db = 2.0
+		sub_snd.volume_db = -3.0
 		add_child(sub_snd)
 		sub_snd.play()
 
 		var sub_tw = sub_snd.create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-		sub_tw.tween_property(sub_snd, "pitch_scale", 0.05, 1.85).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		sub_tw.tween_property(sub_snd, "pitch_scale", 0.10, 1.85).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 		sub_tw.parallel().tween_property(sub_snd, "volume_db", -20.0, 1.85)
 		sub_snd.finished.connect(sub_snd.queue_free)
 
 func _spawn_death_shards(center: Vector2) -> void:
-	var shard_holder = Node2D.new()
-	shard_holder.process_mode = Node.PROCESS_MODE_ALWAYS
-	add_child(shard_holder)
+	var shard_canvas = CanvasLayer.new()
+	shard_canvas.layer = 135
+	shard_canvas.follow_viewport_enabled = true
+	shard_canvas.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(shard_canvas)
 
-	var accent_col = Global.current_theme_colors.get("accent", Color(0.4, 0.85, 0.94))
-	var fg_col = Global.current_theme_colors.get("fg", Color.WHITE)
+	var main_col: Color = Global.current_theme_colors.get("main", Color.WHITE)
+	var sub_col: Color = Global.current_theme_colors.get("sub", Color("#fae877"))
+	var err_col: Color = Global.current_theme_colors.get("error", Color("#f92672"))
 
-	for i in range(8):
+	for i in range(12):
 		var shard = Polygon2D.new()
 		shard.process_mode = Node.PROCESS_MODE_ALWAYS
-		var s_size = randf_range(1.5, 2.5)
+		var s_size = randf_range(1.5, 2.8)
 		var p1 = Vector2(-s_size, -s_size)
 		var p2 = Vector2(s_size, -s_size)
 		var p3 = Vector2(s_size, s_size)
 		var p4 = Vector2(-s_size, s_size)
 		shard.polygon = PackedVector2Array([p1, p2, p3, p4])
-		shard.color = accent_col if (i % 2 == 0) else fg_col
+		if i % 3 == 0:
+			shard.color = err_col
+		elif i % 3 == 1:
+			shard.color = sub_col
+		else:
+			shard.color = main_col
 		shard.position = center + Vector2(randf_range(-2.0, 2.0), randf_range(-2.0, 2.0))
-		shard_holder.add_child(shard)
+		shard_canvas.add_child(shard)
 
 		var angle = randf() * TAU
-		var spd = randf_range(40.0, 85.0)
+		var spd = randf_range(45.0, 95.0)
 		var vel = Vector2(cos(angle), sin(angle)) * spd
 		var end_pos = shard.position + vel * 0.9 + Vector2(0.0, randf_range(8.0, 20.0))
 		var rot_amount = randf_range(-4.0, 4.0)
 
 		var s_tw = shard.create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS).set_parallel(true)
-		s_tw.tween_property(shard, "position", end_pos, 1.65).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		s_tw.tween_property(shard, "rotation", rot_amount, 1.65)
-		s_tw.tween_property(shard, "scale", Vector2.ZERO, 1.65).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-		s_tw.tween_property(shard, "modulate:a", 0.0, 1.65).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		s_tw.tween_property(shard, "position", end_pos, 1.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		s_tw.tween_property(shard, "rotation", rot_amount, 1.45)
+		s_tw.tween_property(shard, "scale", Vector2.ZERO, 1.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		s_tw.tween_property(shard, "modulate:a", 0.0, 1.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 
-	var clean_tw = shard_holder.create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	clean_tw.tween_interval(1.8)
-	clean_tw.tween_callback(shard_holder.queue_free)
+	var clean_tw = shard_canvas.create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	clean_tw.tween_interval(1.6)
+	clean_tw.tween_callback(shard_canvas.queue_free)
 
 func on_player_death_finished() -> bool:
 	is_level_completed = true
@@ -1808,6 +1853,7 @@ func reset_timer() -> void:
 	_clear_all_active_hazards()
 	if is_instance_valid(timer_hud):
 		timer_hud.set_points(0)
+	_show_start_prompt()
 
 func open_leaderboard_view(on_close_cb: Callable = Callable()) -> void:
 	_setup_timer_and_ui()
@@ -1878,3 +1924,82 @@ func _refresh_all_visual_styles() -> void:
 			_style_telegraph_node(bp)
 	for s in active_shards:
 		_style_shard_nodes(s)
+	_update_start_prompt_style()
+
+func _setup_start_prompt_ui() -> void:
+	if is_instance_valid(start_prompt_container):
+		return
+	start_prompt_canvas = CanvasLayer.new()
+	start_prompt_canvas.name = "StartPromptCanvas"
+	start_prompt_canvas.layer = 145
+	add_child(start_prompt_canvas)
+
+	start_prompt_container = Control.new()
+	start_prompt_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	start_prompt_container.set_anchors_preset(Control.PRESET_FULL_RECT)
+	start_prompt_canvas.add_child(start_prompt_container)
+
+	start_prompt_label = Label.new()
+	start_prompt_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	start_prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	start_prompt_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	start_prompt_label.anchors_preset = Control.PRESET_CENTER_BOTTOM
+	start_prompt_label.anchor_left = 0.5
+	start_prompt_label.anchor_right = 0.5
+	start_prompt_label.anchor_top = 1.0
+	start_prompt_label.anchor_bottom = 1.0
+	start_prompt_label.offset_left = -120.0
+	start_prompt_label.offset_right = 120.0
+	start_prompt_label.offset_top = -28.0
+	start_prompt_label.offset_bottom = -12.0
+	start_prompt_label.text = "press any button to start"
+	start_prompt_container.add_child(start_prompt_label)
+	_update_start_prompt_style()
+
+func _update_start_prompt_style() -> void:
+	if not is_instance_valid(start_prompt_label):
+		return
+	var is_paper = (Global.current_style == "paper")
+	var font = preload("res://Fonts/FirstTimeWriting.ttf") if is_paper else preload("res://Fonts/Desert 6.ttf")
+	start_prompt_label.texture_filter = Control.TEXTURE_FILTER_LINEAR if is_paper else Control.TEXTURE_FILTER_NEAREST
+	start_prompt_label.add_theme_font_override("font", font)
+	start_prompt_label.add_theme_font_size_override("font_size", 10 if is_paper else 16)
+	var col = Global.current_theme_colors.get("sub", Color("#fae877"))
+	if is_paper:
+		col = Color("#222f3e")
+		start_prompt_label.material = preload("res://Assets/Textures/Paper/mat_paper_text.tres")
+	else:
+		start_prompt_label.material = null
+	start_prompt_label.add_theme_color_override("font_color", col)
+
+func _show_start_prompt() -> void:
+	if not is_instance_valid(start_prompt_container):
+		_setup_start_prompt_ui()
+	if not is_instance_valid(start_prompt_container):
+		return
+	start_prompt_container.visible = true
+	start_prompt_container.modulate.a = 0.0
+	_update_start_prompt_style()
+	if start_prompt_tween and start_prompt_tween.is_valid():
+		start_prompt_tween.kill()
+	var col = Global.current_theme_colors.get("sub", Color("#fae877"))
+	var is_paper = (Global.current_style == "paper")
+	if is_paper:
+		col = Color("#222f3e")
+	var target_col = col.lerp(Global.current_theme_colors.get("caret", col), 0.35) if not is_paper else col.lerp(Color("#718093"), 0.5)
+	start_prompt_tween = create_tween().set_loops().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	start_prompt_tween.tween_property(start_prompt_label, "theme_override_colors/font_color", target_col, 1.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	start_prompt_tween.parallel().tween_property(start_prompt_container, "modulate:a", 0.40, 1.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	start_prompt_tween.tween_property(start_prompt_label, "theme_override_colors/font_color", col, 1.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	start_prompt_tween.parallel().tween_property(start_prompt_container, "modulate:a", 1.0, 1.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+func _fade_out_start_prompt() -> void:
+	if start_prompt_tween and start_prompt_tween.is_valid():
+		start_prompt_tween.kill()
+	if is_instance_valid(start_prompt_container):
+		var tw = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		tw.tween_property(start_prompt_container, "modulate:a", 0.0, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_callback(func():
+			if is_instance_valid(start_prompt_container):
+				start_prompt_container.visible = false
+		)

@@ -50,11 +50,11 @@ func _show_level_intro_title() -> void:
 
 	var is_paper = (Global.current_style == "paper")
 	var font = preload("res://Fonts/FirstTimeWriting.ttf") if is_paper else preload("res://Fonts/Desert 6.ttf")
-	var fg_color = Global.current_theme_colors.get("fg", Color.WHITE)
-	var accent_color = Global.current_theme_colors.get("accent", Color(0.4, 0.85, 0.94))
+	var text_color = Global.current_theme_colors.get("text", Color("#e2e2dc"))
+	var sub_color = Global.current_theme_colors.get("sub", Color("#fae877"))
 	if is_paper:
-		fg_color = Color("#222f3e")
-		accent_color = Color("#b33939")
+		text_color = Color("#222f3e")
+		sub_color = Color("#b33939")
 
 	var container = VBoxContainer.new()
 	container.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -77,19 +77,34 @@ func _show_level_intro_title() -> void:
 		num_lbl.texture_filter = Control.TEXTURE_FILTER_LINEAR if is_paper else Control.TEXTURE_FILTER_NEAREST
 		num_lbl.add_theme_font_override("font", font)
 		num_lbl.add_theme_font_size_override("font_size", 10 if is_paper else 16)
-		num_lbl.add_theme_color_override("font_color", fg_color)
+		num_lbl.add_theme_color_override("font_color", text_color)
+		if is_paper:
+			num_lbl.material = preload("res://Assets/Textures/Paper/mat_paper_text.tres")
 		num_lbl.text = lvl_num.to_lower()
 		container.add_child(num_lbl)
 
 	if not lvl_title.is_empty():
-		var title_lbl = Label.new()
+		var title_lbl = RichTextLabel.new()
 		title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		title_lbl.bbcode_enabled = true
+		title_lbl.fit_content = true
+		title_lbl.scroll_active = false
+		title_lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
 		title_lbl.texture_filter = Control.TEXTURE_FILTER_LINEAR if is_paper else Control.TEXTURE_FILTER_NEAREST
-		title_lbl.add_theme_font_override("font", font)
-		title_lbl.add_theme_font_size_override("font_size", 13 if is_paper else 16)
-		title_lbl.add_theme_color_override("font_color", accent_color)
-		title_lbl.text = lvl_title.to_lower()
+		title_lbl.add_theme_font_override("normal_font", font)
+		title_lbl.add_theme_font_size_override("normal_font_size", 13 if is_paper else 16)
+		if is_paper:
+			title_lbl.material = preload("res://Assets/Textures/Paper/mat_paper_text.tres")
+		var hex_text = text_color.to_html(false)
+		var hex_sub = sub_color.to_html(false)
+		var raw_title = lvl_title.strip_edges().to_lower()
+		var words = raw_title.split(" ", false)
+		if words.size() <= 1:
+			title_lbl.text = "[center][color=#%s]%s[/color][/center]" % [hex_text, raw_title]
+		else:
+			var last_word = words[-1]
+			var first_words = " ".join(words.slice(0, words.size() - 1))
+			title_lbl.text = "[center][color=#%s]%s[/color] [color=#%s]%s[/color][/center]" % [hex_text, first_words, hex_sub, last_word]
 		container.add_child(title_lbl)
 
 	canvas.add_child(container)
