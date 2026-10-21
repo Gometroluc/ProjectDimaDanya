@@ -6,6 +6,9 @@ func enter():
 	player.is_jumping = false
 	player.is_dashing = false
 	
+	if player.check_lava_death():
+		fsm.change_state(fsm.dead)
+	
 func update_process(delta: float):
 	player.apply_spinning(delta)
 	player.apply_friction(delta)
