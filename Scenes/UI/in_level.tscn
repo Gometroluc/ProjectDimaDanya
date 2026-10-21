@@ -26,7 +26,6 @@ bg_color = Color(0.12156863, 0.1254902, 0.105882354, 0)
 
 [node name="InLevel" type="Control" unique_id=368089665]
 process_mode = 3
-visible = false
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -36,6 +35,7 @@ grow_vertical = 2
 script = ExtResource("5_pause")
 
 [node name="Background" type="Panel" parent="." unique_id=1455462818]
+modulate = Color(1, 1, 1, 0)
 z_index = -10
 layout_mode = 1
 anchors_preset = 15
@@ -45,15 +45,31 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_bg")
 
-[node name="MarginContainer" type="MarginContainer" parent="." unique_id=1568462507]
+[node name="CenterContainer" type="Control" parent="." unique_id=1452632107]
 layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -20.0
+offset_top = -20.0
+offset_right = 20.0
+offset_bottom = 20.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Interface" type="Node2D" parent="CenterContainer" unique_id=1257409496]
+position = Vector2(20, 20)
+
+[node name="MarginContainer" type="MarginContainer" parent="CenterContainer/Interface" unique_id=1568462507]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = -60.0
-offset_top = -65.0
+offset_top = -67.0
 offset_right = 60.0
-offset_bottom = 65.0
+offset_bottom = 67.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/margin_left = 16
@@ -61,17 +77,17 @@ theme_override_constants/margin_top = 16
 theme_override_constants/margin_right = 16
 theme_override_constants/margin_bottom = 16
 
-[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer" unique_id=933098245]
+[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer/Interface/MarginContainer" unique_id=933098245]
 layout_mode = 2
 theme_override_constants/separation = 10
 alignment = 1
 
-[node name="TitleContainer" type="MarginContainer" parent="MarginContainer/VBoxContainer" unique_id=1310938149]
+[node name="TitleContainer" type="MarginContainer" parent="CenterContainer/Interface/MarginContainer/VBoxContainer" unique_id=1310938149]
 layout_mode = 2
 theme_override_constants/margin_top = -11
 theme_override_constants/margin_bottom = 0
 
-[node name="Title" type="Label" parent="MarginContainer/VBoxContainer/TitleContainer" unique_id=249883142]
+[node name="Title" type="Label" parent="CenterContainer/Interface/MarginContainer/VBoxContainer/TitleContainer" unique_id=249883142]
 texture_filter = 1
 layout_mode = 2
 theme_override_fonts/font = SubResource("FontVariation_28flt")
@@ -80,12 +96,12 @@ text = "Menu"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Buttons" type="VBoxContainer" parent="MarginContainer/VBoxContainer" unique_id=27575301]
+[node name="Buttons" type="VBoxContainer" parent="CenterContainer/Interface/MarginContainer/VBoxContainer" unique_id=27575301]
 layout_mode = 2
 theme_override_constants/separation = 3
 alignment = 1
 
-[node name="Continue" type="Button" parent="MarginContainer/VBoxContainer/Buttons" unique_id=1261689846]
+[node name="Continue" type="Button" parent="CenterContainer/Interface/MarginContainer/VBoxContainer/Buttons" unique_id=1261689846]
 texture_filter = 1
 custom_minimum_size = Vector2(60, 16)
 layout_mode = 2
@@ -101,13 +117,13 @@ theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
 text = "continue"
 script = ExtResource("1_558m1")
 
-[node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/Buttons/Continue" unique_id=1392050018]
+[node name="Polygon" type="Polygon2D" parent="CenterContainer/Interface/MarginContainer/VBoxContainer/Buttons/Continue" unique_id=1392050018]
 z_index = -1
 position = Vector2(30, 8)
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)
 polygon = PackedVector2Array(-30, -8, 30, -8, 30, 8, -30, 8)
 
-[node name="Leaderboard" type="Button" parent="MarginContainer/VBoxContainer/Buttons" unique_id=245718217]
+[node name="Leaderboard" type="Button" parent="CenterContainer/Interface/MarginContainer/VBoxContainer/Buttons" unique_id=245718217]
 texture_filter = 1
 custom_minimum_size = Vector2(60, 16)
 layout_mode = 2
@@ -123,13 +139,13 @@ theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
 text = "leaderboard"
 script = ExtResource("1_558m1")
 
-[node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/Buttons/Leaderboard" unique_id=280124218]
+[node name="Polygon" type="Polygon2D" parent="CenterContainer/Interface/MarginContainer/VBoxContainer/Buttons/Leaderboard" unique_id=280124218]
 z_index = -1
 position = Vector2(30, 8)
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)
 polygon = PackedVector2Array(-30, -8, 30, -8, 30, 8, -30, 8)
 
-[node name="Restart" type="Button" parent="MarginContainer/VBoxContainer/Buttons" unique_id=245718215]
+[node name="Restart" type="Button" parent="CenterContainer/Interface/MarginContainer/VBoxContainer/Buttons" unique_id=245718215]
 texture_filter = 1
 custom_minimum_size = Vector2(60, 16)
 layout_mode = 2
@@ -145,13 +161,13 @@ theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
 text = "restart"
 script = ExtResource("1_558m1")
 
-[node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/Buttons/Restart" unique_id=280124216]
+[node name="Polygon" type="Polygon2D" parent="CenterContainer/Interface/MarginContainer/VBoxContainer/Buttons/Restart" unique_id=280124216]
 z_index = -1
 position = Vector2(30, 8)
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)
 polygon = PackedVector2Array(-30, -8, 30, -8, 30, 8, -30, 8)
 
-[node name="Customize" type="Button" parent="MarginContainer/VBoxContainer/Buttons" unique_id=349281741]
+[node name="Customize" type="Button" parent="CenterContainer/Interface/MarginContainer/VBoxContainer/Buttons" unique_id=349281741]
 texture_filter = 1
 custom_minimum_size = Vector2(60, 16)
 layout_mode = 2
@@ -167,13 +183,13 @@ theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
 text = "customize"
 script = ExtResource("1_558m1")
 
-[node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/Buttons/Customize" unique_id=983412745]
+[node name="Polygon" type="Polygon2D" parent="CenterContainer/Interface/MarginContainer/VBoxContainer/Buttons/Customize" unique_id=983412745]
 z_index = -1
 position = Vector2(30, 8)
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)
 polygon = PackedVector2Array(-30, -8, 30, -8, 30, 8, -30, 8)
 
-[node name="ToMain" type="Button" parent="MarginContainer/VBoxContainer/Buttons" unique_id=1107752254]
+[node name="ToMain" type="Button" parent="CenterContainer/Interface/MarginContainer/VBoxContainer/Buttons" unique_id=1107752254]
 texture_filter = 1
 custom_minimum_size = Vector2(60, 16)
 layout_mode = 2
@@ -189,19 +205,19 @@ theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
 text = "to main"
 script = ExtResource("1_558m1")
 
-[node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/Buttons/ToMain" unique_id=1731447134]
+[node name="Polygon" type="Polygon2D" parent="CenterContainer/Interface/MarginContainer/VBoxContainer/Buttons/ToMain" unique_id=1731447134]
 z_index = -1
 position = Vector2(30, 8)
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)
 polygon = PackedVector2Array(-30, -8, 30, -8, 30, 8, -30, 8)
 
-[node name="CustomizeButtons" type="VBoxContainer" parent="MarginContainer/VBoxContainer" unique_id=581928472]
+[node name="CustomizeButtons" type="VBoxContainer" parent="CenterContainer/Interface/MarginContainer/VBoxContainer" unique_id=581928472]
 visible = false
 layout_mode = 2
 theme_override_constants/separation = 4
 alignment = 1
 
-[node name="Shape" type="Button" parent="MarginContainer/VBoxContainer/CustomizeButtons" unique_id=581928473]
+[node name="Shape" type="Button" parent="CenterContainer/Interface/MarginContainer/VBoxContainer/CustomizeButtons" unique_id=581928473]
 texture_filter = 1
 custom_minimum_size = Vector2(60, 16)
 layout_mode = 2
@@ -217,13 +233,13 @@ theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
 text = "shape"
 script = ExtResource("1_558m1")
 
-[node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/CustomizeButtons/Shape" unique_id=581928474]
+[node name="Polygon" type="Polygon2D" parent="CenterContainer/Interface/MarginContainer/VBoxContainer/CustomizeButtons/Shape" unique_id=581928474]
 z_index = -1
 position = Vector2(30, 8)
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)
 polygon = PackedVector2Array(-30, -8, 30, -8, 30, 8, -30, 8)
 
-[node name="Theme" type="Button" parent="MarginContainer/VBoxContainer/CustomizeButtons" unique_id=581928475]
+[node name="Theme" type="Button" parent="CenterContainer/Interface/MarginContainer/VBoxContainer/CustomizeButtons" unique_id=581928475]
 texture_filter = 1
 custom_minimum_size = Vector2(60, 16)
 layout_mode = 2
@@ -239,13 +255,13 @@ theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
 text = "theme"
 script = ExtResource("1_558m1")
 
-[node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/CustomizeButtons/Theme" unique_id=581928476]
+[node name="Polygon" type="Polygon2D" parent="CenterContainer/Interface/MarginContainer/VBoxContainer/CustomizeButtons/Theme" unique_id=581928476]
 z_index = -1
 position = Vector2(30, 8)
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)
 polygon = PackedVector2Array(-30, -8, 30, -8, 30, 8, -30, 8)
 
-[node name="BackCustomize" type="Button" parent="MarginContainer/VBoxContainer/CustomizeButtons" unique_id=581928477]
+[node name="BackCustomize" type="Button" parent="CenterContainer/Interface/MarginContainer/VBoxContainer/CustomizeButtons" unique_id=581928477]
 texture_filter = 1
 custom_minimum_size = Vector2(60, 16)
 layout_mode = 2
@@ -261,19 +277,19 @@ theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
 text = "back"
 script = ExtResource("1_558m1")
 
-[node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/CustomizeButtons/BackCustomize" unique_id=581928478]
+[node name="Polygon" type="Polygon2D" parent="CenterContainer/Interface/MarginContainer/VBoxContainer/CustomizeButtons/BackCustomize" unique_id=581928478]
 z_index = -1
 position = Vector2(30, 8)
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)
 polygon = PackedVector2Array(-30, -8, 30, -8, 30, 8, -30, 8)
 
-[node name="ThemeMenuButtons" type="VBoxContainer" parent="MarginContainer/VBoxContainer" unique_id=581928479]
+[node name="ThemeMenuButtons" type="VBoxContainer" parent="CenterContainer/Interface/MarginContainer/VBoxContainer" unique_id=581928479]
 visible = false
 layout_mode = 2
 theme_override_constants/separation = 4
 alignment = 1
 
-[node name="Palette" type="Button" parent="MarginContainer/VBoxContainer/ThemeMenuButtons" unique_id=581928480]
+[node name="Palette" type="Button" parent="CenterContainer/Interface/MarginContainer/VBoxContainer/ThemeMenuButtons" unique_id=581928480]
 texture_filter = 1
 custom_minimum_size = Vector2(60, 16)
 layout_mode = 2
@@ -289,13 +305,13 @@ theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
 text = "palette"
 script = ExtResource("1_558m1")
 
-[node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/ThemeMenuButtons/Palette" unique_id=581928481]
+[node name="Polygon" type="Polygon2D" parent="CenterContainer/Interface/MarginContainer/VBoxContainer/ThemeMenuButtons/Palette" unique_id=581928481]
 z_index = -1
 position = Vector2(30, 8)
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)
 polygon = PackedVector2Array(-30, -8, 30, -8, 30, 8, -30, 8)
 
-[node name="Style" type="Button" parent="MarginContainer/VBoxContainer/ThemeMenuButtons" unique_id=581928482]
+[node name="Style" type="Button" parent="CenterContainer/Interface/MarginContainer/VBoxContainer/ThemeMenuButtons" unique_id=581928482]
 texture_filter = 1
 custom_minimum_size = Vector2(60, 16)
 layout_mode = 2
@@ -311,13 +327,13 @@ theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
 text = "style: classic"
 script = ExtResource("1_558m1")
 
-[node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/ThemeMenuButtons/Style" unique_id=581928483]
+[node name="Polygon" type="Polygon2D" parent="CenterContainer/Interface/MarginContainer/VBoxContainer/ThemeMenuButtons/Style" unique_id=581928483]
 z_index = -1
 position = Vector2(30, 8)
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)
 polygon = PackedVector2Array(-30, -8, 30, -8, 30, 8, -30, 8)
 
-[node name="LockTheme" type="Button" parent="MarginContainer/VBoxContainer/ThemeMenuButtons" unique_id=581928471]
+[node name="LockTheme" type="Button" parent="CenterContainer/Interface/MarginContainer/VBoxContainer/ThemeMenuButtons" unique_id=581928471]
 texture_filter = 1
 custom_minimum_size = Vector2(60, 16)
 layout_mode = 2
@@ -333,13 +349,13 @@ theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
 text = "lock: off"
 script = ExtResource("1_558m1")
 
-[node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/ThemeMenuButtons/LockTheme" unique_id=194827592]
+[node name="Polygon" type="Polygon2D" parent="CenterContainer/Interface/MarginContainer/VBoxContainer/ThemeMenuButtons/LockTheme" unique_id=194827592]
 z_index = -1
 position = Vector2(30, 8)
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)
 polygon = PackedVector2Array(-30, -8, 30, -8, 30, 8, -30, 8)
 
-[node name="BackTheme" type="Button" parent="MarginContainer/VBoxContainer/ThemeMenuButtons" unique_id=581928484]
+[node name="BackTheme" type="Button" parent="CenterContainer/Interface/MarginContainer/VBoxContainer/ThemeMenuButtons" unique_id=581928484]
 texture_filter = 1
 custom_minimum_size = Vector2(60, 16)
 layout_mode = 2
@@ -355,13 +371,14 @@ theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
 text = "back"
 script = ExtResource("1_558m1")
 
-[node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/ThemeMenuButtons/BackTheme" unique_id=581928485]
+[node name="Polygon" type="Polygon2D" parent="CenterContainer/Interface/MarginContainer/VBoxContainer/ThemeMenuButtons/BackTheme" unique_id=581928485]
 z_index = -1
 position = Vector2(30, 8)
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)
 polygon = PackedVector2Array(-30, -8, 30, -8, 30, 8, -30, 8)
 
-[node name="Selection" type="Control" parent="." unique_id=1342491684]
+[node name="Selection" type="Control" parent="CenterContainer/Interface" unique_id=1342491684]
+layout_mode = 3
 anchors_preset = 0
 offset_left = 94.0
 offset_top = 59.0
@@ -369,7 +386,7 @@ offset_right = 94.0
 offset_bottom = 59.0
 script = ExtResource("3_b80q1")
 
-[node name="Polygon" type="Polygon2D" parent="Selection" unique_id=1605207106]
+[node name="Polygon" type="Polygon2D" parent="CenterContainer/Interface/Selection" unique_id=1605207106]
 color = Color(0.4, 0.8509804, 0.9372549, 1)
 polygon = PackedVector2Array(-2, -3, -2, 3, 4, 0)
 

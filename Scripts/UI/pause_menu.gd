@@ -1,25 +1,26 @@
 extends Control
 
-@onready var title: Label = $MarginContainer/VBoxContainer/TitleContainer/Title
-@onready var main_buttons_container: VBoxContainer = $MarginContainer/VBoxContainer/Buttons
-@onready var btn_continue: Button = $MarginContainer/VBoxContainer/Buttons/Continue
-@onready var btn_leaderboard: Button = $MarginContainer/VBoxContainer/Buttons/Leaderboard
-@onready var btn_restart: Button = $MarginContainer/VBoxContainer/Buttons/Restart
-@onready var btn_customize: Button = $MarginContainer/VBoxContainer/Buttons/Customize
-@onready var btn_tomain: Button = $MarginContainer/VBoxContainer/Buttons/ToMain
+@onready var title: Label = $CenterContainer/Interface/MarginContainer/VBoxContainer/TitleContainer/Title
+@onready var main_buttons_container: VBoxContainer = $CenterContainer/Interface/MarginContainer/VBoxContainer/Buttons
+@onready var btn_continue: Button = $CenterContainer/Interface/MarginContainer/VBoxContainer/Buttons/Continue
+@onready var btn_leaderboard: Button = $CenterContainer/Interface/MarginContainer/VBoxContainer/Buttons/Leaderboard
+@onready var btn_restart: Button = $CenterContainer/Interface/MarginContainer/VBoxContainer/Buttons/Restart
+@onready var btn_customize: Button = $CenterContainer/Interface/MarginContainer/VBoxContainer/Buttons/Customize
+@onready var btn_tomain: Button = $CenterContainer/Interface/MarginContainer/VBoxContainer/Buttons/ToMain
 
-@onready var customize_buttons_container: VBoxContainer = $MarginContainer/VBoxContainer/CustomizeButtons
-@onready var btn_shape: Button = $MarginContainer/VBoxContainer/CustomizeButtons/Shape
-@onready var btn_theme: Button = $MarginContainer/VBoxContainer/CustomizeButtons/Theme
-@onready var btn_back_customize: Button = $MarginContainer/VBoxContainer/CustomizeButtons/BackCustomize
+@onready var customize_buttons_container: VBoxContainer = $CenterContainer/Interface/MarginContainer/VBoxContainer/CustomizeButtons
+@onready var btn_shape: Button = $CenterContainer/Interface/MarginContainer/VBoxContainer/CustomizeButtons/Shape
+@onready var btn_theme: Button = $CenterContainer/Interface/MarginContainer/VBoxContainer/CustomizeButtons/Theme
+@onready var btn_back_customize: Button = $CenterContainer/Interface/MarginContainer/VBoxContainer/CustomizeButtons/BackCustomize
 
-@onready var theme_buttons_container: VBoxContainer = $MarginContainer/VBoxContainer/ThemeMenuButtons
-@onready var btn_palette: Button = $MarginContainer/VBoxContainer/ThemeMenuButtons/Palette
-@onready var btn_style: Button = $MarginContainer/VBoxContainer/ThemeMenuButtons/Style
-@onready var btn_lock: Button = $MarginContainer/VBoxContainer/ThemeMenuButtons/LockTheme
-@onready var btn_back_theme: Button = $MarginContainer/VBoxContainer/ThemeMenuButtons/BackTheme
+@onready var theme_buttons_container: VBoxContainer = $CenterContainer/Interface/MarginContainer/VBoxContainer/ThemeMenuButtons
+@onready var btn_palette: Button = $CenterContainer/Interface/MarginContainer/VBoxContainer/ThemeMenuButtons/Palette
+@onready var btn_style: Button = $CenterContainer/Interface/MarginContainer/VBoxContainer/ThemeMenuButtons/Style
+@onready var btn_lock: Button = $CenterContainer/Interface/MarginContainer/VBoxContainer/ThemeMenuButtons/LockTheme
+@onready var btn_back_theme: Button = $CenterContainer/Interface/MarginContainer/VBoxContainer/ThemeMenuButtons/BackTheme
 
-@onready var background: Panel = $Background
+
+@onready var interface: Node2D = $CenterContainer/Interface
 
 var _is_transitioning: bool = false
 var is_in_theme_menu: bool = false
@@ -83,6 +84,9 @@ func _ready() -> void:
 		_update_theme_button_text()
 		_update_style_button_text()
 	_update_shape_button_text()
+	
+	if Global.current_style == "paper":
+		interface.scale = Vector2(0.95,0.95)
 
 func _on_style_changed(new_style: String) -> void:
 	_update_style_button_text()
@@ -200,7 +204,6 @@ func toggle_pause() -> void:
 	if _is_transitioning:
 		return
 		
-	pivot_offset = size / 2.0
 	var is_paused = get_tree().paused
 	
 	if is_paused:
@@ -212,7 +215,8 @@ func toggle_pause() -> void:
 		menu_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 		menu_tween.set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 		menu_tween.tween_property(self, "modulate:a", 0.0, 0.15)
-		menu_tween.tween_property(self, "scale", Vector2(0.95, 0.95), 0.15)
+		if Global.current_style == "paper":
+			menu_tween.tween_property(interface, "scale", Vector2(0.95, 0.95), 0.15)
 		
 		await menu_tween.finished
 		get_tree().paused = false
@@ -230,7 +234,7 @@ func toggle_pause() -> void:
 		get_tree().paused = true
 		visible = true
 		modulate.a = 0.0
-		scale = Vector2(0.95, 0.95)
+		interface.scale = Vector2(0.95, 0.95)
 		
 		_on_back_theme()
 		_on_back_customize_pressed()
@@ -250,7 +254,8 @@ func toggle_pause() -> void:
 		menu_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 		menu_tween.set_parallel(true)
 		menu_tween.tween_property(self, "modulate:a", 1.0, 0.2).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		menu_tween.tween_property(self, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		if Global.current_style == "paper":
+			menu_tween.tween_property(interface, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		
 		await menu_tween.finished
 		_is_transitioning = false
@@ -271,14 +276,15 @@ func _play_return_animation(focus_target: Button = null) -> void:
 	_is_transitioning = true
 	visible = true
 	modulate.a = 0.0
-	scale = Vector2(0.96, 0.96)
+	interface.scale = Vector2(0.95, 0.95)
 	if menu_tween and menu_tween.is_valid():
 		menu_tween.kill()
 	menu_tween = create_tween()
 	menu_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	menu_tween.set_parallel(true)
 	menu_tween.tween_property(self, "modulate:a", 1.0, 0.2).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	menu_tween.tween_property(self, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if Global.current_style == "paper":
+		menu_tween.tween_property(interface, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	await menu_tween.finished
 	_is_transitioning = false
 	if is_instance_valid(focus_target) and focus_target.visible:

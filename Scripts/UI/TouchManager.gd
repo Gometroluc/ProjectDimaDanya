@@ -36,7 +36,10 @@ func simulate_action(action_name: String) -> void:
 	Input.parse_input_event(event_up)
 
 func _on_theme_color_changed(key: String, color: Color) -> void:
-	if key == "colorfulError":
+	if Global.current_style == "paper":
+		pause_poly.color = Color(0.18, 0.16, 0.22, 1.0)
+		return
+	if key == "caret":
 		pause_poly.color = color
 
 func play_pause_click():
