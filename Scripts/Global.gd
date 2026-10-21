@@ -423,9 +423,9 @@ var themes = [
 		"sub": Color("#ea3352"),
 		"subAlt": Color("#202b50"),
 		"text": Color("#c2c3c7"),
-		"error": Color("#f92672"),
+		"error": Color("#68e155"),
 		"errorExtra": Color("#ea3352"),
-		"colorfulError": Color("#f92672"),
+		"colorfulError": Color("#68e155"),
 		"colorfulErrorExtra": Color("#ee7fa7")
 	}
 ]

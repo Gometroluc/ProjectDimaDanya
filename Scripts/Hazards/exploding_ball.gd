@@ -101,11 +101,6 @@ func _get_or_create_hatch_mat() -> ShaderMaterial:
 func _get_explosion_ball_color(theme_colors: Dictionary, is_hatch: bool) -> Color:
 	if is_hatch:
 		return theme_colors.get("main", Color("#68e155"))
-	var global_node = get_node_or_null("/root/Global")
-	if is_instance_valid(global_node) and "themes" in global_node and "current_theme_idx" in global_node:
-		if global_node.current_theme_idx >= 0 and global_node.current_theme_idx < global_node.themes.size():
-			if global_node.themes[global_node.current_theme_idx].get("name") == "codeboy":
-				return Color("#68e155")
 	return theme_colors.get("error", Color("#ea3352"))
 
 func _on_hatch_theme_changed(_is_hatch: bool) -> void:
@@ -129,8 +124,7 @@ func _update_style(style: String) -> void:
 	if is_instance_valid(poly):
 		if style == "paper":
 			poly.material = preload("res://Assets/Textures/Paper/mat_paper_ball.tres")
-			if theme_colors.has("error"):
-				poly.color = theme_colors["error"]
+			poly.color = _get_explosion_ball_color(theme_colors, false)
 		else:
 			var is_hatch = is_instance_valid(global_node) and global_node.has_method("is_hatch_theme") and global_node.is_hatch_theme()
 			if is_hatch:

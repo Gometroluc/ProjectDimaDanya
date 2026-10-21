@@ -1361,7 +1361,7 @@ func _activate_shard_from_telegraph(tg: Dictionary) -> void:
 func _style_shard_nodes(s: Dictionary) -> void:
 	var body = s["body"]
 	var shadow = s["shadow"]
-	var star_col = _get_lava_color()
+	var star_col = _get_hazard_color()
 	if is_instance_valid(body):
 		if _is_paper_style():
 			body.material = paper_enemy_mat

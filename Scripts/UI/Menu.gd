@@ -57,12 +57,12 @@ var is_btn_shape_hovered: bool = false
 var is_shape_active: bool = false
 var sim_dash_timer: float = 1.0
 var sim_switch_timer: float = 3.5
-var roam_center: Vector2 = Vector2(80.0, -10.0)
+var roam_center: Vector2 = Vector2(-70.0, -10.0)
 var last_spin_switch_time: float = 0.0
 
-var player_idle_pos: Vector2 = Vector2(80, -12)
+var player_idle_pos: Vector2 = Vector2(-70, -12)
 var player_idle_scale: Vector2 = Vector2(0.28, 0.28)
-var player_zoom_pos: Vector2 = Vector2(74, -12)
+var player_zoom_pos: Vector2 = Vector2(-70, -12)
 var player_zoom_scale: Vector2 = Vector2(0.78, 0.78)
 
 var magnification_tween: Tween
@@ -118,10 +118,10 @@ func _ready() -> void:
 			player_preview.position = player_idle_pos
 
 	if is_instance_valid(player_preview):
-		player_idle_pos = Vector2(80, -12)
+		player_idle_pos = Vector2(-70, -12)
 		player_preview.position = player_idle_pos
 		player_idle_scale = player_preview.scale
-		player_zoom_pos = Vector2(74, -12)
+		player_zoom_pos = Vector2(-70, -12)
 		player_preview.is_preview = true
 		
 		var player_canvas = player_preview.get_node_or_null("PlayerCanvas")
@@ -374,10 +374,10 @@ func _setup_menu_boundaries() -> void:
 	add_child(bounds_body)
 	
 	var walls = [
-		{"pos": Vector2(34.0, -9.0), "size": Vector2(16.0, 110.0)},
-		{"pos": Vector2(126.0, -9.0), "size": Vector2(16.0, 110.0)},
-		{"pos": Vector2(80.0, -62.0), "size": Vector2(110.0, 16.0)},
-		{"pos": Vector2(80.0, 44.0), "size": Vector2(110.0, 16.0)}
+		{"pos": Vector2(-124.0, -9.0), "size": Vector2(16.0, 110.0)},
+		{"pos": Vector2(-16.0, -9.0), "size": Vector2(16.0, 110.0)},
+		{"pos": Vector2(-70.0, -62.0), "size": Vector2(110.0, 16.0)},
+		{"pos": Vector2(-70.0, 44.0), "size": Vector2(110.0, 16.0)}
 	]
 	for w in walls:
 		var col = CollisionShape2D.new()
@@ -438,6 +438,8 @@ func _on_btn_shape_hover(hovered: bool) -> void:
 
 func set_magnified(magnify: bool) -> void:
 	is_magnified = magnify
+	if not magnify:
+		is_shape_active = false
 	if not is_instance_valid(player_preview):
 		return
 
@@ -474,9 +476,10 @@ func set_magnified(magnify: bool) -> void:
 		)
 
 func _on_shape_pressed() -> void:
-	is_shape_active = true
+	if is_customizing:
+		is_shape_active = true
+		set_magnified(true)
 	_cycle_player_shape()
-	set_magnified(true)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if is_instance_valid(leaderboard_browser) and leaderboard_browser.visible:

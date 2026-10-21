@@ -326,7 +326,7 @@ func _generate_beam_mesh() -> void:
 	var is_hatch = is_instance_valid(global_node) and ((global_node.current_style == "hatched") or (global_node.has_method("is_hatch_theme") and global_node.is_hatch_theme()))
 
 	var ep_offset = Vector2(3.0, 3.0).rotated(-rotation)
-	var s_width = maxf(beam_width * 1.8, 2.0) if is_hatch else maxf(beam_width * 1.6, 1.8)
+	var s_width = maxf(beam_width * 2.2, 2.2) if is_paper else (maxf(beam_width * 1.8, 2.0) if is_hatch else maxf(beam_width * 1.6, 1.8))
 	var half_w = s_width * 0.5
 	var hub_poly = PackedVector2Array()
 	for pt in _create_circle_polygon(2.4):
@@ -590,6 +590,23 @@ func _apply_color(color_key: String, color: Color) -> void:
 	var global_node = get_node_or_null("/root/Global")
 	var current_s = global_node.current_style if is_instance_valid(global_node) and "current_style" in global_node else "default"
 	if current_s == "paper":
+		if color_key == "error":
+			var eff_col = _get_laser_color(color)
+			for outer in outer_beams:
+				if is_instance_valid(outer):
+					outer.default_color = Color(eff_col.r, eff_col.g, eff_col.b, 0.45)
+			for core in core_beams:
+				if is_instance_valid(core):
+					core.default_color = Color(eff_col.r, eff_col.g, eff_col.b, 0.98)
+			for ep in endpoint_nodes:
+				if is_instance_valid(ep) and ep.has_node("Core"):
+					var c = ep.get_node("Core") as Polygon2D
+					if is_instance_valid(c):
+						c.color = eff_col
+			if is_instance_valid(hub) and hub.has_node("Core"):
+				var c = hub.get_node("Core") as Polygon2D
+				if is_instance_valid(c):
+					c.color = eff_col
 		return
 	var is_hatch = (current_s == "hatched") or (is_instance_valid(global_node) and global_node.has_method("is_hatch_theme") and global_node.is_hatch_theme())
 
@@ -665,6 +682,10 @@ func _update_style(style: String = "") -> void:
 			all_emitters.append(ep)
 
 	if current_s == "paper":
+		var base_laser_col = Color(0.85, 0.16, 0.16, 1.0)
+		if is_instance_valid(global_node) and global_node.current_theme_colors.has("error"):
+			base_laser_col = global_node.current_theme_colors["error"]
+		var eff_col = _get_laser_color(base_laser_col)
 		if is_instance_valid(laser_shadow):
 			laser_shadow.visible = true
 			laser_shadow.material = null
@@ -674,14 +695,14 @@ func _update_style(style: String = "") -> void:
 			if is_instance_valid(outer):
 				outer.visible = true
 				outer.material = null
-				outer.width = maxf(beam_width * 1.6, 1.6)
-				outer.default_color = Color(0.92, 0.25, 0.22, 0.45)
+				outer.width = maxf(beam_width * 2.2, 2.2)
+				outer.default_color = Color(eff_col.r, eff_col.g, eff_col.b, 0.45)
 		for core in core_beams:
 			if is_instance_valid(core):
 				core.visible = true
 				core.material = null
-				core.width = maxf(beam_width * 0.7, 0.7)
-				core.default_color = Color(0.85, 0.16, 0.16, 0.95)
+				core.width = maxf(beam_width * 1.0, 1.0)
+				core.default_color = Color(eff_col.r, eff_col.g, eff_col.b, 0.98)
 
 		var p_base = preload("res://Assets/Textures/Paper/mat_paper_pads.tres")
 		var p_core = preload("res://Assets/Textures/Paper/mat_paper_ball.tres")
@@ -694,7 +715,7 @@ func _update_style(style: String = "") -> void:
 				base.color = Color(0.88, 0.85, 0.80, 1.0)
 			if is_instance_valid(core):
 				core.material = p_core
-				core.color = Color(0.85, 0.22, 0.18, 1.0)
+				core.color = eff_col
 			if is_instance_valid(old_s):
 				old_s.visible = false
 	elif is_hatch:
