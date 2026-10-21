@@ -20,6 +20,26 @@ radius = 6.0
 [sub_resource type="CircleShape2D" id="CircleShape2D_pyiqt"]
 radius = 16.0
 
+[sub_resource type="Gradient" id="Gradient_dv6dr"]
+offsets = PackedFloat32Array(0.9939759, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_dv6dr"]
+gradient = SubResource("Gradient_dv6dr")
+width = 4
+height = 4
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 1)
+metadata/_snap_enabled = true
+
+[sub_resource type="Curve" id="Curve_dv6dr"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), -0.057090804, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="Gradient" id="Gradient_pqpyq"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
 [node name="Player" type="CharacterBody2D" unique_id=1778119575]
 scale = Vector2(0.28, 0.28)
 collision_mask = 17
@@ -69,7 +89,7 @@ color = Color(0.12156863, 0.1254902, 0.105882354, 1)
 polygon = PackedVector2Array(0, -22, 6, -8, 20, -6, 10, 4, 12, 17, 0, 11, -12, 17, -10, 4, -20, -6, -6, -8)
 
 [node name="DirectionTriangleShadow" type="Polygon2D" parent="Visuals/Shadows" unique_id=909020485]
-position = Vector2(40, 0)
+position = Vector2(36, 0)
 scale = Vector2(1.2, 2)
 color = Color(0.12156863, 0.1254902, 0.105882354, 1)
 polygon = PackedVector2Array(-6, -6, 6, 0, -6, 6, -2.8, 0)
@@ -108,10 +128,10 @@ polygon = PackedVector2Array(0, -22, 6, -8, 20, -6, 10, 4, 12, 17, 0, 11, -12, 1
 
 [node name="DirectionTriangle" type="Polygon2D" parent="PlayerCanvas/ForegroundVisuals" unique_id=56581348]
 z_index = 30
-position = Vector2(40, 0)
-scale = Vector2(1.2, 2)
+position = Vector2(36, 0)
+scale = Vector2(1.2, 1.998)
 color = Color(0.9764706, 0.14901961, 0.44705883, 1)
-polygon = PackedVector2Array(-6, -6, 6, 0, -6, 6, -2.8, 0)
+polygon = PackedVector2Array(-6, -6, 6, 0, -6, 6, -5.2006645, 4.50125, -2.8, 0)
 
 [node name="DashSound" type="AudioStreamPlayer" parent="." unique_id=766622585]
 stream = ExtResource("2_dash_snd")
@@ -142,5 +162,14 @@ metadata/_custom_type_script = "uid://qqxwo02hsqk6"
 [node name="Teleporting" type="Node" parent="FSM" unique_id=1114589999]
 script = ExtResource("10_dv6dr")
 metadata/_custom_type_script = "uid://qqxwo02hsqk6"
+
+[node name="CPUParticles2D" type="CPUParticles2D" parent="." unique_id=501481331]
+visible = false
+amount = 200
+texture = SubResource("GradientTexture2D_dv6dr")
+gravity = Vector2(0, 0)
+scale_amount_curve = SubResource("Curve_dv6dr")
+color = Color(0.6509804, 0.8862745, 0.18039216, 1)
+color_ramp = SubResource("Gradient_pqpyq")
 
 [connection signal="body_entered" from="Hitbox" to="." method="_on_hitbox_body_entered"]

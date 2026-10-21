@@ -8,6 +8,7 @@ func enter():
 	player.spin_velocity = 0.08
 	player.is_jumping = true
 	player.friction = 2.0
+	player.ghost_opacity = 0.06
 	jump_timer = 0.8
 	
 	if is_instance_valid(player.player_canvas):
@@ -58,6 +59,7 @@ func update_process(delta: float):
 	
 	player.apply_spinning(delta)
 	player.apply_friction(delta)
+	player.update_ghost(delta)
 
 func handle_input(event: InputEvent):
 	player.handle_rotation_input(event)
@@ -69,7 +71,8 @@ func exit():
 		player.player_canvas.layer = 135
 	player.set_collision_mask_value(1, true)
 	player.visuals.scale = Vector2.ONE
-	player.friction = 4.0
+	player.ghost_opacity = 0.15
+	player.friction = 5.3
 	player.is_jumping = false
 	var fg = player.get_node_or_null("PlayerCanvas/ForegroundVisuals")
 	if fg:

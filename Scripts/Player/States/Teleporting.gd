@@ -50,7 +50,7 @@ func exit():
 	player.jump_scale = 1.0
 	player.shadows_offset = Vector2(3, 3)
 	player.visuals.scale = Vector2.ONE
-	player.friction = 4.0
+	player.friction = 5.3
 	var fg = player.get_node_or_null("PlayerCanvas/ForegroundVisuals")
 	if fg:
 		fg.scale = Vector2.ONE

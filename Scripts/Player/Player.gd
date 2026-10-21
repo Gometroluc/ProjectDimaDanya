@@ -18,7 +18,7 @@ var current_jump_pad: Area2D = null
 var current_teleporter: Area2D = null
 var jump_scale: float = 1.0
 var shadows_offset: Vector2 = Vector2(3,3)
-var friction: float = 4.0
+var friction: float = 5.3
 var spin_dir: float = 1.0:
 	set(val):
 		if val != 0 and val != spin_dir:
@@ -32,6 +32,11 @@ var is_dashing: bool = false
 var is_jumping: bool = false
 var dead: bool = false
 var last_wall_bounce_time: float = 0.0
+
+var ghost_color: String = "inherit"
+var ghost_opacity: float = 0.15
+var ghost_timer: float = 0.0
+
 @export var wall_bounce_multiplier: float = 0.45
 @export var is_preview: bool = false
 
@@ -327,7 +332,8 @@ func kill() -> void:
 func respawn() -> void:
 	global_position = Global.start_pos
 	velocity = Vector2.ZERO
-	friction = 4.0
+	friction = 5.3
+	spin_dir = 1
 	is_jumping = false
 	is_dashing = false
 	dead = false
@@ -391,6 +397,46 @@ func set_shape(shape_name: String, skip_tween: bool = false) -> void:
 
 	if is_instance_valid(shadows) and shadows.has_method("update_shadows"):
 		shadows.update_shadows(shadows_offset, 0.0)
+
+func update_ghost(delta):
+	ghost_timer += delta
+	if ghost_timer >= 0.01:
+		ghost_timer = 0.0
+		spawn_ghost()
+
+func spawn_ghost():
+	if Global.current_style != "default":
+		return
+	var active_shape_name = shape_names[current_shape_index]
+	if not foreground_visuals.has_node(active_shape_name): return
+	var active_shape = foreground_visuals.get_node(active_shape_name)
+	
+	var ghost = Polygon2D.new()
+	ghost.polygon = active_shape.polygon
+	
+	var target_color_key = ghost_color
+	
+	if target_color_key == "inherit":
+		target_color_key = "main"
+				
+	if Global.current_theme_colors.has(target_color_key):
+		ghost.color = Global.current_theme_colors[target_color_key]
+	else:
+		ghost.color = active_shape.color
+	
+	ghost.z_index = active_shape.z_index - 1
+	if is_instance_valid(player_canvas):
+		ghost.z_index = -5
+		player_canvas.add_child(ghost)
+	else:
+		get_parent().add_child(ghost)
+	ghost.global_transform = active_shape.global_transform
+	
+	ghost.modulate.a = ghost_opacity
+	
+	var t = ghost.create_tween()
+	t.tween_property(ghost, "modulate:a", 0.0, 0.4).set_trans(Tween.TRANS_SINE)
+	t.tween_callback(ghost.queue_free)
 
 func check_collisions():
 	for i in bounce_pad_detection.get_overlapping_areas():

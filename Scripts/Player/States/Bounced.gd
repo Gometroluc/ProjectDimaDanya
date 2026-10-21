@@ -42,22 +42,16 @@ func enter():
 		pad_tween.tween_property(pad_poly, "scale", Vector2(1.2, 0.3), 0.05)
 		pad_tween.tween_property(pad_poly, "scale", Vector2.ONE, 0.5)
 
-var ghost_timer: float = 0.0
-
 func update_process(delta: float):
 	if bounce_timer > 0.0:
 		bounce_timer -= delta
-		ghost_timer += delta
-		if ghost_timer >= 0.05:
-			ghost_timer = 0.0
-			if fsm.has_node("Dash"):
-				fsm.get_node("Dash").spawn_ghost()
 	else:
 		fsm.change_state(fsm.idle)
 		
 	player.apply_spinning(delta)
 	player.apply_friction(delta)
 	player.check_collisions()
+	player.update_ghost(delta)
 
 func handle_input(event: InputEvent):
 	player.handle_rotation_input(event)
@@ -71,6 +65,6 @@ func exit():
 	player.visuals.scale = Vector2.ONE
 	var fg = player.get_node_or_null("PlayerCanvas/ForegroundVisuals")
 	if fg:
-		fg.scale = Vector2.ONE
+		fg.scale = Vector2(0.28, 0.28)
 	player.jump_scale = 1.0
 	player.shadows_offset = Vector2(3, 3)
