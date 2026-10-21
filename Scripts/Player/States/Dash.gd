@@ -1,13 +1,13 @@
 extends State
 
 var dash_velocity: float = 240.0
-var dash_timer: float = 0.4
+var dash_timer: float = 0.3
 var tween: Tween = null
 
 func enter():
 	player.spin_velocity = 0.03
 	player.is_dashing = true
-	dash_timer = 0.4
+	dash_timer = 0.3
 	player.velocity = dash_velocity * player.direction
 	player.dash_sound.pitch_scale = randf_range(0.6, 0.7)
 	player.dash_sound.play()
@@ -19,12 +19,12 @@ func enter():
 		
 	tween = create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
 	
-	tween.tween_property(player, "shadows_offset", Vector2(5,5), 0.1)
-	tween.parallel().tween_property(player.visuals, "scale", Vector2(1.15,0.85), 0.1)
+	tween.tween_property(player, "shadows_offset", Vector2(5,5), 0.08)
+	tween.parallel().tween_property(player.visuals, "scale", Vector2(1.15,0.85), 0.08)
 	
 	tween.parallel().tween_property(player.direction_triangle, "offset:x", 6.0, 0.12)
 	
-	tween.tween_property(player, "shadows_offset", Vector2(3,3), 0.3)
+	tween.tween_property(player, "shadows_offset", Vector2(3,3), 0.18)
 	tween.parallel().tween_property(player.visuals, "scale", Vector2.ONE, 0.1)
 	
 	tween.parallel().tween_property(player.direction_triangle, "offset:x", 0.0, 0.15)

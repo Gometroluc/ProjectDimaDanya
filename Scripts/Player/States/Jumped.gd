@@ -30,15 +30,15 @@ func enter():
 	if player.wall_bounce_tween and player.wall_bounce_tween.is_valid():
 		player.wall_bounce_tween.kill()
 		
-	tween = create_tween()
+	tween = create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 	
-	tween.tween_property(player.visuals, "scale", Vector2(1.8, 1.8), 0.4).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
-	tween.parallel().tween_property(player, "jump_scale", 1.8, 0.4).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
-	tween.parallel().tween_property(player, "shadows_offset", Vector2(7, 7), 0.4).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tween.tween_property(player.visuals, "scale", Vector2(1.8, 1.8), 0.4)
+	tween.parallel().tween_property(player, "jump_scale", 1.8, 0.4)
+	tween.parallel().tween_property(player, "shadows_offset", Vector2(7, 7), 0.4)
 	
-	tween.tween_property(player.visuals, "scale", Vector2.ONE, 0.4).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-	tween.parallel().tween_property(player, "jump_scale", 1.0, 0.4).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-	tween.parallel().tween_property(player, "shadows_offset", Vector2(3, 3), 0.4).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tween.tween_property(player.visuals, "scale", Vector2.ONE, 0.4)
+	tween.parallel().tween_property(player, "jump_scale", 1.0, 0.4)
+	tween.parallel().tween_property(player, "shadows_offset", Vector2(3, 3), 0.4)
 	
 	if player.current_jump_pad and player.current_jump_pad.has_node("PadCanvas/Polygon"):
 		var pad_poly = player.current_jump_pad.get_node("PadCanvas/Polygon")
