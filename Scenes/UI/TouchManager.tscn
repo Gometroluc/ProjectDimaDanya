@@ -1,0 +1,79 @@
+[gd_scene format=3 uid="uid://banpbbast8ra"]
+
+[ext_resource type="Script" uid="uid://bmlag5t8ltvgk" path="res://Scripts/UI/TouchManager.gd" id="1_6h4si"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_kvvpk"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_6h4si"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_j8hjf"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_hmgcs"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_b3owr"]
+
+[node name="TouchManager" type="Control" unique_id=1503313302]
+process_mode = 3
+z_index = -1
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_6h4si")
+
+[node name="ButtonsContainer" type="HBoxContainer" parent="." unique_id=505835764]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 0
+
+[node name="ChangeDir" type="Button" parent="ButtonsContainer" unique_id=1526882891]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/normal = SubResource("StyleBoxEmpty_kvvpk")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_6h4si")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_j8hjf")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_hmgcs")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_b3owr")
+
+[node name="Dash" type="Button" parent="ButtonsContainer" unique_id=152262480]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 2.0
+theme_override_styles/normal = SubResource("StyleBoxEmpty_kvvpk")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_6h4si")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_j8hjf")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_hmgcs")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_b3owr")
+
+[node name="PauseContainer" type="MarginContainer" parent="." unique_id=1019035829]
+layout_mode = 1
+offset_right = 40.0
+offset_bottom = 40.0
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 10
+
+[node name="Pause" type="Button" parent="PauseContainer" unique_id=1201046244]
+custom_minimum_size = Vector2(20, 20)
+custom_maximum_size = Vector2(20, 20)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxEmpty_kvvpk")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_6h4si")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_j8hjf")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_hmgcs")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_b3owr")
+
+[node name="Polygon" type="Polygon2D" parent="PauseContainer/Pause" unique_id=1100816066]
+position = Vector2(10, 9)
+offset = Vector2(-3, 2)
+polygon = PackedVector2Array(6, -5, 6, 2, 4, 2, 4, -5, 2, -5, 2, 2, 0, 2, 0, -5)
+
+[connection signal="pressed" from="ButtonsContainer/ChangeDir" to="." method="_on_change_dir_pressed"]
+[connection signal="pressed" from="ButtonsContainer/Dash" to="." method="_on_dash_pressed"]
+[connection signal="pressed" from="PauseContainer/Pause" to="." method="_on_pause_pressed"]

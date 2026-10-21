@@ -1,31 +1,29 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bs3t5oquq0kwj"]
 
-[ext_resource type="Script" path="res://Scripts/Environment/InfiniteLevel.gd" id="1_infinite"]
+[ext_resource type="Script" uid="uid://bildy2x7t5ub6" path="res://Scripts/Environment/InfiniteLevel.gd" id="1_infinite"]
 [ext_resource type="Script" uid="uid://p16pu7bgm7e6" path="res://Scripts/Objects/Camera.gd" id="2_camera"]
 [ext_resource type="PackedScene" uid="uid://cdj34qbaf502a" path="res://Scenes/GameObjects/Player.tscn" id="3_player"]
 [ext_resource type="PackedScene" uid="uid://d1a4o86bxccfo" path="res://Scenes/UI/in_level.tscn" id="4_pause"]
 [ext_resource type="PackedScene" path="res://Scenes/GameObjects/Environment/ShadowTilemap.tscn" id="5_shadow"]
 
-[node name="InfiniteMode" type="Node2D"]
+[node name="InfiniteMode" type="Node2D" unique_id=1883308913]
 script = ExtResource("1_infinite")
 
-[node name="ShadowTilemapCanvas" parent="." instance=ExtResource("5_shadow")]
+[node name="ShadowTilemapCanvas" parent="." unique_id=1712185552 instance=ExtResource("5_shadow")]
 
-[node name="PauseUI" type="CanvasLayer" parent="."]
+[node name="PauseUI" type="CanvasLayer" parent="." unique_id=1681932182]
 layer = 150
 
-[node name="InLevel" parent="PauseUI" instance=ExtResource("4_pause")]
+[node name="InLevel" parent="PauseUI" unique_id=628760464 instance=ExtResource("4_pause")]
 visible = true
 metadata/_edit_use_anchors_ = true
 
-[node name="DeathMarkers" type="CanvasLayer" parent="."]
+[node name="DeathMarkers" type="CanvasLayer" parent="." unique_id=260900940]
 layer = 129
 follow_viewport_enabled = true
 
-[node name="Camera" type="Camera2D" parent="."]
+[node name="Camera" type="Camera2D" parent="." unique_id=855926856]
 unique_name_in_owner = true
-position = Vector2(0, 0)
 script = ExtResource("2_camera")
 
-[node name="Player" parent="." instance=ExtResource("3_player")]
-position = Vector2(0, 0)
+[node name="Player" parent="." unique_id=1599015079 instance=ExtResource("3_player")]

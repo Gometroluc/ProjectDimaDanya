@@ -12,7 +12,10 @@ var paper_enemy_mat = preload("res://Assets/Textures/Paper/mat_paper_ball.tres")
 var hatch_shader = preload("res://Shaders/hatch_pattern.gdshader")
 var laser_sfx_stream = preload("res://Assets/Sounds/dash.wav")
 
+var touch_manager_path = preload("res://Scenes/UI/TouchManager.tscn")
+
 @onready var death_markers_container: CanvasLayer = get_node_or_null("DeathMarkers")
+@onready var pause_ui: CanvasLayer = $PauseUI
 
 var timer_hud: LevelTimerHUD = null
 var complete_ui: LevelCompleteUI = null
@@ -65,6 +68,8 @@ func _ready() -> void:
 	_setup_boundary_walls()
 	_setup_timer_and_ui()
 	_show_start_prompt()
+	
+	load_touch_manager()
 
 	if scene_file_path and not scene_file_path.is_empty():
 		Global.level_path = scene_file_path
@@ -2003,3 +2008,8 @@ func _fade_out_start_prompt() -> void:
 			if is_instance_valid(start_prompt_container):
 				start_prompt_container.visible = false
 		)
+
+func load_touch_manager():
+	var touch_manager = touch_manager_path.instantiate()
+	pause_ui.add_child(touch_manager)
+	pause_ui.move_child(touch_manager, 0)

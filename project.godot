@@ -20,6 +20,7 @@ boot_splash/image="res://Assets/UI and Tilemap/boot_splash.png"
 
 [audio]
 
+buses/default_bus_layout="uid://bldv1ql58t7iu"
 general/default_playback_type.web=0
 driver/mix_rate=48000
 

@@ -1,13 +1,13 @@
 [gd_scene format=3 uid="uid://qemi7rsgwhhg"]
 
-[ext_resource type="Script" path="res://Scripts/UI/SplashScreen.gd" id="1_splash"]
+[ext_resource type="Script" uid="uid://dyii6a3c085vl" path="res://Scripts/UI/SplashScreen.gd" id="1_splash"]
 [ext_resource type="FontFile" uid="uid://b36j7n5h0pin3" path="res://Fonts/Awesome 9.ttf" id="2_font"]
 
-[node name="SplashScreen" type="CanvasLayer"]
+[node name="SplashScreen" type="CanvasLayer" unique_id=1273656754]
 layer = 150
 script = ExtResource("1_splash")
 
-[node name="Content" type="Control" parent="."]
+[node name="Content" type="Control" parent="." unique_id=2090313226]
 texture_filter = 1
 layout_mode = 3
 anchors_preset = 15
@@ -16,7 +16,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Background" type="ColorRect" parent="Content"]
+[node name="Background" type="ColorRect" parent="Content" unique_id=1251404560]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -26,7 +26,7 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)
 
-[node name="PaperBg" type="TextureRect" parent="Content"]
+[node name="PaperBg" type="TextureRect" parent="Content" unique_id=2022881909]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -36,53 +36,53 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="ShadowsContainer" type="Node2D" parent="Content"]
+[node name="ShadowsContainer" type="Node2D" parent="Content" unique_id=545990046]
 
-[node name="SquareShadow" type="Polygon2D" parent="Content/ShadowsContainer"]
+[node name="SquareShadow" type="Polygon2D" parent="Content/ShadowsContainer" unique_id=1594629717]
 position = Vector2(71, 55)
 rotation = 0.7853982
 color = Color(0, 0, 0, 1)
 polygon = PackedVector2Array(-6, -6, 6, -6, 6, 6, -6, 6)
 
-[node name="CircleShadow" type="Polygon2D" parent="Content/ShadowsContainer"]
+[node name="CircleShadow" type="Polygon2D" parent="Content/ShadowsContainer" unique_id=697600550]
 position = Vector2(111, 55)
 color = Color(0, 0, 0, 1)
 polygon = PackedVector2Array(0, -6, 2.3, -5.5, 4.2, -4.2, 5.5, -2.3, 6, 0, 5.5, 2.3, 4.2, 4.2, 2.3, 5.5, 0, 6, -2.3, 5.5, -4.2, 4.2, -5.5, 2.3, -6, 0, -5.5, -2.3, -4.2, -4.2, -2.3, -5.5)
 
-[node name="TriangleShadow" type="Polygon2D" parent="Content/ShadowsContainer"]
+[node name="TriangleShadow" type="Polygon2D" parent="Content/ShadowsContainer" unique_id=657361301]
 position = Vector2(151, 55)
 color = Color(0, 0, 0, 1)
 polygon = PackedVector2Array(0, -7, 7, 5, -7, 5)
 
-[node name="StarShadow" type="Polygon2D" parent="Content/ShadowsContainer"]
+[node name="StarShadow" type="Polygon2D" parent="Content/ShadowsContainer" unique_id=1584469298]
 position = Vector2(191, 55)
 color = Color(0, 0, 0, 1)
 polygon = PackedVector2Array(0, -7, 1.8, -2.4, 6.7, -2.2, 2.7, 0.8, 4.1, 5.7, 0, 2.8, -4.1, 5.7, -2.7, 0.8, -6.7, -2.2, -1.8, -2.4)
 
-[node name="ShapesContainer" type="Node2D" parent="Content"]
+[node name="ShapesContainer" type="Node2D" parent="Content" unique_id=1402380215]
 
-[node name="Square" type="Polygon2D" parent="Content/ShapesContainer"]
+[node name="Square" type="Polygon2D" parent="Content/ShapesContainer" unique_id=366199620]
 position = Vector2(68, 52)
 rotation = 0.7853982
 color = Color(0.6509804, 0.8862745, 0.18039216, 1)
 polygon = PackedVector2Array(-6, -6, 6, -6, 6, 6, -6, 6)
 
-[node name="Circle" type="Polygon2D" parent="Content/ShapesContainer"]
+[node name="Circle" type="Polygon2D" parent="Content/ShapesContainer" unique_id=727225941]
 position = Vector2(108, 52)
 color = Color(0.4, 0.8509804, 0.9372549, 1)
 polygon = PackedVector2Array(0, -6, 2.3, -5.5, 4.2, -4.2, 5.5, -2.3, 6, 0, 5.5, 2.3, 4.2, 4.2, 2.3, 5.5, 0, 6, -2.3, 5.5, -4.2, 4.2, -5.5, 2.3, -6, 0, -5.5, -2.3, -4.2, -4.2, -2.3, -5.5)
 
-[node name="Triangle" type="Polygon2D" parent="Content/ShapesContainer"]
+[node name="Triangle" type="Polygon2D" parent="Content/ShapesContainer" unique_id=338847745]
 position = Vector2(148, 52)
 color = Color(0.9764706, 0.14901961, 0.44705883, 1)
 polygon = PackedVector2Array(0, -7, 7, 5, -7, 5)
 
-[node name="Star" type="Polygon2D" parent="Content/ShapesContainer"]
+[node name="Star" type="Polygon2D" parent="Content/ShapesContainer" unique_id=1701668640]
 position = Vector2(188, 52)
 color = Color(0.9019608, 0.85882354, 0.45490196, 1)
 polygon = PackedVector2Array(0, -7, 1.8, -2.4, 6.7, -2.2, 2.7, 0.8, 4.1, 5.7, 0, 2.8, -4.1, 5.7, -2.7, 0.8, -6.7, -2.2, -1.8, -2.4)
 
-[node name="TitleShadow" type="Label" parent="Content"]
+[node name="TitleShadow" type="Label" parent="Content" unique_id=1919807395]
 texture_filter = 1
 layout_mode = 0
 offset_left = 71.0
@@ -96,7 +96,7 @@ text = "p o l y h o p"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="TitleLabel" type="Label" parent="Content"]
+[node name="TitleLabel" type="Label" parent="Content" unique_id=2135708270]
 texture_filter = 1
 layout_mode = 0
 offset_left = 68.0
@@ -109,4 +109,3 @@ theme_override_font_sizes/font_size = 16
 text = "p o l y h o p"
 horizontal_alignment = 1
 vertical_alignment = 1
-
