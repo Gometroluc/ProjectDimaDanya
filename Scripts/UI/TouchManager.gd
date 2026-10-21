@@ -1,6 +1,6 @@
 extends Control
 
-@onready var pause: Button = $PauseContainer/Pause
+@onready var pause_poly: Polygon2D = $PauseContainer/Pause/Polygon
 var pause_tween: Tween = null
 
 func _ready() -> void:
@@ -13,7 +13,6 @@ func _ready() -> void:
 			for key in Global.current_theme_colors.keys():
 				_on_theme_color_changed(key, Global.current_theme_colors[key])
 				
-	pause.pivot_offset = pause.size * 0.5
 
 func _on_change_dir_pressed() -> void:
 	simulate_action("change_dir")
@@ -38,7 +37,7 @@ func simulate_action(action_name: String) -> void:
 
 func _on_theme_color_changed(key: String, color: Color) -> void:
 	if key == "colorfulError":
-		pause.modulate = color
+		pause_poly.color = color
 
 func play_pause_click():
 	if pause_tween and pause_tween.is_valid():
@@ -46,5 +45,5 @@ func play_pause_click():
 	
 	pause_tween = create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
 	
-	pause_tween.tween_property(pause, "scale", Vector2(0.6,0.6), 0.1)
-	pause_tween.tween_property(pause, "scale", Vector2.ONE, 0.2)
+	pause_tween.tween_property(pause_poly, "scale", Vector2(0.6,0.6), 0.1)
+	pause_tween.tween_property(pause_poly, "scale", Vector2.ONE, 0.2)
