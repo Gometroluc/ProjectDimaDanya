@@ -13,14 +13,13 @@ func _ready() -> void:
 			for key in Global.current_theme_colors.keys():
 				_on_theme_color_changed(key, Global.current_theme_colors[key])
 				
-
-func _on_change_dir_pressed() -> void:
+func _on_change_dir_down() -> void:
 	simulate_action("change_dir")
 
-func _on_dash_pressed() -> void:
+func _on_dash_down() -> void:
 	simulate_action("dash")
 
-func _on_pause_pressed() -> void:
+func _on_pause_down() -> void:
 	simulate_action("ui_cancel")
 	play_pause_click()
 
