@@ -57,7 +57,24 @@ func _get_in_level() -> Node:
 		return cur.get_node("PauseUI/InLevel")
 	return null
 
+var _last_pause_frame: int = -1
+
+func _on_pause_gui_input(event: InputEvent) -> void:
+	if (event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT):
+		_trigger_pause()
+		get_viewport().set_input_as_handled()
+
+func _on_pause_pressed() -> void:
+	_trigger_pause()
+
 func _on_pause_down() -> void:
+	_trigger_pause()
+
+func _trigger_pause() -> void:
+	var cur_frame = Engine.get_process_frames()
+	if cur_frame == _last_pause_frame:
+		return
+	_last_pause_frame = cur_frame
 	var in_lvl = _get_in_level()
 	if is_instance_valid(in_lvl) and in_lvl.has_method("toggle_pause"):
 		in_lvl.toggle_pause()

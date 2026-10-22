@@ -57,14 +57,12 @@ theme_override_styles/focus = SubResource("StyleBoxEmpty_b3owr")
 [node name="PauseContainer" type="MarginContainer" parent="." unique_id=1019035829]
 z_index = 10
 layout_mode = 1
-offset_right = 40.0
-offset_bottom = 40.0
-theme_override_constants/margin_left = 10
-theme_override_constants/margin_top = 10
+offset_right = 36.0
+offset_bottom = 36.0
+mouse_filter = 2
 
 [node name="Pause" type="Button" parent="PauseContainer" unique_id=1201046244]
-custom_minimum_size = Vector2(20, 20)
-custom_maximum_size = Vector2(20, 20)
+custom_minimum_size = Vector2(36, 36)
 layout_mode = 2
 accessibility_name = "Pause"
 theme_override_styles/normal = SubResource("StyleBoxEmpty_kvvpk")
@@ -74,10 +72,12 @@ theme_override_styles/disabled = SubResource("StyleBoxEmpty_hmgcs")
 theme_override_styles/focus = SubResource("StyleBoxEmpty_b3owr")
 
 [node name="Polygon" type="Polygon2D" parent="PauseContainer/Pause" unique_id=1100816066]
-position = Vector2(10, 9)
+position = Vector2(20, 19)
 offset = Vector2(-3, 2)
 polygon = PackedVector2Array(6, -5, 6, 2, 4, 2, 4, -5, 2, -5, 2, 2, 0, 2, 0, -5)
 
 [connection signal="button_down" from="ButtonsContainer/ChangeDir" to="." method="_on_change_dir_down"]
 [connection signal="button_down" from="ButtonsContainer/Dash" to="." method="_on_dash_down"]
 [connection signal="button_down" from="PauseContainer/Pause" to="." method="_on_pause_down"]
+[connection signal="gui_input" from="PauseContainer/Pause" to="." method="_on_pause_gui_input"]
+[connection signal="pressed" from="PauseContainer/Pause" to="." method="_on_pause_pressed"]
