@@ -33,7 +33,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		current_state.handle_input(event)
 
 func change_state(new_state):
-	current_state.exit()
+	if current_state == dead and new_state != idle:
+		return
+	if current_state:
+		current_state.exit()
 	
 	current_state = new_state
-	current_state.enter()
+	if current_state:
+		current_state.enter()

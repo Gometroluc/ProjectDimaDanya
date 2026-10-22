@@ -97,3 +97,5 @@ func handle_input(event: InputEvent):
 func exit():
 	if tween and tween.is_valid():
 		tween.kill()
+	if is_instance_valid(player):
+		player.dead = false

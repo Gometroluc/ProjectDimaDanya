@@ -47,6 +47,7 @@ func update_process(delta: float):
 		bounce_timer -= delta
 	else:
 		fsm.change_state(fsm.idle)
+		return
 		
 	player.apply_spinning(delta)
 	player.apply_friction(delta)

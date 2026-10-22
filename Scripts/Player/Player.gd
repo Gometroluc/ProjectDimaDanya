@@ -439,6 +439,8 @@ func spawn_ghost():
 	t.tween_callback(ghost.queue_free)
 
 func check_collisions():
+	if dead:
+		return false
 	for i in bounce_pad_detection.get_overlapping_areas():
 		if i.is_in_group("teleporter"):
 			if not is_jumping:

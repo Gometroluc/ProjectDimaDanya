@@ -39,6 +39,7 @@ func update_process(delta: float):
 		player.is_jumping = false
 		if not player.check_collisions():
 			fsm.change_state(fsm.idle)
+		return
 	
 	player.apply_spinning(delta)
 	player.apply_friction(delta)

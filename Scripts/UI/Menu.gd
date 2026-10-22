@@ -358,7 +358,7 @@ func _process(delta: float) -> void:
 	var threshold: float = 38.0 if is_magnified else 20.0
 	is_mouse_over_player = global_mouse.distance_to(player_preview.global_position) < threshold
 
-	var should_magnify: bool = is_customizing and (is_shape_active or is_mouse_over_player or is_btn_shape_hovered)
+	var should_magnify: bool = is_customizing and (is_mouse_over_player or is_btn_shape_hovered)
 	if should_magnify != is_magnified:
 		set_magnified(should_magnify)
 
@@ -394,7 +394,7 @@ func _update_simulated_player_input(delta: float) -> void:
 		return
 	if is_instance_valid(leaderboard_browser) and leaderboard_browser.visible:
 		return
-	if is_magnified or is_shape_active:
+	if is_magnified:
 		player_preview.velocity = Vector2.ZERO
 		return
 
@@ -432,7 +432,7 @@ func _update_simulated_player_input(delta: float) -> void:
 
 func _on_btn_shape_hover(hovered: bool) -> void:
 	is_btn_shape_hovered = hovered
-	var should_magnify: bool = is_customizing and (is_shape_active or is_mouse_over_player or is_btn_shape_hovered)
+	var should_magnify: bool = is_customizing and (is_mouse_over_player or is_btn_shape_hovered)
 	if should_magnify != is_magnified:
 		set_magnified(should_magnify)
 
@@ -476,9 +476,6 @@ func set_magnified(magnify: bool) -> void:
 		)
 
 func _on_shape_pressed() -> void:
-	if is_customizing:
-		is_shape_active = true
-		set_magnified(true)
 	_cycle_player_shape()
 
 func _unhandled_input(event: InputEvent) -> void:

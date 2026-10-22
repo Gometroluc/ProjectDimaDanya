@@ -24,6 +24,8 @@ func update_process(delta: float):
 						fsm.change_state(fsm.dead)
 	
 func handle_input(event: InputEvent):
+	if is_instance_valid(player) and player.dead:
+		return
 	if event.is_action_pressed("dash"):
 		fsm.change_state(fsm.dash)
 	player.handle_rotation_input(event)

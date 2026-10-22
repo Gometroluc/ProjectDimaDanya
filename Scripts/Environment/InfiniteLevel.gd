@@ -181,7 +181,7 @@ func _get_lava_hatch_mat() -> ShaderMaterial:
 	if lava_hatch_mat == null:
 		lava_hatch_mat = ShaderMaterial.new()
 		lava_hatch_mat.shader = hatch_shader
-		lava_hatch_mat.set_shader_parameter("direction", 0)
+		lava_hatch_mat.set_shader_parameter("direction", 2)
 		lava_hatch_mat.set_shader_parameter("stripe_interval", 4)
 		lava_hatch_mat.set_shader_parameter("transparent_bg", true)
 	return lava_hatch_mat
