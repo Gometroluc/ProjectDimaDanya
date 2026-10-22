@@ -468,10 +468,11 @@ func _ready():
 	add_child(palette_canvas)
 	_apply_display_settings()
 	
-	var mouse_scene = load("res://Scenes/UI/mouse.tscn")
-	if mouse_scene:
-		mouse_instance = mouse_scene.instantiate()
-		add_child(mouse_instance)
+	if not DisplayServer.is_touchscreen_available():
+		var mouse_scene = load("res://Scenes/UI/mouse.tscn")
+		if mouse_scene:
+			mouse_instance = mouse_scene.instantiate()
+			add_child(mouse_instance)
 	
 	for key in BASE_REFERENCE_COLORS.keys():
 		palette_shader.set_shader_parameter("base_" + key, BASE_REFERENCE_COLORS[key])
