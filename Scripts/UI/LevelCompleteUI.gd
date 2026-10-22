@@ -48,6 +48,8 @@ var _browse_req_counter: int = 0
 var nav_row: HBoxContainer = null
 var btn_prev_board: Button = null
 var btn_next_board: Button = null
+var _touch_start_pos: Vector2 = Vector2.ZERO
+var _touch_tracking: bool = false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -110,6 +112,21 @@ func _unhandled_input(event: InputEvent) -> void:
 				_change_browsing_board(1)
 				get_viewport().set_input_as_handled()
 				return
+		elif event is InputEventScreenTouch:
+			if event.pressed:
+				_touch_start_pos = event.position
+				_touch_tracking = true
+			else:
+				if _touch_tracking:
+					_touch_tracking = false
+					var swipe_delta = event.position - _touch_start_pos
+					if abs(swipe_delta.x) > 24.0 and abs(swipe_delta.x) > abs(swipe_delta.y) * 1.3:
+						if swipe_delta.x < 0:
+							_change_browsing_board(1)
+						else:
+							_change_browsing_board(-1)
+						get_viewport().set_input_as_handled()
+						return
 
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_2:
@@ -350,7 +367,7 @@ func _setup_nav_header() -> void:
 	btn_prev_board.text = "<"
 	btn_prev_board.flat = true
 	btn_prev_board.focus_mode = Control.FOCUS_NONE
-	btn_prev_board.custom_minimum_size = Vector2(16, 16)
+	btn_prev_board.custom_minimum_size = Vector2(24, 20)
 	btn_prev_board.add_theme_stylebox_override("normal", empty_sb)
 	btn_prev_board.add_theme_stylebox_override("pressed", empty_sb)
 	btn_prev_board.add_theme_stylebox_override("hover", empty_sb)
@@ -362,7 +379,7 @@ func _setup_nav_header() -> void:
 	btn_next_board.text = ">"
 	btn_next_board.flat = true
 	btn_next_board.focus_mode = Control.FOCUS_NONE
-	btn_next_board.custom_minimum_size = Vector2(16, 16)
+	btn_next_board.custom_minimum_size = Vector2(24, 20)
 	btn_next_board.add_theme_stylebox_override("normal", empty_sb)
 	btn_next_board.add_theme_stylebox_override("pressed", empty_sb)
 	btn_next_board.add_theme_stylebox_override("hover", empty_sb)

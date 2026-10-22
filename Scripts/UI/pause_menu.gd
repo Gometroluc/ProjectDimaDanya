@@ -85,8 +85,7 @@ func _ready() -> void:
 		_update_style_button_text()
 	_update_shape_button_text()
 	
-	if Global.current_style == "paper":
-		interface.scale = Vector2(0.95,0.95)
+	interface.scale = Vector2.ONE
 
 func _on_style_changed(new_style: String) -> void:
 	_update_style_button_text()
@@ -95,6 +94,7 @@ func _on_style_changed(new_style: String) -> void:
 func _update_style_visuals(style: String) -> void:
 	if not is_instance_valid(title):
 		return
+	title.text = "pause menu"
 	if style == "paper":
 		title.material = preload("res://Assets/Textures/Paper/mat_paper_text.tres")
 		title.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -201,12 +201,10 @@ var menu_tween: Tween = null
 var _pending_shape_change: bool = false
 
 func toggle_pause() -> void:
-	if _is_transitioning:
-		return
-		
 	var is_paused = get_tree().paused
 	
 	if is_paused:
+		get_tree().paused = false
 		_is_transitioning = true
 		if menu_tween and menu_tween.is_valid():
 			menu_tween.kill()
@@ -217,9 +215,10 @@ func toggle_pause() -> void:
 		menu_tween.tween_property(self, "modulate:a", 0.0, 0.15)
 		if Global.current_style == "paper":
 			menu_tween.tween_property(interface, "scale", Vector2(0.95, 0.95), 0.15)
+		else:
+			interface.scale = Vector2.ONE
 		
 		await menu_tween.finished
-		get_tree().paused = false
 		visible = false
 		_is_transitioning = false
 		
@@ -234,7 +233,10 @@ func toggle_pause() -> void:
 		get_tree().paused = true
 		visible = true
 		modulate.a = 0.0
-		interface.scale = Vector2(0.95, 0.95)
+		if Global.current_style == "paper":
+			interface.scale = Vector2(0.95, 0.95)
+		else:
+			interface.scale = Vector2.ONE
 		
 		_on_back_theme()
 		_on_back_customize_pressed()
@@ -256,6 +258,8 @@ func toggle_pause() -> void:
 		menu_tween.tween_property(self, "modulate:a", 1.0, 0.2).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		if Global.current_style == "paper":
 			menu_tween.tween_property(interface, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		else:
+			interface.scale = Vector2.ONE
 		
 		await menu_tween.finished
 		_is_transitioning = false
@@ -276,7 +280,10 @@ func _play_return_animation(focus_target: Button = null) -> void:
 	_is_transitioning = true
 	visible = true
 	modulate.a = 0.0
-	interface.scale = Vector2(0.95, 0.95)
+	if Global.current_style == "paper":
+		interface.scale = Vector2(0.95, 0.95)
+	else:
+		interface.scale = Vector2.ONE
 	if menu_tween and menu_tween.is_valid():
 		menu_tween.kill()
 	menu_tween = create_tween()
@@ -285,6 +292,8 @@ func _play_return_animation(focus_target: Button = null) -> void:
 	menu_tween.tween_property(self, "modulate:a", 1.0, 0.2).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	if Global.current_style == "paper":
 		menu_tween.tween_property(interface, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	else:
+		interface.scale = Vector2.ONE
 	await menu_tween.finished
 	_is_transitioning = false
 	if is_instance_valid(focus_target) and focus_target.visible:

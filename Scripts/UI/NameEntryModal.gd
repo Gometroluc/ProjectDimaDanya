@@ -172,6 +172,8 @@ func open_prompt(is_mandatory: bool = false) -> void:
 		line_edit.text = LootLockerManager.player_name
 		line_edit.grab_focus()
 		line_edit.select_all()
+		if DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD):
+			DisplayServer.virtual_keyboard_show(line_edit.text)
 
 func _on_confirm_pressed() -> void:
 	if not is_instance_valid(line_edit):
@@ -180,6 +182,8 @@ func _on_confirm_pressed() -> void:
 	if clean.is_empty():
 		return
 
+	if DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD):
+		DisplayServer.virtual_keyboard_hide()
 	LootLockerManager.set_player_name(clean)
 	visible = false
 	name_confirmed.emit(clean)
@@ -187,5 +191,7 @@ func _on_confirm_pressed() -> void:
 func _on_cancel_pressed() -> void:
 	if is_initial_prompt:
 		return
+	if DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD):
+		DisplayServer.virtual_keyboard_hide()
 	visible = false
 	cancelled.emit()

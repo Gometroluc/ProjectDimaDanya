@@ -14,7 +14,6 @@
 
 [node name="TouchManager" type="Control" unique_id=1503313302]
 process_mode = 3
-z_index = -1
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -25,6 +24,7 @@ mouse_filter = 2
 script = ExtResource("1_6h4si")
 
 [node name="ButtonsContainer" type="HBoxContainer" parent="." unique_id=505835764]
+z_index = -1
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -55,6 +55,7 @@ theme_override_styles/disabled = SubResource("StyleBoxEmpty_hmgcs")
 theme_override_styles/focus = SubResource("StyleBoxEmpty_b3owr")
 
 [node name="PauseContainer" type="MarginContainer" parent="." unique_id=1019035829]
+z_index = 10
 layout_mode = 1
 offset_right = 40.0
 offset_bottom = 40.0

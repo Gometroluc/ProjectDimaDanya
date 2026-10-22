@@ -2012,4 +2012,3 @@ func _fade_out_start_prompt() -> void:
 func load_touch_manager():
 	var touch_manager = touch_manager_path.instantiate()
 	pause_ui.add_child(touch_manager)
-	pause_ui.move_child(touch_manager, 0)

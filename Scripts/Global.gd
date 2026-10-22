@@ -263,6 +263,7 @@ func _apply_display_settings() -> void:
 				tree.root.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
 			else:
 				tree.root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+			tree.root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
 	if current_style == "paper":
 		if is_instance_valid(palette_canvas):
 			palette_canvas.visible = false
@@ -270,11 +271,11 @@ func _apply_display_settings() -> void:
 	elif current_style == "hatched":
 		if is_instance_valid(palette_canvas):
 			palette_canvas.visible = true
-		RenderingServer.set_default_clear_color(Color(0.15294118, 0.15686275, 0.13333334, 1))
+		RenderingServer.set_default_clear_color(current_theme_colors.get("bg", Color(0.15294118, 0.15686275, 0.13333334, 1)))
 	else:
 		if is_instance_valid(palette_canvas):
 			palette_canvas.visible = true
-		RenderingServer.set_default_clear_color(Color(0.15294118, 0.15686275, 0.13333334, 1))
+		RenderingServer.set_default_clear_color(current_theme_colors.get("bg", Color(0.15294118, 0.15686275, 0.13333334, 1)))
 
 signal theme_color_changed(color_key: String, color: Color)
 signal hatch_theme_changed(is_hatch: bool)
@@ -491,7 +492,9 @@ func _ready():
 		palette_shader.set_shader_parameter("hatch_lava", do_hatch)
 		hatch_theme_changed.emit(do_hatch)
 
-	if current_style == "default" and not pixelated and current_theme_colors.has("bg"):
+	if current_style == "paper":
+		RenderingServer.set_default_clear_color(Color(0.92156863, 0.9098039, 0.8784314, 1))
+	elif current_theme_colors.has("bg"):
 		RenderingServer.set_default_clear_color(current_theme_colors["bg"])
 
 	current_mouse_color = get_contrasting_cursor_color(final_theme)
@@ -579,7 +582,7 @@ func apply_theme(theme: Dictionary) -> void:
 				func(c: Color):
 					current_theme_colors[color_key] = c
 					palette_shader.set_shader_parameter("new_" + color_key, c)
-					if current_style == "default" and not pixelated and color_key == "bg":
+					if current_style != "paper" and color_key == "bg":
 						RenderingServer.set_default_clear_color(c)
 					for tm in shadow_tilemaps:
 						if is_instance_valid(tm):

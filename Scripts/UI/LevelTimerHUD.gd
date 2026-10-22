@@ -30,23 +30,31 @@ func _refresh_box_dimensions() -> void:
 	var global = get_node_or_null("/root/Global")
 	var is_hatched = is_instance_valid(global) and ((global.has_method("is_hatch_theme") and global.is_hatch_theme()) or ("current_style" in global and global.current_style == "hatched"))
 	if is_points_mode:
-		var w = 18.0 if is_hatched else 24.0
+		var str_w = maxi(current_time_text.length() * 4 - 1, 3)
+		var w = float(str_w) if is_hatched else 24.0
 		var h = 9.0 if is_hatched else 11.0
 		timer_label.custom_minimum_size = Vector2(w, h)
-		timer_box.custom_minimum_size = Vector2(w + 2.0, h)
-		var half_w = (w + 2.0) * 0.5
-		timer_box.offset_left = -half_w
-		timer_box.offset_right = half_w
+		var box_w = w + 2.0
+		timer_box.custom_minimum_size = Vector2(box_w, h)
+		var l_off = -floor(box_w * 0.5)
+		var r_off = l_off + box_w
+		timer_box.offset_left = l_off
+		timer_box.offset_right = r_off
 		timer_box.offset_top = 2.0
 		timer_box.offset_bottom = 2.0 + h
 	else:
-		var w = 31.0 if is_hatched else 32.0
+		var w = 29.0 if is_hatched else 32.0
 		var h = 9.0 if is_hatched else 11.0
 		timer_label.custom_minimum_size = Vector2(w, h)
-		timer_box.custom_minimum_size = Vector2(w + 2.0, h)
-		var half_w = (w + 2.0) * 0.5
-		timer_box.offset_left = -half_w
-		timer_box.offset_right = half_w
+		var box_w = w + 2.0
+		timer_box.custom_minimum_size = Vector2(box_w, h)
+		if is_hatched:
+			timer_box.offset_left = -15.0
+			timer_box.offset_right = 16.0
+		else:
+			var half_w = box_w * 0.5
+			timer_box.offset_left = -half_w
+			timer_box.offset_right = half_w
 		timer_box.offset_top = 2.0
 		timer_box.offset_bottom = 2.0 + h
 
@@ -62,13 +70,13 @@ func _on_timer_label_draw() -> void:
 	var y = int((timer_label.size.y - font.get_height(16)) * 0.5) + font.get_ascent(16)
 	if is_points_mode:
 		var char_w = 4
-		var str_w = current_time_text.length() * char_w
+		var str_w = maxi(current_time_text.length() * 4 - 1, 3)
 		var sx = int((timer_label.size.x - str_w) * 0.5)
 		for i in range(current_time_text.length()):
 			var ch = current_time_text[i]
 			timer_label.draw_string(font, Vector2(sx + i * char_w, y), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, c_col)
 		return
-	var total_w = 30.0
+	var total_w = 29.0
 	var start_x = int((timer_label.size.x - total_w) * 0.5)
 	var offsets = [0, 4, 8, 11, 15, 19, 22, 26]
 	for i in range(mini(current_time_text.length(), offsets.size())):

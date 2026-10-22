@@ -32,6 +32,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 script = ExtResource("5_pause")
 
 [node name="Background" type="Panel" parent="." unique_id=1455462818]
@@ -43,6 +44,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_bg")
 
 [node name="CenterContainer" type="Control" parent="." unique_id=1452632107]
@@ -92,7 +94,7 @@ texture_filter = 1
 layout_mode = 2
 theme_override_fonts/font = SubResource("FontVariation_28flt")
 theme_override_font_sizes/font_size = 16
-text = "Menu"
+text = "pause menu"
 horizontal_alignment = 1
 vertical_alignment = 1
 
