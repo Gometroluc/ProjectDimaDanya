@@ -45,6 +45,10 @@ enum IntervalMode {
 		trigger_radius = maxf(5.0, val)
 		queue_redraw()
 
+@export var trigger_delay: float = 0.0:
+	set(val):
+		trigger_delay = maxf(0.0, val)
+
 @export var auto_start: bool = true
 
 @export var repeat: bool = true
@@ -98,8 +102,10 @@ enum IntervalMode {
 var current_active_ball: Node = null
 var active_balls: Array[Node] = []
 var spawn_timer_tween: Tween = null
+var trigger_tween: Tween = null
 var is_spawning_active: bool = false
 var player_was_inside_zone: bool = false
+var is_trigger_pending: bool = false
 
 var exploding: bool:
 	get:
@@ -131,14 +137,38 @@ func _check_player_trigger_zone() -> void:
 		return
 	if "dead" in player and player.dead:
 		player_was_inside_zone = false
+		_cancel_trigger_delay()
 		return
 	var target_pos = get_target_position()
 	var is_inside = target_pos.distance_to(player.global_position) <= trigger_radius
 	if is_inside and not player_was_inside_zone:
 		player_was_inside_zone = true
-		spawn_ball()
+		if not is_trigger_pending:
+			_start_trigger()
 	elif not is_inside:
 		player_was_inside_zone = false
+
+func _start_trigger() -> void:
+	if trigger_delay <= 0.0:
+		spawn_ball()
+		return
+	is_trigger_pending = true
+	if trigger_tween and trigger_tween.is_valid():
+		trigger_tween.kill()
+	trigger_tween = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_STOP)
+	trigger_tween.tween_interval(trigger_delay)
+	trigger_tween.tween_callback(func():
+		is_trigger_pending = false
+		if is_inside_tree():
+			var player = get_tree().get_first_node_in_group("player")
+			if is_instance_valid(player) and ("dead" not in player or not player.dead):
+				spawn_ball()
+	)
+
+func _cancel_trigger_delay() -> void:
+	is_trigger_pending = false
+	if trigger_tween and trigger_tween.is_valid():
+		trigger_tween.kill()
 
 func start() -> void:
 	is_spawning_active = true
@@ -153,11 +183,13 @@ func start() -> void:
 
 func stop() -> void:
 	is_spawning_active = false
+	_cancel_trigger_delay()
 	if spawn_timer_tween and spawn_timer_tween.is_valid():
 		spawn_timer_tween.kill()
 
 func reset_spawner() -> void:
 	stop()
+	_cancel_trigger_delay()
 	for b in active_balls:
 		if is_instance_valid(b):
 			b.queue_free()
@@ -169,6 +201,7 @@ func reset_spawner() -> void:
 
 func disappear(duration: float = 0.5) -> void:
 	stop()
+	_cancel_trigger_delay()
 	player_was_inside_zone = false
 	for b in active_balls:
 		if is_instance_valid(b) and b.has_method("disappear"):

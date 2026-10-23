@@ -714,7 +714,7 @@ func change_scene_smooth(target_path: String, duration: float = 0.35, use_cache:
 			var text_color = current_theme_colors.get("text", Color("#e2e2dc"))
 			var sub_color = current_theme_colors.get("sub", Color("#fae877"))
 			if is_paper:
-				text_color = Color("#222f3e")
+				text_color = Color(0.88, 0.86, 0.90)
 				sub_color = Color("#b33939")
 			
 			var container = VBoxContainer.new()

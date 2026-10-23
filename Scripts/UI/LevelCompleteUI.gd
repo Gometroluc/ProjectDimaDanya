@@ -225,9 +225,9 @@ func _apply_theme_colors() -> void:
 	if is_paper:
 		c_title = Color(0.85, 0.22, 0.18, 1.0)
 		c_accent = Color(0.18, 0.35, 0.72, 1.0)
-		c_text = Color(0.18, 0.16, 0.22, 1.0)
-		c_sub = Color(0.45, 0.42, 0.48, 1.0)
-		c_box_border = Color(0.4, 0.38, 0.45, 0.5)
+		c_text = Color(0.88, 0.86, 0.90, 1.0)
+		c_sub = Color(0.72, 0.70, 0.76, 1.0)
+		c_box_border = Color(0.65, 0.62, 0.72, 0.55)
 	else:
 		if is_instance_valid(global) and "current_theme_colors" in global:
 			c_accent = global.current_theme_colors.get("caret", Color("#66d9ef"))
@@ -1113,7 +1113,7 @@ func _create_message_row(msg: String) -> void:
 	lbl.texture_filter = filter
 	lbl.add_theme_font_override("font", font)
 	lbl.add_theme_font_size_override("font_size", font_size)
-	var c = Color(0.45, 0.42, 0.48, 1.0) if is_paper else Color("#888888")
+	var c = Color(0.72, 0.70, 0.76, 1.0) if is_paper else Color("#888888")
 	lbl.add_theme_color_override("font_color", c)
 	rows_container.add_child(lbl)
 
@@ -1168,9 +1168,9 @@ func _create_row(rank: int, p_name: String, score_ms: int, is_me: bool) -> void:
 	var c_time = Color("#aaaaaa")
 
 	if is_paper:
-		c_rank = Color(0.45, 0.42, 0.48, 1.0)
-		c_name = Color(0.18, 0.16, 0.22, 1.0)
-		c_time = Color(0.3, 0.28, 0.35, 1.0)
+		c_rank = Color(0.72, 0.70, 0.76, 1.0)
+		c_name = Color(0.88, 0.86, 0.90, 1.0)
+		c_time = Color(0.80, 0.78, 0.84, 1.0)
 		if is_me:
 			c_rank = Color(0.85, 0.22, 0.18, 1.0)
 			c_name = Color(0.15, 0.35, 0.75, 1.0)

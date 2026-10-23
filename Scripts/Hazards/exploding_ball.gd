@@ -6,6 +6,13 @@ signal exploded
 
 @export var explosion_timer: float = 3
 @export var trigger_only_on_player_radius: bool = false
+@export var trigger_radius: float = 26.0:
+	set(val):
+		trigger_radius = maxf(5.0, val)
+		queue_redraw()
+@export var trigger_delay: float = 0.0:
+	set(val):
+		trigger_delay = maxf(0.0, val)
 @export var shadow_scale_mult: float = 1.6:
 	set(val):
 		shadow_scale_mult = maxf(0.5, val)
@@ -32,6 +39,7 @@ var tween: Tween = null
 var explode_tween: Tween = null
 var bounce_tween: Tween = null
 var squash_tween: Tween = null
+var trigger_delay_tween: Tween = null
 var impact_squash: Vector2 = Vector2.ONE
 var idle_pulse_time: float = 0.0
 
@@ -182,6 +190,8 @@ func disappear(duration: float = 0.5) -> void:
 	is_disappearing = true
 	is_bouncing_in = false
 	
+	if trigger_delay_tween and trigger_delay_tween.is_valid():
+		trigger_delay_tween.kill()
 	if bounce_tween and bounce_tween.is_valid():
 		bounce_tween.kill()
 	if tween and tween.is_valid():
@@ -200,6 +210,8 @@ func disappear(duration: float = 0.5) -> void:
 		shadow_generator.hide_shadow()
 
 func reset_ball():
+	if trigger_delay_tween and trigger_delay_tween.is_valid():
+		trigger_delay_tween.kill()
 	if bounce_tween and bounce_tween.is_valid():
 		bounce_tween.kill()
 	if explode_tween and explode_tween.is_valid():
@@ -551,12 +563,21 @@ func _process(delta: float) -> void:
 	if is_waiting_for_radius_trigger:
 		var player = get_tree().get_first_node_in_group("player")
 		if is_instance_valid(player) and not ("dead" in player and player.dead):
-			if global_position.distance_to(player.global_position) <= 26.0:
+			if global_position.distance_to(player.global_position) <= trigger_radius:
 				is_waiting_for_radius_trigger = false
-				if bounce_in_on_start:
-					bounce_in(global_position, global_position + bounce_from_offset, bounce_duration, bounce_count, max_jump_scale, explosion_timer, explode_on_destination, destination_detonation_delay)
+				if trigger_delay > 0.0:
+					if trigger_delay_tween and trigger_delay_tween.is_valid():
+						trigger_delay_tween.kill()
+					trigger_delay_tween = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_STOP)
+					trigger_delay_tween.tween_interval(trigger_delay)
+					trigger_delay_tween.tween_callback(func():
+						if is_inside_tree():
+							var p = get_tree().get_first_node_in_group("player")
+							if is_instance_valid(p) and not ("dead" in p and p.dead):
+								_activate_triggered_ball()
+					)
 				else:
-					spawn_appearance()
+					_activate_triggered_ball()
 		return
 	
 	if is_bouncing_in:
@@ -575,9 +596,21 @@ func _process(delta: float) -> void:
 	if is_instance_valid(shockwave): shockwave.global_position = global_position
 	if is_instance_valid(danger_circle): danger_circle.global_position = global_position
 	
+func _activate_triggered_ball() -> void:
+	if bounce_in_on_start:
+		bounce_in(global_position, global_position + bounce_from_offset, bounce_duration, bounce_count, max_jump_scale, explosion_timer, explode_on_destination, destination_detonation_delay)
+	else:
+		spawn_appearance()
+
 func _draw():
 	if Engine.is_editor_hint():
-		draw_colored_polygon(poly.polygon, poly.color)
+		if poly:
+			draw_colored_polygon(poly.polygon, poly.color)
+		if trigger_only_on_player_radius:
+			var hazard_color = Color(0.98, 0.15, 0.45, 0.85)
+			var fill_color = Color(0.98, 0.15, 0.45, 0.12)
+			draw_circle(Vector2.ZERO, trigger_radius, fill_color)
+			draw_arc(Vector2.ZERO, trigger_radius, 0, TAU, 32, hazard_color, 1.2, false)
 		
 func update_timers(delta):
 	if exploding or is_exploded or is_disappearing: return
