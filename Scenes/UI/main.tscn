@@ -43,33 +43,36 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)
 
-[node name="MarginContainer" type="Control" parent="." unique_id=1047701100]
+[node name="MarginContainer" type="Control" parent="." unique_id=799554596]
 layout_mode = 1
-anchors_preset = 15
+anchors_preset = 6
+anchor_left = 1.0
+anchor_top = 0.5
 anchor_right = 1.0
-anchor_bottom = 1.0
+anchor_bottom = 0.5
+offset_left = -111.0
+offset_top = -66.0
+offset_right = -31.0
+offset_bottom = 54.0
+grow_horizontal = 0
+grow_vertical = 2
+
+[node name="MenuContainer" type="VBoxContainer" parent="MarginContainer" unique_id=590754305]
+layout_mode = 0
+offset_right = 80.0
+offset_bottom = 120.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+theme_override_constants/separation = 4
+alignment = 1
 
-[node name="VBoxContainer" type="Control" parent="MarginContainer" unique_id=1654878921]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+[node name="TitleContainer" type="Control" parent="MarginContainer/MenuContainer" unique_id=299307561]
+custom_minimum_size = Vector2(80, 20)
+layout_mode = 2
 mouse_filter = 2
 
-[node name="TitleContainer" type="Control" parent="MarginContainer/VBoxContainer" unique_id=299307561]
-anchors_preset = 0
-offset_left = 151.0
-offset_top = 20.0
-offset_right = 227.0
-offset_bottom = 40.0
-mouse_filter = 2
-
-[node name="TitleShadow" type="Label" parent="MarginContainer/VBoxContainer/TitleContainer" unique_id=698050228]
+[node name="TitleShadow" type="Label" parent="MarginContainer/MenuContainer/TitleContainer" unique_id=698050228]
 texture_filter = 1
 layout_mode = 1
 anchors_preset = 15
@@ -88,7 +91,7 @@ text = "polyhop"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Title" type="Label" parent="MarginContainer/VBoxContainer/TitleContainer" unique_id=698050229]
+[node name="Title" type="Label" parent="MarginContainer/MenuContainer/TitleContainer" unique_id=698050229]
 texture_filter = 1
 layout_mode = 1
 anchors_preset = 15
@@ -102,27 +105,31 @@ text = "polyhop"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Buttons" type="Control" parent="MarginContainer/VBoxContainer" unique_id=313706290]
+[node name="ButtonsContainer" type="Control" parent="MarginContainer/MenuContainer" unique_id=619359320]
+custom_minimum_size = Vector2(80, 80)
+layout_mode = 2
+
+[node name="Buttons" type="VBoxContainer" parent="MarginContainer/MenuContainer/ButtonsContainer" unique_id=948954733]
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 137.0
-offset_top = 4.0
-offset_right = 137.0
-offset_bottom = 4.0
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -50.0
+offset_top = -30.0
+offset_right = 50.0
+offset_bottom = 30.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+alignment = 1
 
-[node name="Play" type="Button" parent="MarginContainer/VBoxContainer/Buttons" unique_id=1261689846]
+[node name="Play" type="Button" parent="MarginContainer/MenuContainer/ButtonsContainer/Buttons" unique_id=1261689846]
 texture_filter = 1
 custom_minimum_size = Vector2(72, 18)
-layout_mode = 0
-offset_left = 16.0
-offset_top = 39.0
-offset_right = 88.0
-offset_bottom = 57.0
+layout_mode = 2
+size_flags_horizontal = 4
 offset_transform_enabled = true
 focus_neighbor_top = NodePath("../Options")
 focus_neighbor_bottom = NodePath("../Leaderboard")
@@ -137,20 +144,17 @@ text = "play"
 script = ExtResource("1_nardx")
 enable_slide = true
 
-[node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/Buttons/Play" unique_id=1392050018]
+[node name="Polygon" type="Polygon2D" parent="MarginContainer/MenuContainer/ButtonsContainer/Buttons/Play" unique_id=1392050018]
 z_index = -1
 position = Vector2(36, 9)
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)
 polygon = PackedVector2Array(-36, -9, 36, -9, 36, 9, -36, 9)
 
-[node name="Leaderboard" type="Button" parent="MarginContainer/VBoxContainer/Buttons" unique_id=1961364441]
+[node name="Leaderboard" type="Button" parent="MarginContainer/MenuContainer/ButtonsContainer/Buttons" unique_id=1961364441]
 texture_filter = 1
 custom_minimum_size = Vector2(88, 17)
-layout_mode = 0
-offset_left = 8.0
-offset_top = 60.0
-offset_right = 96.0
-offset_bottom = 77.0
+layout_mode = 2
+size_flags_horizontal = 4
 offset_transform_enabled = true
 focus_neighbor_top = NodePath("../Play")
 focus_neighbor_bottom = NodePath("../Options")
@@ -165,20 +169,17 @@ text = "leaderboard"
 script = ExtResource("1_nardx")
 enable_slide = true
 
-[node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/Buttons/Leaderboard" unique_id=1352383646]
+[node name="Polygon" type="Polygon2D" parent="MarginContainer/MenuContainer/ButtonsContainer/Buttons/Leaderboard" unique_id=1352383646]
 z_index = -1
 position = Vector2(44, 8.5)
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)
 polygon = PackedVector2Array(-44, -8.5, 44, -8.5, 44, 8.5, -44, 8.5)
 
-[node name="Options" type="Button" parent="MarginContainer/VBoxContainer/Buttons" unique_id=285520668]
+[node name="Options" type="Button" parent="MarginContainer/MenuContainer/ButtonsContainer/Buttons" unique_id=285520668]
 texture_filter = 1
 custom_minimum_size = Vector2(78, 16)
-layout_mode = 0
-offset_left = 14.0
-offset_top = 80.0
-offset_right = 92.0
-offset_bottom = 96.0
+layout_mode = 2
+size_flags_horizontal = 4
 offset_transform_enabled = true
 focus_neighbor_top = NodePath("../Leaderboard")
 focus_neighbor_bottom = NodePath("../Play")
@@ -193,34 +194,34 @@ text = "customize"
 script = ExtResource("1_nardx")
 enable_slide = true
 
-[node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/Buttons/Options" unique_id=599608558]
+[node name="Polygon" type="Polygon2D" parent="MarginContainer/MenuContainer/ButtonsContainer/Buttons/Options" unique_id=599608558]
 z_index = -1
 position = Vector2(39, 8)
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)
 polygon = PackedVector2Array(-39, -8, 39, -8, 39, 8, -39, 8)
 
-[node name="PlayButtons" type="Control" parent="MarginContainer/VBoxContainer" unique_id=313706295]
+[node name="PlayButtons" type="VBoxContainer" parent="MarginContainer/MenuContainer/ButtonsContainer" unique_id=1355604687]
 visible = false
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 137.0
-offset_top = 4.0
-offset_right = 137.0
-offset_bottom = 4.0
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -50.0
+offset_top = -39.5
+offset_right = 50.0
+offset_bottom = 39.5
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+alignment = 1
 
-[node name="Regular" type="Button" parent="MarginContainer/VBoxContainer/PlayButtons" unique_id=1261689850]
+[node name="Regular" type="Button" parent="MarginContainer/MenuContainer/ButtonsContainer/PlayButtons" unique_id=1261689850]
 texture_filter = 1
 custom_minimum_size = Vector2(72, 18)
-layout_mode = 0
-offset_left = 16.0
-offset_top = 39.0
-offset_right = 88.0
-offset_bottom = 57.0
+layout_mode = 2
+size_flags_horizontal = 4
 offset_transform_enabled = true
 focus_neighbor_top = NodePath("../BackPlay")
 focus_neighbor_bottom = NodePath("../Infinite")
@@ -235,20 +236,17 @@ text = "regular"
 script = ExtResource("1_nardx")
 enable_slide = true
 
-[node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/PlayButtons/Regular" unique_id=1392050020]
+[node name="Polygon" type="Polygon2D" parent="MarginContainer/MenuContainer/ButtonsContainer/PlayButtons/Regular" unique_id=1392050020]
 z_index = -1
 position = Vector2(36, 9)
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)
 polygon = PackedVector2Array(-36, -9, 36, -9, 36, 9, -36, 9)
 
-[node name="Infinite" type="Button" parent="MarginContainer/VBoxContainer/PlayButtons" unique_id=1961364442]
+[node name="Infinite" type="Button" parent="MarginContainer/MenuContainer/ButtonsContainer/PlayButtons" unique_id=1961364442]
 texture_filter = 1
 custom_minimum_size = Vector2(74, 17)
-layout_mode = 0
-offset_left = 15.0
-offset_top = 60.0
-offset_right = 89.0
-offset_bottom = 77.0
+layout_mode = 2
+size_flags_horizontal = 4
 offset_transform_enabled = true
 focus_neighbor_top = NodePath("../Regular")
 focus_neighbor_bottom = NodePath("../Levels")
@@ -263,20 +261,17 @@ text = "infinite"
 script = ExtResource("1_nardx")
 enable_slide = true
 
-[node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/PlayButtons/Infinite" unique_id=1352383647]
+[node name="Polygon" type="Polygon2D" parent="MarginContainer/MenuContainer/ButtonsContainer/PlayButtons/Infinite" unique_id=1352383647]
 z_index = -1
 position = Vector2(37, 8.5)
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)
 polygon = PackedVector2Array(-37, -8.5, 37, -8.5, 37, 8.5, -37, 8.5)
 
-[node name="Levels" type="Button" parent="MarginContainer/VBoxContainer/PlayButtons" unique_id=1961364440]
+[node name="Levels" type="Button" parent="MarginContainer/MenuContainer/ButtonsContainer/PlayButtons" unique_id=1961364440]
 texture_filter = 1
 custom_minimum_size = Vector2(68, 16)
-layout_mode = 0
-offset_left = 18.0
-offset_top = 80.0
-offset_right = 86.0
-offset_bottom = 96.0
+layout_mode = 2
+size_flags_horizontal = 4
 offset_transform_enabled = true
 focus_neighbor_top = NodePath("../Infinite")
 focus_neighbor_bottom = NodePath("../BackPlay")
@@ -291,20 +286,17 @@ text = "levels"
 script = ExtResource("1_nardx")
 enable_slide = true
 
-[node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/PlayButtons/Levels" unique_id=1352383645]
+[node name="Polygon" type="Polygon2D" parent="MarginContainer/MenuContainer/ButtonsContainer/PlayButtons/Levels" unique_id=1352383645]
 z_index = -1
 position = Vector2(34, 8)
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)
 polygon = PackedVector2Array(-34, -8, 34, -8, 34, 8, -34, 8)
 
-[node name="BackPlay" type="Button" parent="MarginContainer/VBoxContainer/PlayButtons" unique_id=1220142079]
+[node name="BackPlay" type="Button" parent="MarginContainer/MenuContainer/ButtonsContainer/PlayButtons" unique_id=1220142079]
 texture_filter = 1
 custom_minimum_size = Vector2(68, 16)
-layout_mode = 0
-offset_left = 18.0
-offset_top = 99.0
-offset_right = 86.0
-offset_bottom = 115.0
+layout_mode = 2
+size_flags_horizontal = 4
 offset_transform_enabled = true
 focus_neighbor_top = NodePath("../Levels")
 focus_neighbor_bottom = NodePath("../Regular")
@@ -319,34 +311,34 @@ text = "back"
 script = ExtResource("1_nardx")
 enable_slide = true
 
-[node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/PlayButtons/BackPlay" unique_id=1655520039]
+[node name="Polygon" type="Polygon2D" parent="MarginContainer/MenuContainer/ButtonsContainer/PlayButtons/BackPlay" unique_id=1655520039]
 z_index = -1
 position = Vector2(34, 8)
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)
 polygon = PackedVector2Array(-34, -8, 34, -8, 34, 8, -34, 8)
 
-[node name="OptionsButtons" type="Control" parent="MarginContainer/VBoxContainer" unique_id=987123984]
+[node name="OptionsButtons" type="VBoxContainer" parent="MarginContainer/MenuContainer/ButtonsContainer" unique_id=669464734]
 visible = false
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 137.0
-offset_top = 4.0
-offset_right = 137.0
-offset_bottom = 4.0
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -50.0
+offset_top = -39.5
+offset_right = 50.0
+offset_bottom = 39.5
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+alignment = 1
 
-[node name="Shape" type="Button" parent="MarginContainer/VBoxContainer/OptionsButtons" unique_id=741829470]
+[node name="Shape" type="Button" parent="MarginContainer/MenuContainer/ButtonsContainer/OptionsButtons" unique_id=741829470]
 texture_filter = 1
 custom_minimum_size = Vector2(72, 18)
-layout_mode = 0
-offset_left = 16.0
-offset_top = 39.0
-offset_right = 88.0
-offset_bottom = 57.0
+layout_mode = 2
+size_flags_horizontal = 4
 offset_transform_enabled = true
 focus_neighbor_top = NodePath("../BackOptions")
 focus_neighbor_bottom = NodePath("../Theme")
@@ -361,20 +353,17 @@ text = "shape"
 script = ExtResource("1_nardx")
 enable_slide = true
 
-[node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/OptionsButtons/Shape" unique_id=819284711]
+[node name="Polygon" type="Polygon2D" parent="MarginContainer/MenuContainer/ButtonsContainer/OptionsButtons/Shape" unique_id=819284711]
 z_index = -1
 position = Vector2(36, 9)
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)
 polygon = PackedVector2Array(-36, -9, 36, -9, 36, 9, -36, 9)
 
-[node name="Theme" type="Button" parent="MarginContainer/VBoxContainer/OptionsButtons" unique_id=741829471]
+[node name="Theme" type="Button" parent="MarginContainer/MenuContainer/ButtonsContainer/OptionsButtons" unique_id=741829471]
 texture_filter = 1
 custom_minimum_size = Vector2(72, 17)
-layout_mode = 0
-offset_left = 16.0
-offset_top = 60.0
-offset_right = 88.0
-offset_bottom = 77.0
+layout_mode = 2
+size_flags_horizontal = 4
 offset_transform_enabled = true
 focus_neighbor_top = NodePath("../Shape")
 focus_neighbor_bottom = NodePath("../Name")
@@ -389,20 +378,17 @@ text = "theme"
 script = ExtResource("1_nardx")
 enable_slide = true
 
-[node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/OptionsButtons/Theme" unique_id=819284712]
+[node name="Polygon" type="Polygon2D" parent="MarginContainer/MenuContainer/ButtonsContainer/OptionsButtons/Theme" unique_id=819284712]
 z_index = -1
 position = Vector2(36, 8.5)
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)
 polygon = PackedVector2Array(-36, -8.5, 36, -8.5, 36, 8.5, -36, 8.5)
 
-[node name="Name" type="Button" parent="MarginContainer/VBoxContainer/OptionsButtons" unique_id=741829479]
+[node name="Name" type="Button" parent="MarginContainer/MenuContainer/ButtonsContainer/OptionsButtons" unique_id=741829479]
 texture_filter = 1
 custom_minimum_size = Vector2(88, 16)
-layout_mode = 0
-offset_left = 8.0
-offset_top = 80.0
-offset_right = 96.0
-offset_bottom = 96.0
+layout_mode = 2
+size_flags_horizontal = 4
 offset_transform_enabled = true
 focus_neighbor_top = NodePath("../Theme")
 focus_neighbor_bottom = NodePath("../BackOptions")
@@ -417,20 +403,17 @@ text = "name"
 script = ExtResource("1_nardx")
 enable_slide = true
 
-[node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/OptionsButtons/Name" unique_id=819284719]
+[node name="Polygon" type="Polygon2D" parent="MarginContainer/MenuContainer/ButtonsContainer/OptionsButtons/Name" unique_id=819284719]
 z_index = -1
 position = Vector2(44, 8)
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)
 polygon = PackedVector2Array(-44, -8, 44, -8, 44, 8, -44, 8)
 
-[node name="BackOptions" type="Button" parent="MarginContainer/VBoxContainer/OptionsButtons" unique_id=1220142075]
+[node name="BackOptions" type="Button" parent="MarginContainer/MenuContainer/ButtonsContainer/OptionsButtons" unique_id=1220142075]
 texture_filter = 1
 custom_minimum_size = Vector2(68, 16)
-layout_mode = 0
-offset_left = 18.0
-offset_top = 99.0
-offset_right = 86.0
-offset_bottom = 115.0
+layout_mode = 2
+size_flags_horizontal = 4
 offset_transform_enabled = true
 focus_neighbor_top = NodePath("../Name")
 focus_neighbor_bottom = NodePath("../Shape")
@@ -445,34 +428,34 @@ text = "back"
 script = ExtResource("1_nardx")
 enable_slide = true
 
-[node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/OptionsButtons/BackOptions" unique_id=1655520037]
+[node name="Polygon" type="Polygon2D" parent="MarginContainer/MenuContainer/ButtonsContainer/OptionsButtons/BackOptions" unique_id=1655520037]
 z_index = -1
 position = Vector2(34, 8)
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)
 polygon = PackedVector2Array(-34, -8, 34, -8, 34, 8, -34, 8)
 
-[node name="ThemeMenuButtons" type="Control" parent="MarginContainer/VBoxContainer" unique_id=987123985]
+[node name="ThemeMenuButtons" type="VBoxContainer" parent="MarginContainer/MenuContainer/ButtonsContainer" unique_id=1507986970]
 visible = false
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 137.0
-offset_top = 4.0
-offset_right = 137.0
-offset_bottom = 4.0
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -50.0
+offset_top = -39.5
+offset_right = 50.0
+offset_bottom = 39.5
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+alignment = 1
 
-[node name="Palette" type="Button" parent="MarginContainer/VBoxContainer/ThemeMenuButtons" unique_id=918274613]
+[node name="Palette" type="Button" parent="MarginContainer/MenuContainer/ButtonsContainer/ThemeMenuButtons" unique_id=918274613]
 texture_filter = 1
 custom_minimum_size = Vector2(76, 18)
-layout_mode = 0
-offset_left = 14.0
-offset_top = 39.0
-offset_right = 90.0
-offset_bottom = 57.0
+layout_mode = 2
+size_flags_horizontal = 4
 offset_transform_enabled = true
 focus_neighbor_top = NodePath("../BackTheme")
 focus_neighbor_bottom = NodePath("../Style")
@@ -487,20 +470,17 @@ text = "palette"
 script = ExtResource("1_nardx")
 enable_slide = true
 
-[node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/ThemeMenuButtons/Palette" unique_id=471928375]
+[node name="Polygon" type="Polygon2D" parent="MarginContainer/MenuContainer/ButtonsContainer/ThemeMenuButtons/Palette" unique_id=471928375]
 z_index = -1
 position = Vector2(38, 9)
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)
 polygon = PackedVector2Array(-38, -9, 38, -9, 38, 9, -38, 9)
 
-[node name="Style" type="Button" parent="MarginContainer/VBoxContainer/ThemeMenuButtons" unique_id=918274614]
+[node name="Style" type="Button" parent="MarginContainer/MenuContainer/ButtonsContainer/ThemeMenuButtons" unique_id=918274614]
 texture_filter = 1
 custom_minimum_size = Vector2(92, 17)
-layout_mode = 0
-offset_left = 6.0
-offset_top = 60.0
-offset_right = 98.0
-offset_bottom = 77.0
+layout_mode = 2
+size_flags_horizontal = 4
 offset_transform_enabled = true
 focus_neighbor_top = NodePath("../Palette")
 focus_neighbor_bottom = NodePath("../LockTheme")
@@ -515,20 +495,17 @@ text = "style: classic"
 script = ExtResource("1_nardx")
 enable_slide = true
 
-[node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/ThemeMenuButtons/Style" unique_id=471928376]
+[node name="Polygon" type="Polygon2D" parent="MarginContainer/MenuContainer/ButtonsContainer/ThemeMenuButtons/Style" unique_id=471928376]
 z_index = -1
 position = Vector2(46, 8.5)
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)
 polygon = PackedVector2Array(-46, -8.5, 46, -8.5, 46, 8.5, -46, 8.5)
 
-[node name="LockTheme" type="Button" parent="MarginContainer/VBoxContainer/ThemeMenuButtons" unique_id=918274612]
+[node name="LockTheme" type="Button" parent="MarginContainer/MenuContainer/ButtonsContainer/ThemeMenuButtons" unique_id=918274612]
 texture_filter = 1
 custom_minimum_size = Vector2(80, 16)
-layout_mode = 0
-offset_left = 12.0
-offset_top = 80.0
-offset_right = 92.0
-offset_bottom = 96.0
+layout_mode = 2
+size_flags_horizontal = 4
 offset_transform_enabled = true
 focus_neighbor_top = NodePath("../Style")
 focus_neighbor_bottom = NodePath("../BackTheme")
@@ -543,20 +520,17 @@ text = "lock: off"
 script = ExtResource("1_nardx")
 enable_slide = true
 
-[node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/ThemeMenuButtons/LockTheme" unique_id=471928374]
+[node name="Polygon" type="Polygon2D" parent="MarginContainer/MenuContainer/ButtonsContainer/ThemeMenuButtons/LockTheme" unique_id=471928374]
 z_index = -1
 position = Vector2(40, 8)
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)
 polygon = PackedVector2Array(-40, -8, 40, -8, 40, 8, -40, 8)
 
-[node name="BackTheme" type="Button" parent="MarginContainer/VBoxContainer/ThemeMenuButtons" unique_id=1220142076]
+[node name="BackTheme" type="Button" parent="MarginContainer/MenuContainer/ButtonsContainer/ThemeMenuButtons" unique_id=1220142076]
 texture_filter = 1
 custom_minimum_size = Vector2(68, 16)
-layout_mode = 0
-offset_left = 18.0
-offset_top = 99.0
-offset_right = 86.0
-offset_bottom = 115.0
+layout_mode = 2
+size_flags_horizontal = 4
 offset_transform_enabled = true
 focus_neighbor_top = NodePath("../LockTheme")
 focus_neighbor_bottom = NodePath("../Palette")
@@ -571,7 +545,7 @@ text = "back"
 script = ExtResource("1_nardx")
 enable_slide = true
 
-[node name="Polygon" type="Polygon2D" parent="MarginContainer/VBoxContainer/ThemeMenuButtons/BackTheme" unique_id=1655520038]
+[node name="Polygon" type="Polygon2D" parent="MarginContainer/MenuContainer/ButtonsContainer/ThemeMenuButtons/BackTheme" unique_id=1655520038]
 z_index = -1
 position = Vector2(34, 8)
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)

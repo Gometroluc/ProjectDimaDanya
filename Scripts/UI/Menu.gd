@@ -65,11 +65,14 @@ var player_idle_scale: Vector2 = Vector2(0.28, 0.28)
 var player_zoom_pos: Vector2 = Vector2(-70, -12)
 var player_zoom_scale: Vector2 = Vector2(0.78, 0.78)
 
+var is_touch_screen: bool = false
+
 var magnification_tween: Tween
 
 func _ready() -> void:
+	is_touch_screen = DisplayServer.is_touchscreen_available()
+	
 	_setup_paper_background()
-	_setup_menu_boundaries()
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().paused = false
 	
@@ -197,6 +200,9 @@ func _ready() -> void:
 
 	_clear_focus()
 	call_deferred("_check_first_time_name")
+	
+	if not is_touch_screen:
+		btn_play.call_deferred("grab_focus")
 
 func _check_first_time_name() -> void:
 	if not LootLockerManager.has_player_name():
@@ -364,29 +370,6 @@ func _process(delta: float) -> void:
 
 	_update_simulated_player_input(delta)
 
-func _setup_menu_boundaries() -> void:
-	if has_node("MenuBoundaries"):
-		return
-	var bounds_body = StaticBody2D.new()
-	bounds_body.name = "MenuBoundaries"
-	bounds_body.collision_layer = 1
-	bounds_body.collision_mask = 0
-	add_child(bounds_body)
-	
-	var walls = [
-		{"pos": Vector2(-124.0, -9.0), "size": Vector2(16.0, 110.0)},
-		{"pos": Vector2(-16.0, -9.0), "size": Vector2(16.0, 110.0)},
-		{"pos": Vector2(-70.0, -62.0), "size": Vector2(110.0, 16.0)},
-		{"pos": Vector2(-70.0, 44.0), "size": Vector2(110.0, 16.0)}
-	]
-	for w in walls:
-		var col = CollisionShape2D.new()
-		var box = RectangleShape2D.new()
-		box.size = w.size
-		col.shape = box
-		col.position = w.pos
-		bounds_body.add_child(col)
-
 func _update_simulated_player_input(delta: float) -> void:
 	if not is_instance_valid(player_preview) or not is_instance_valid(player_preview.fsm) or not player_preview.visible or is_transitioning:
 		return
@@ -458,19 +441,23 @@ func set_magnified(magnify: bool) -> void:
 
 	magnification_tween = create_tween().set_parallel(true)
 	if is_magnified:
-		magnification_tween.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		magnification_tween.tween_property(player_preview, "position", player_zoom_pos, 0.35)
-		magnification_tween.tween_property(player_preview, "scale", player_zoom_scale, 0.35)
-		magnification_tween.tween_property(player_preview, "shadows_offset", Vector2(3.0, 3.0), 0.2)
+		player_preview.spin_velocity = 0.04
+		magnification_tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		magnification_tween.tween_property(player_preview, "position", player_zoom_pos, 0.25)
+		magnification_tween.tween_property(player_preview, "scale", player_zoom_scale, 0.25)
+		magnification_tween.tween_property(player_preview, "shadows_offset", Vector2(10.0, 10.0), 0.25)
+		magnification_tween.tween_property(player_preview, "jump_scale", 2.0, 0.25)
 		if is_instance_valid(player_preview.visuals):
-			magnification_tween.tween_property(player_preview.visuals, "scale", Vector2.ONE, 0.2)
+			magnification_tween.tween_property(player_preview.visuals, "scale", Vector2.ONE, 0.25)
 	else:
+		player_preview.spin_velocity = 0.08
 		magnification_tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		magnification_tween.tween_property(player_preview, "position", player_idle_pos, 0.28)
-		magnification_tween.tween_property(player_preview, "scale", player_idle_scale, 0.28)
-		magnification_tween.tween_property(player_preview, "shadows_offset", Vector2(3.0, 3.0), 0.2)
+		magnification_tween.tween_property(player_preview, "position", player_idle_pos, 0.5)
+		magnification_tween.tween_property(player_preview, "scale", player_idle_scale, 0.5)
+		magnification_tween.tween_property(player_preview, "shadows_offset", Vector2(3.0, 3.0), 0.5)
+		magnification_tween.tween_property(player_preview, "jump_scale", 1.0, 0.5)
 		if is_instance_valid(player_preview.visuals):
-			magnification_tween.tween_property(player_preview.visuals, "scale", Vector2.ONE, 0.2)
+			magnification_tween.tween_property(player_preview.visuals, "scale", Vector2.ONE, 0.5)
 		magnification_tween.chain().tween_callback(func():
 			sim_dash_timer = randf_range(1.0, 1.8)
 		)
@@ -604,6 +591,9 @@ func _on_theme_pressed() -> void:
 		theme_buttons_container.show()
 	_update_style_button_text()
 	_clear_focus()
+	
+	if not is_touch_screen:
+		btn_palette.grab_focus()
 
 func _on_palette_pressed() -> void:
 	var global_node = get_node_or_null("/root/Global")
@@ -632,6 +622,9 @@ func _on_back_theme() -> void:
 	if is_instance_valid(options_buttons_container):
 		options_buttons_container.show()
 	_clear_focus()
+	
+	if not is_touch_screen:
+		btn_theme.grab_focus()
 
 func _on_lock_pressed() -> void:
 	var global_node = get_node_or_null("/root/Global")
@@ -646,6 +639,8 @@ func _on_play_pressed() -> void:
 	if is_instance_valid(play_buttons_container):
 		play_buttons_container.show()
 	_clear_focus()
+	if not is_touch_screen:
+		btn_regular.grab_focus()
 
 func _on_back_play() -> void:
 	is_in_play_menu = false
@@ -654,13 +649,11 @@ func _on_back_play() -> void:
 	if is_instance_valid(main_buttons_container):
 		main_buttons_container.show()
 	_clear_focus()
+	if not is_touch_screen:
+		btn_play.grab_focus()
 
 func _on_regular_pressed() -> void:
-	var global_node = get_node_or_null("/root/Global")
-	var target_scene = "res://Scenes/Levels/Level1.tscn"
-	if is_instance_valid(global_node) and "saved_level_path" in global_node and global_node.saved_level_path != "" and not global_node.saved_level_path.ends_with("InfiniteMode.tscn") and ResourceLoader.exists(global_node.saved_level_path):
-		target_scene = global_node.saved_level_path
-	_load_level(target_scene)
+	_load_level(Global.last_played_level_path)
 
 func _on_infinite_pressed() -> void:
 	if is_transitioning:
@@ -763,6 +756,8 @@ func _on_back_from_leaderboard() -> void:
 	if is_instance_valid(btn_leaderboard):
 		btn_leaderboard.grab_focus()
 	_clear_focus()
+	if not is_touch_screen:
+		btn_play.grab_focus()
 
 func _on_options_pressed() -> void:
 	is_customizing = true
@@ -786,6 +781,9 @@ func _on_options_pressed() -> void:
 
 	_enter_customization_view()
 	_clear_focus()
+	
+	if not is_touch_screen:
+		btn_theme.grab_focus()
 
 func _enter_customization_view() -> void:
 	if not is_instance_valid(player_preview):
@@ -838,6 +836,9 @@ func _on_back_to_main() -> void:
 	_clear_focus()
 
 	_exit_customization_view()
+	
+	if not is_touch_screen:
+		btn_play.grab_focus()
 
 func _exit_customization_view() -> void:
 	is_shape_active = false

@@ -15,6 +15,33 @@ var current_shape_index: int = 0:
 	set(val):
 		current_shape_index = val
 		save_shape()
+		
+var tutorial_played: bool = false
+var last_played_level_path: String = "res://Scenes/Levels/Level1.tscn"
+
+func save_last_played_level() -> void:
+	var config = ConfigFile.new()
+	config.load(SAVE_PATH)
+	config.set_value("level", "last_played", last_played_level_path)
+	config.save(SAVE_PATH)
+
+func load_last_played_level() -> void:
+	var config = ConfigFile.new()
+	var err = config.load(SAVE_PATH)
+	if err == OK:
+		last_played_level_path = config.get_value("level", "last_played", "res://Scenes/Levels/Level1.tscn")
+
+func save_tutorial() -> void:
+	var config = ConfigFile.new()
+	config.load(SAVE_PATH)
+	config.set_value("tutorial", "tutorial_played", tutorial_played)
+	config.save(SAVE_PATH)
+
+func load_tutorial() -> void:
+	var config = ConfigFile.new()
+	var err = config.load(SAVE_PATH)
+	if err == OK:
+		tutorial_played = config.get_value("tutorial", "tutorial_played", false)
 
 func save_shape() -> void:
 	var config = ConfigFile.new()
@@ -468,6 +495,9 @@ func _ready():
 	add_child(palette_canvas)
 	_apply_display_settings()
 	
+	load_tutorial()
+	load_last_played_level()
+	
 	if not DisplayServer.is_touchscreen_available():
 		var mouse_scene = load("res://Scenes/UI/mouse.tscn")
 		if mouse_scene:
@@ -565,7 +595,6 @@ func apply_theme(theme: Dictionary) -> void:
 	color_tween.set_ease(Tween.EASE_IN_OUT)
 
 	shadow_tilemaps = shadow_tilemaps.filter(func(tm): return is_instance_valid(tm))
-
 	if is_instance_valid(palette_shader):
 		var do_hatch = is_hatch_theme()
 		palette_shader.set_shader_parameter("hatch_theme", do_hatch)
@@ -787,7 +816,15 @@ func change_scene_smooth(target_path: String, duration: float = 0.35, use_cache:
 			tw_in.tween_property(container, "position:y", base_y, 0.40)
 			await tw_in.finished
 			
-			await get_tree().create_timer(1.30, true, false, true).timeout
+			var total_wait_time = 0.8
+			var elapsed = 0.0
+			
+			while elapsed < total_wait_time:
+				await get_tree().process_frame
+				elapsed += get_process_delta_time()
+				
+				if Input.is_anything_pressed():
+					break
 			
 			if is_instance_valid(container):
 				var tw_out = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
@@ -900,9 +937,8 @@ func get_level_info(path: String) -> Dictionary:
 		"res://Scenes/Levels/Level7.tscn": "teleportation",
 		"res://Scenes/Levels/Level8.tscn": "put it all together",
 		"res://Scenes/Levels/Level9.tscn": "ball of fire",
-		"res://Scenes/Levels/Level10.tscn": "spin spin windmills",
-		"res://Scenes/Levels/Level11.tscn": "yikes ]:",
-		"res://Scenes/Levels/Test.tscn": "tough level"
+		"res://Scenes/Levels/Level10.tscn": "yikes ]:",
+		"res://Scenes/Levels/Level11.tscn": "spin spin windmills"
 	}
 	if known_titles.has(path):
 		title_str = known_titles[path]

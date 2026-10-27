@@ -64,6 +64,7 @@ func _ready() -> void:
 		shadow = shadow_generator.generate_shadow(self, polygon)
 		_update_shadow_shape()
 		
+		
 	var global_node = get_node_or_null("/root/Global")
 	if is_instance_valid(global_node):
 		if global_node.has_signal("theme_color_changed"):
@@ -79,7 +80,7 @@ func _ready() -> void:
 			_update_style(global_node.current_style)
 		if "current_theme_colors" in global_node and not global_node.current_theme_colors.is_empty():
 			_update_theme_colors(global_node.current_theme_colors)
-
+			
 func _is_paper_mode() -> bool:
 	var global_node = get_node_or_null("/root/Global")
 	return is_instance_valid(global_node) and "current_style" in global_node and global_node.current_style == "paper"
@@ -161,10 +162,6 @@ func _on_mouse_exited() -> void:
 		animate_state(Vector2.ZERO, Vector2.ONE, Color.WHITE)
 
 func _on_focus_entered() -> void:
-	var global_node = get_node_or_null("/root/Global")
-	var is_transitioning = is_instance_valid(global_node) and ("is_scene_transitioning" in global_node) and global_node.is_scene_transitioning
-	if is_transitioning:
-		return
 	is_active_focus = true
 	_refresh_visual_colors()
 	var off = shift_offset if enable_slide else Vector2.ZERO

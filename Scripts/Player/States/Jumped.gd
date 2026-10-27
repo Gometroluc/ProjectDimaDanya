@@ -34,7 +34,7 @@ func enter():
 	
 	tween.tween_property(player.visuals, "scale", Vector2(1.8, 1.8), 0.4)
 	tween.parallel().tween_property(player, "jump_scale", 1.8, 0.4)
-	tween.parallel().tween_property(player, "shadows_offset", Vector2(7, 7), 0.4)
+	tween.parallel().tween_property(player, "shadows_offset", Vector2(8, 8), 0.4)
 	
 	tween.tween_property(player.visuals, "scale", Vector2.ONE, 0.4)
 	tween.parallel().tween_property(player, "jump_scale", 1.0, 0.4)

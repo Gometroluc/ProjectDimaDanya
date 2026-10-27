@@ -6,6 +6,7 @@ class_name Level extends Node2D
 
 var death_marker_scene = preload("res://Scenes/GameObjects/Environment/death_marker.tscn")
 var touch_manager_path = preload("res://Scenes/UI/TouchManager.tscn")
+var tutorial_path = preload("res://Scenes/UI/TouchScreenTutorial.tscn")
 @onready var death_markers_container: CanvasLayer = get_node_or_null("DeathMarkers")
 @onready var pause_ui: CanvasLayer = $PauseUI
 
@@ -20,14 +21,18 @@ func _ready() -> void:
 	_setup_timer_and_ui()
 
 	if scene_file_path and not scene_file_path.is_empty():
-		Global.saved_level_path = scene_file_path
 		Global.level_path = scene_file_path
+		Global.last_played_level_path = scene_file_path
+		Global.save_last_played_level()
 	
 	if Global.has_method("play_level_start_transition"):
 		Global.play_level_start_transition()
 	
 	_show_level_intro_title()
 	load_touch_manager()
+	
+	if not Global.tutorial_played:
+		load_tutorial()
 
 	if not Global.death_markers.has(scene_file_path):
 		return
@@ -248,3 +253,7 @@ func _on_style_changed(style: String) -> void:
 func load_touch_manager():
 	var touch_manager = touch_manager_path.instantiate()
 	pause_ui.add_child(touch_manager)
+
+func load_tutorial():
+	var tutorial = tutorial_path.instantiate()
+	pause_ui.add_child(tutorial)

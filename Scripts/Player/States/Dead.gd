@@ -3,6 +3,9 @@ extends State
 var tween: Tween = null
 var death_timer: float = 0.5
 
+var balls: Array = []
+var teleporters: Array = []
+
 func enter():
 	death_timer = 0.7
 	player.dead = true
@@ -19,12 +22,12 @@ func enter():
 	if is_instance_valid(player.visuals):
 		player.visuals.position = Vector2.ZERO
 	
-	var balls = get_tree().get_nodes_in_group("exploding_ball")
+	balls = get_tree().get_nodes_in_group("exploding_ball")
 	for ball in balls:
 		if is_instance_valid(ball) and ball.has_method("disappear"):
 			ball.disappear(0.5)
 	
-	var teleporters = get_tree().get_nodes_in_group("teleporter")
+	teleporters = get_tree().get_nodes_in_group("teleporter")
 	for teleporter in teleporters:
 		if is_instance_valid(teleporter) and teleporter.has_method("reset_teleporter"):
 			teleporter.disappear(0.5)
@@ -72,12 +75,10 @@ func update_process(delta: float):
 			if cur_lvl.on_player_death_finished():
 				return
 			
-		var balls = get_tree().get_nodes_in_group("exploding_ball")
 		for ball in balls:
 			if is_instance_valid(ball) and ball.has_method("reset_ball"):
 				ball.reset_ball()
 		
-		var teleporters = get_tree().get_nodes_in_group("teleporter")
 		for teleporter in teleporters:
 			if is_instance_valid(teleporter) and teleporter.has_method("reset_teleporter"):
 				teleporter.reset_teleporter()
@@ -85,7 +86,6 @@ func update_process(delta: float):
 		player.respawn()
 
 func is_any_ball_exploding() -> bool:
-	var balls = get_tree().get_nodes_in_group("exploding_ball")
 	for ball in balls:
 		if is_instance_valid(ball) and "exploding" in ball and ball.exploding:
 			return true

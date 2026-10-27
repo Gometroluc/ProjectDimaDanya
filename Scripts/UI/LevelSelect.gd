@@ -204,29 +204,32 @@ func discover_levels() -> void:
 		"res://Scenes/Levels/Level7.tscn": "teleportation",
 		"res://Scenes/Levels/Level8.tscn": "put it all together",
 		"res://Scenes/Levels/Level9.tscn": "ball of fire",
-		"res://Scenes/Levels/Level10.tscn": "spin spin windmills",
-		"res://Scenes/Levels/Level11.tscn": "yikes ]:",
-		"res://Scenes/Levels/Level12.tscn": "",
-		"res://Scenes/Levels/Level13.tscn": "",
-		"res://Scenes/Levels/Level14.tscn": "",
-		"res://Scenes/Levels/Level15.tscn": "",
-		"res://Scenes/Levels/Test.tscn": "tough level"
+		"res://Scenes/Levels/Level10.tscn": "yikes ]:",
+		"res://Scenes/Levels/Level11.tscn": "spin spin windmills"
 	}
 	var all_files: Array[String] = []
 	var dir = DirAccess.open(levels_dir)
+	var level_regex = RegEx.create_from_string("^Level\\d+\\.tscn$")
+
 	if dir:
 		dir.list_dir_begin()
 		var file_name = dir.get_next()
+
 		while file_name != "":
 			if not dir.current_is_dir():
 				var clean_name = file_name
+
 				if clean_name.ends_with(".remap"):
 					clean_name = clean_name.trim_suffix(".remap")
-				if clean_name.ends_with(".tscn"):
+
+				if level_regex.search(clean_name):
 					var full_path = levels_dir + clean_name
+
 					if not all_files.has(full_path):
 						all_files.append(full_path)
+
 			file_name = dir.get_next()
+
 		dir.list_dir_end()
 
 	if all_files.is_empty():

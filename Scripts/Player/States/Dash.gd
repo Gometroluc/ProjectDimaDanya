@@ -29,9 +29,9 @@ func enter():
 	
 	tween.parallel().tween_property(player.direction_triangle, "offset:x", 0.0, 0.15)
 	
-	Engine.time_scale = 0.1
-	await get_tree().create_timer(0.0334, true, false, true).timeout
-	Engine.time_scale = 1.0
+	#Engine.time_scale = 0.1
+	#await get_tree().create_timer(0.0334, true, false, true).timeout
+	#Engine.time_scale = 1.0
 
 func update_process(delta: float):
 	if dash_timer > 0.0:

@@ -4,7 +4,7 @@
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_laser"]
 resource_local_to_scene = true
-size = Vector2(80, 3.5)
+size = Vector2(80, 1.1666666)
 
 [node name="Laser" type="Node2D" unique_id=981247192]
 script = ExtResource("1_laser")

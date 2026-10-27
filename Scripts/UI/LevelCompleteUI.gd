@@ -104,11 +104,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 		elif event is InputEventMouseButton and event.pressed:
-			if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			if event.button_index == MOUSE_BUTTON_WHEEL_RIGHT:
 				_change_browsing_board(-1)
 				get_viewport().set_input_as_handled()
 				return
-			elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			elif event.button_index == MOUSE_BUTTON_WHEEL_LEFT:
 				_change_browsing_board(1)
 				get_viewport().set_input_as_handled()
 				return
@@ -764,8 +764,8 @@ func _get_boards_list() -> Array[Dictionary]:
 		7: "teleportation",
 		8: "put it all together",
 		9: "ball of fire",
-		10: "spin spin windmills",
-		11: "yikes ]:"
+		10: "yikes ]:",
+		11: "spin spin windmills"
 	}
 	var boards: Array[Dictionary] = []
 	boards.append({
@@ -1166,11 +1166,16 @@ func _create_row(rank: int, p_name: String, score_ms: int, is_me: bool) -> void:
 	var c_rank = Color("#666666")
 	var c_name = Color("#e2e2dc")
 	var c_time = Color("#aaaaaa")
+	
+	if rank == 1:
+		c_name = Color("f5dc62ff")
+		c_time = Color("d3c07aff")
 
 	if is_paper:
 		c_rank = Color(0.72, 0.70, 0.76, 1.0)
-		c_name = Color(0.88, 0.86, 0.90, 1.0)
-		c_time = Color(0.80, 0.78, 0.84, 1.0)
+		if rank != 1:
+			c_name = Color(0.88, 0.86, 0.90, 1.0)
+			c_time = Color(0.80, 0.78, 0.84, 1.0)
 		if is_me:
 			c_rank = Color(0.85, 0.22, 0.18, 1.0)
 			c_name = Color(0.15, 0.35, 0.75, 1.0)
@@ -1193,6 +1198,17 @@ func _create_row(rank: int, p_name: String, score_ms: int, is_me: bool) -> void:
 	rank_lbl.add_theme_font_size_override("font_size", font_size)
 	rank_lbl.add_theme_color_override("font_color", c_rank)
 	row.add_child(rank_lbl)
+
+	var star_lbl = Label.new()
+	star_lbl.text = "★" if rank == 1 else ""
+	star_lbl.custom_minimum_size = Vector2(6, 0)
+	star_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	star_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	star_lbl.texture_filter = filter
+	star_lbl.add_theme_font_override("font", font)
+	star_lbl.add_theme_font_size_override("font_size", 6 if is_paper else 7)
+	star_lbl.add_theme_color_override("font_color", Color("f5dc62ff"))
+	row.add_child(star_lbl)
 
 	var name_lbl = Label.new()
 	name_lbl.text = p_name

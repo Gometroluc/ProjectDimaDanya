@@ -36,14 +36,14 @@ var last_wall_bounce_time: float = 0.0
 var ghost_color: String = "inherit"
 var ghost_opacity: float = 0.15
 var ghost_timer: float = 0.0
+var ghost_delay: float = 1.0 / 30.0
 
 @export var wall_bounce_multiplier: float = 0.45
 @export var is_preview: bool = false
 
 func _ready() -> void:
 	add_to_group("player")
-	if not is_preview:
-		Global.start_pos = global_position
+	Global.start_pos = global_position
 	Global.theme_color_changed.connect(_on_theme_color_changed)
 	if Global.has_signal("hatch_theme_changed"):
 		Global.hatch_theme_changed.connect(_on_hatch_theme_changed)
@@ -390,9 +390,10 @@ func set_shape(shape_name: String, skip_tween: bool = false) -> void:
 		if skip_tween:
 			active_shape.scale = Vector2.ONE
 		else:
-			active_shape.scale = Vector2.ZERO
-			var t = create_tween().set_parallel(true).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_ELASTIC)
+			var t = create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CIRC)
 			t.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+			t.tween_property(active_shape, "scale", Vector2(0.7,0.7), 0.05)
+			t.set_trans(Tween.TRANS_ELASTIC)
 			t.tween_property(active_shape, "scale", Vector2.ONE, 0.6)
 
 	if is_instance_valid(shadows) and shadows.has_method("update_shadows"):
@@ -400,7 +401,7 @@ func set_shape(shape_name: String, skip_tween: bool = false) -> void:
 
 func update_ghost(delta):
 	ghost_timer += delta
-	if ghost_timer >= 0.01:
+	if ghost_timer >= ghost_delay:
 		ghost_timer = 0.0
 		spawn_ghost()
 
@@ -462,7 +463,7 @@ func check_collisions():
 	return false
 
 func check_lava_death() -> bool:
-	if is_preview or dead or is_jumping:
+	if dead or is_jumping:
 		return false
 	var lavas = get_tree().get_nodes_in_group("lava")
 	if lavas.is_empty():

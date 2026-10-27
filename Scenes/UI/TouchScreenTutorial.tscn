@@ -1,0 +1,244 @@
+[gd_scene format=3 uid="uid://bt0hakqwnynxi"]
+
+[ext_resource type="Script" uid="uid://bkjjuii60q2tq" path="res://Scripts/UI/TouchScreenTutorial.gd" id="1_0tw3t"]
+[ext_resource type="FontFile" uid="uid://b2rph5nlng6rx" path="res://Fonts/Desert 6.ttf" id="2_xrt5i"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_nyhde"]
+bg_color = Color(0.050980393, 0.050980393, 0.07058824, 0.19607843)
+border_color = Color(0.5372549, 0.5372549, 0.5882353, 0.78431374)
+
+[node name="TouchScreenTutorial" type="Control" unique_id=1362347238]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_0tw3t")
+
+[node name="AreasContainer" type="HBoxContainer" parent="." unique_id=1596906938]
+z_index = -1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="LeftArea" type="Control" parent="AreasContainer" unique_id=64883029]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="EdgesContainer" type="Control" parent="AreasContainer/LeftArea" unique_id=605287878]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+pivot_offset_ratio = Vector2(0.5, 0.5)
+mouse_filter = 2
+
+[node name="LineTL" type="Control" parent="AreasContainer/LeftArea/EdgesContainer" unique_id=1872361876]
+layout_mode = 1
+anchors_preset = 0
+mouse_filter = 2
+
+[node name="Line" type="Line2D" parent="AreasContainer/LeftArea/EdgesContainer/LineTL" unique_id=1639755522]
+position = Vector2(6, 6)
+points = PackedVector2Array(5, 0, 0, 0, 0, 5)
+width = 2.0
+default_color = Color(0.6, 0.6, 0.6509804, 1)
+
+[node name="LineTR" type="Control" parent="AreasContainer/LeftArea/EdgesContainer" unique_id=300931390]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+grow_horizontal = 0
+mouse_filter = 2
+
+[node name="Line" type="Line2D" parent="AreasContainer/LeftArea/EdgesContainer/LineTR" unique_id=122686725]
+position = Vector2(-6, 6)
+rotation = 1.5707964
+points = PackedVector2Array(5, 0, 0, 0, 0, 5)
+width = 2.0
+default_color = Color(0.6, 0.6, 0.6509804, 1)
+
+[node name="LineBR" type="Control" parent="AreasContainer/LeftArea/EdgesContainer" unique_id=380082909]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="Line" type="Line2D" parent="AreasContainer/LeftArea/EdgesContainer/LineBR" unique_id=1154860832]
+position = Vector2(-6, -6)
+rotation = 3.1415927
+points = PackedVector2Array(5, 0, 0, 0, 0, 5)
+width = 2.0
+default_color = Color(0.6, 0.6, 0.6509804, 1)
+
+[node name="LineBL" type="Control" parent="AreasContainer/LeftArea/EdgesContainer" unique_id=1643976790]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="Line" type="Line2D" parent="AreasContainer/LeftArea/EdgesContainer/LineBL" unique_id=1046032614]
+position = Vector2(6, -6)
+rotation = 4.712389
+points = PackedVector2Array(5, 0, 0, 0, 0, 5)
+width = 2.0
+default_color = Color(0.6, 0.6, 0.6509804, 1)
+
+[node name="LabelContainer" type="HBoxContainer" parent="AreasContainer/LeftArea" unique_id=641003332]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+alignment = 1
+
+[node name="VBoxContainer" type="VBoxContainer" parent="AreasContainer/LeftArea/LabelContainer" unique_id=1810384669]
+layout_mode = 2
+mouse_filter = 2
+alignment = 2
+
+[node name="Label" type="Label" parent="AreasContainer/LeftArea/LabelContainer/VBoxContainer" unique_id=1084046664]
+texture_filter = 1
+custom_minimum_size = Vector2(0, 60)
+layout_mode = 2
+size_flags_vertical = 1
+theme_override_colors/font_color = Color(0.85, 0.85, 0.85, 1)
+theme_override_fonts/font = ExtResource("2_xrt5i")
+theme_override_font_sizes/font_size = 16
+text = "tap this area"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="RightArea" type="Control" parent="AreasContainer" unique_id=2048119522]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 2.0
+mouse_filter = 2
+
+[node name="EdgesContainer" type="Control" parent="AreasContainer/RightArea" unique_id=739623694]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+pivot_offset_ratio = Vector2(0.5, 0.5)
+mouse_filter = 2
+
+[node name="LineTL" type="Control" parent="AreasContainer/RightArea/EdgesContainer" unique_id=310054592]
+layout_mode = 1
+anchors_preset = 0
+
+[node name="Line" type="Line2D" parent="AreasContainer/RightArea/EdgesContainer/LineTL" unique_id=1477901172]
+position = Vector2(6, 6)
+points = PackedVector2Array(5, 0, 0, 0, 0, 5)
+width = 2.0
+default_color = Color(0.6, 0.6, 0.6509804, 1)
+
+[node name="LineTR" type="Control" parent="AreasContainer/RightArea/EdgesContainer" unique_id=1694659120]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+grow_horizontal = 0
+mouse_filter = 2
+
+[node name="Line" type="Line2D" parent="AreasContainer/RightArea/EdgesContainer/LineTR" unique_id=477837820]
+position = Vector2(-6, 6)
+rotation = 1.5707964
+points = PackedVector2Array(5, 0, 0, 0, 0, 5)
+width = 2.0
+default_color = Color(0.6, 0.6, 0.6509804, 1)
+
+[node name="LineBR" type="Control" parent="AreasContainer/RightArea/EdgesContainer" unique_id=1709676995]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="Line" type="Line2D" parent="AreasContainer/RightArea/EdgesContainer/LineBR" unique_id=777319198]
+position = Vector2(-6, -6)
+rotation = 3.1415927
+points = PackedVector2Array(5, 0, 0, 0, 0, 5)
+width = 2.0
+default_color = Color(0.6, 0.6, 0.6509804, 1)
+
+[node name="LineBL" type="Control" parent="AreasContainer/RightArea/EdgesContainer" unique_id=2124162995]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="Line" type="Line2D" parent="AreasContainer/RightArea/EdgesContainer/LineBL" unique_id=1571696997]
+position = Vector2(6, -6)
+rotation = 4.712389
+points = PackedVector2Array(5, 0, 0, 0, 0, 5)
+width = 2.0
+default_color = Color(0.6, 0.6, 0.6509804, 1)
+
+[node name="LabelContainer" type="HBoxContainer" parent="AreasContainer/RightArea" unique_id=432193034]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+alignment = 1
+
+[node name="VBoxContainer" type="VBoxContainer" parent="AreasContainer/RightArea/LabelContainer" unique_id=357994268]
+layout_mode = 2
+mouse_filter = 2
+alignment = 2
+
+[node name="Label" type="Label" parent="AreasContainer/RightArea/LabelContainer/VBoxContainer" unique_id=1188141482]
+texture_filter = 1
+custom_minimum_size = Vector2(0, 60)
+layout_mode = 2
+size_flags_vertical = 1
+theme_override_colors/font_color = Color(0.85, 0.85, 0.85, 1)
+theme_override_fonts/font = ExtResource("2_xrt5i")
+theme_override_font_sizes/font_size = 16
+text = "tap this area"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Rect" type="Panel" parent="." unique_id=1131254318]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 256.0
+offset_right = 256.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_nyhde")

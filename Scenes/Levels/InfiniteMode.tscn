@@ -15,7 +15,6 @@ script = ExtResource("1_infinite")
 layer = 150
 
 [node name="InLevel" parent="PauseUI" unique_id=628760464 instance=ExtResource("4_pause")]
-visible = true
 metadata/_edit_use_anchors_ = true
 
 [node name="DeathMarkers" type="CanvasLayer" parent="." unique_id=260900940]

@@ -291,47 +291,47 @@ func _generate_vector_mesh() -> void:
 	if cells.is_empty():
 		return
 
-	var loops = vectorize_cells(cells, simplification_epsilon)
-	if loops.is_empty():
-		return
+	WorkerThreadPool.add_task(func():
+		var loops = vectorize_cells(cells, simplification_epsilon)
+		if loops.is_empty():
+			return
 
-	self_modulate.a = 0.0
+		var data = build_solid_polygons(loops)
+		
+		call_deferred("_apply_mesh_data", data["solids"], loops, data["holes"])
+	)
+
+func _apply_mesh_data(solids: Array, loops: Array[PackedVector2Array], holes: Array[PackedVector2Array]) -> void:
 	boundary_loops = loops
-
-	var data = build_solid_polygons(loops)
-	var solids: Array = data["solids"]
 	island_holes.clear()
-	island_holes.assign(data["holes"])
+	island_holes.assign(holes)
 
 	var current_color = Color.WHITE
 	var is_paper = false
 	var is_pix = true
-	var global_node = get_node_or_null("/root/Global")
-	if is_instance_valid(global_node):
-		if "current_style" in global_node:
-			is_paper = (global_node.current_style == "paper")
-		if "pixelated" in global_node:
-			is_pix = global_node.pixelated
-		if not global_node.current_theme_colors.is_empty():
-			if not color_key.is_empty() and global_node.current_theme_colors.has(color_key):
-				current_color = global_node.current_theme_colors[color_key]
-			elif (name.begins_with("Lava") or is_in_group("lava")) and global_node.current_theme_colors.has("errorExtra"):
-				var c = global_node.current_theme_colors["errorExtra"]
+	if is_instance_valid(Global):
+		if "current_style" in Global:
+			is_paper = (Global.current_style == "paper")
+		if "pixelated" in Global:
+			is_pix = Global.pixelated
+		if not Global.current_theme_colors.is_empty():
+			if not color_key.is_empty() and Global.current_theme_colors.has(color_key):
+				current_color = Global.current_theme_colors[color_key]
+			elif (name.begins_with("Lava") or is_in_group("lava")) and Global.current_theme_colors.has("errorExtra"):
+				var c = Global.current_theme_colors["errorExtra"]
 				if is_paper:
 					c = _get_paper_lava_color(c)
 				current_color = c
-			elif global_node.current_theme_colors.has("bg"):
-				current_color = global_node.current_theme_colors["bg"]
+			elif Global.current_theme_colors.has("bg"):
+				current_color = Global.current_theme_colors["bg"]
 
 	var use_vector_mesh = is_paper or (not is_pix)
-	var active_mat = null
-	if is_paper:
-		active_mat = material
-		if active_mat == null:
-			if name.begins_with("Lava") or is_in_group("lava"):
-				active_mat = preload("res://Assets/Textures/Paper/mat_paper_lava.tres")
-			else:
-				active_mat = preload("res://Assets/Textures/Paper/mat_paper_walls.tres")
+	var active_mat = material
+	if active_mat == null and is_paper:
+		if name.begins_with("Lava") or is_in_group("lava"):
+			active_mat = preload("res://Assets/Textures/Paper/mat_paper_lava.tres")
+		else:
+			active_mat = preload("res://Assets/Textures/Paper/mat_paper_walls.tres")
 
 	for poly_data in solids:
 		var p: PackedVector2Array = poly_data
@@ -346,4 +346,5 @@ func _generate_vector_mesh() -> void:
 		add_child(poly_node)
 		generated_polygons.append(poly_node)
 
+	self_modulate.a = 0.0
 	mesh_generated.emit()

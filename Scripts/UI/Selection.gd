@@ -12,10 +12,16 @@ var current_target: Control = null
 var shadow: Polygon2D = null
 var pulse_time: float = 0.0
 
+var is_first: bool = true
+
+var is_touch_screen: bool = false
+
 @onready var polygon: Polygon2D = $Polygon
 @onready var shadow_generator = %UIShadowGenerator
 
 func _ready() -> void:
+	is_touch_screen = DisplayServer.is_touchscreen_available()
+	
 	visible = false
 	get_viewport().gui_focus_changed.connect(_on_focus_changed)
 	
@@ -35,6 +41,9 @@ func _on_theme_color_changed(color_key: String, color: Color) -> void:
 		polygon.color = color
 
 func _on_focus_changed(node: Control) -> void:
+	if is_touch_screen:
+		return
+		
 	if current_target:
 		if current_target.action_triggered.is_connected(click):
 			current_target.action_triggered.disconnect(click)
@@ -43,6 +52,8 @@ func _on_focus_changed(node: Control) -> void:
 		current_target = null
 		visible = false
 		return
+
+	await get_tree().process_frame
 
 	if not visible:
 		global_position = get_target_caret_pos(node)
@@ -56,6 +67,11 @@ func get_target_caret_pos(target: Control) -> Vector2:
 
 func move_to(target: Control) -> void:
 	var target_pos = get_target_caret_pos(target)
+	
+	if is_first:
+		global_position = target_pos
+		is_first = false
+		return
 
 	if tween and tween.is_running():
 		tween.kill()

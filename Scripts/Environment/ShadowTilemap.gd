@@ -27,7 +27,7 @@ func _ready() -> void:
 		if global_node.has_signal("pixelated_changed"):
 			global_node.pixelated_changed.connect(_on_pixelated_changed)
 		if global_node.has_signal("hatch_theme_changed"):
-			global_node.hatch_theme_changed.connect(func(_h): generate_lava_shadows())
+			global_node.hatch_theme_changed.connect(_on_hatch_theme_changed)
 	call_deferred("generate_lava_shadows")
 
 func _on_pixelated_changed(_is_pix: bool) -> void:
@@ -177,3 +177,40 @@ func _generate_pixel_shadows() -> void:
 					var global_pos = lava.to_global(local_pos)
 					var shadow_cell = tilemap.local_to_map(tilemap.to_local(global_pos))
 					tilemap.set_cell(shadow_cell, 2, Vector2i(0, 0))
+
+func _on_hatch_theme_changed(_is_hatch: bool) -> void:
+	_update_shadow_appearance()
+
+
+func _update_shadow_appearance() -> void:
+	if not is_instance_valid(tilemap):
+		return
+
+	var is_paper := Global.current_style == "paper"
+	var is_pix: bool = Global.pixelated
+	var is_hatch: bool = Global.is_hatch_theme()
+
+	var use_vector := is_paper or not is_pix
+
+	if use_vector:
+		tilemap.modulate.a = 0.0
+		tilemap.material = null
+
+		for p in generated_shadow_polys:
+			if not is_instance_valid(p):
+				continue
+
+			if is_hatch:
+				p.material = _get_or_create_hatch_mat()
+				p.color = Color.BLACK
+			else:
+				p.material = null
+				p.color = Color(0, 0, 0, shadow_opacity)
+
+	else:
+		if is_hatch:
+			tilemap.material = _get_or_create_hatch_mat()
+			tilemap.modulate = Color(0, 0, 0, 1.0)
+		else:
+			tilemap.material = null
+			tilemap.modulate = Color(0, 0, 0, shadow_opacity)
