@@ -29,6 +29,7 @@ follow_viewport_enabled = true
 
 [node name="Camera" type="Camera2D" parent="." unique_id=336216461]
 unique_name_in_owner = true
+position = Vector2(-253, 1)
 script = ExtResource("1_yo840")
 
 [node name="Hazards" type="Node2D" parent="." unique_id=1021270476]

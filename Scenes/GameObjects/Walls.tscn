@@ -24,6 +24,7 @@ grow_vertical = 2
 mouse_filter = 2
 
 [node name="LeftWall" type="StaticBody2D" parent="LeftContainer" unique_id=1313974790]
+collision_layer = 17
 
 [node name="Shape" type="CollisionShape2D" parent="LeftContainer/LeftWall" unique_id=252584817]
 shape = SubResource("WorldBoundaryShape2D_nyhde")
@@ -41,6 +42,7 @@ mouse_filter = 2
 
 [node name="RightWall" type="StaticBody2D" parent="RightContainer" unique_id=2025867880]
 rotation = -3.1415927
+collision_layer = 17
 
 [node name="Shape" type="CollisionShape2D" parent="RightContainer/RightWall" unique_id=1060711751]
 shape = SubResource("WorldBoundaryShape2D_nyhde")
@@ -55,6 +57,7 @@ mouse_filter = 2
 
 [node name="TopWall" type="StaticBody2D" parent="TopContainer" unique_id=1369962706]
 rotation = 1.5707964
+collision_layer = 17
 
 [node name="Shape" type="CollisionShape2D" parent="TopContainer/TopWall" unique_id=1088905125]
 shape = SubResource("WorldBoundaryShape2D_nyhde")
@@ -72,6 +75,7 @@ mouse_filter = 2
 
 [node name="TopWall" type="StaticBody2D" parent="BottomContainer" unique_id=284627100]
 rotation = -1.5707964
+collision_layer = 17
 
 [node name="Shape" type="CollisionShape2D" parent="BottomContainer/TopWall" unique_id=653414135]
 shape = SubResource("WorldBoundaryShape2D_nyhde")
