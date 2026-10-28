@@ -1,5 +1,6 @@
 extends Control
 
+@onready var background: Panel = $Background
 @onready var title: Label = $CenterContainer/Interface/MarginContainer/VBoxContainer/TitleContainer/Title
 @onready var main_buttons_container: VBoxContainer = $CenterContainer/Interface/MarginContainer/VBoxContainer/Buttons
 @onready var btn_continue: Button = $CenterContainer/Interface/MarginContainer/VBoxContainer/Buttons/Continue
@@ -28,6 +29,8 @@ var is_in_theme_menu: bool = false
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
+	if is_instance_valid(background):
+		background.modulate = Color(1, 1, 1, 1)
 	
 	await get_tree().process_frame
 	

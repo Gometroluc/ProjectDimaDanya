@@ -7,7 +7,7 @@
 [ext_resource type="Script" uid="uid://b2obnig6ji6wl" path="res://Scripts/UI/pause_menu.gd" id="5_pause"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bg"]
-bg_color = Color(0.12156863, 0.1254902, 0.105882354, 0.23921569)
+bg_color = Color(0.050980393, 0.050980393, 0.07058824, 0.4)
 
 [sub_resource type="FontVariation" id="FontVariation_28flt"]
 base_font = ExtResource("1_snj4h")
@@ -36,7 +36,7 @@ mouse_filter = 2
 script = ExtResource("5_pause")
 
 [node name="Background" type="Panel" parent="." unique_id=1455462818]
-modulate = Color(1, 1, 1, 0)
+modulate = Color(1, 1, 1, 1)
 z_index = -10
 layout_mode = 1
 anchors_preset = 15

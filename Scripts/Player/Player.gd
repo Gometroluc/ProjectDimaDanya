@@ -465,14 +465,24 @@ func check_collisions():
 	current_jump_pad = null
 	return false
 
+var cached_lavas: Array[TileMapLayer] = []
+
+func _update_cached_lavas() -> void:
+	cached_lavas.clear()
+	var nodes = get_tree().get_nodes_in_group("lava")
+	if nodes.is_empty():
+		nodes = get_tree().get_nodes_in_group("enemy")
+	for n in nodes:
+		if n is TileMapLayer and n.name.begins_with("Lava"):
+			cached_lavas.append(n)
+
 func check_lava_death() -> bool:
 	if dead or is_jumping:
 		return false
-	var lavas = get_tree().get_nodes_in_group("lava")
-	if lavas.is_empty():
-		lavas = get_tree().get_nodes_in_group("enemy")
-	for lava in lavas:
-		if lava is TileMapLayer and lava.name.begins_with("Lava"):
+	if cached_lavas.is_empty() or not is_instance_valid(cached_lavas[0]):
+		_update_cached_lavas()
+	for lava in cached_lavas:
+		if is_instance_valid(lava):
 			var local_pos = lava.to_local(global_position)
 			var map_pos = lava.local_to_map(local_pos)
 			if lava.get_cell_source_id(map_pos) != -1:

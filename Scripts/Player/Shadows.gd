@@ -67,11 +67,6 @@ func _ready():
 			global_node.hatch_theme_changed.connect(func(_h): update_shadow_style())
 		if global_node.has_signal("style_changed"):
 			global_node.style_changed.connect(func(_s): update_shadow_style())
-		if global_node.has_signal("theme_color_changed"):
-			global_node.theme_color_changed.connect(func(key, _c):
-				if key == "errorExtra" or key == "bg":
-					update_shadow_style()
-			)
 	update_shadow_style()
 
 func _apply_clipped_shadow_polygons(shadow: Polygon2D, bands: Array[PackedVector2Array]) -> void:
@@ -92,6 +87,17 @@ func _apply_clipped_shadow_polygons(shadow: Polygon2D, bands: Array[PackedVector
 		extra.material = shadow.material
 		shadow.add_child(extra)
 
+var cached_lavas: Array[TileMapLayer] = []
+
+func _update_cached_lavas() -> void:
+	cached_lavas.clear()
+	var nodes = get_tree().get_nodes_in_group("lava")
+	if nodes.is_empty():
+		nodes = get_tree().get_nodes_in_group("enemy")
+	for n in nodes:
+		if n is TileMapLayer and n.name.begins_with("Lava"):
+			cached_lavas.append(n)
+
 func update_shadows(offset, delta: float) -> void:
 	if not is_instance_valid(player) or not player.is_visible_in_tree():
 		if is_instance_valid(shadow_canvas):
@@ -104,7 +110,8 @@ func update_shadows(offset, delta: float) -> void:
 		shadow_canvas.visible = true
 	var global_node = get_node_or_null("/root/Global")
 	var is_hatch = is_instance_valid(global_node) and global_node.has_method("is_hatch_theme") and global_node.is_hatch_theme()
-	var lavas = get_tree().get_nodes_in_group("enemy")
+	if cached_lavas.is_empty() or not is_instance_valid(cached_lavas[0]):
+		_update_cached_lavas()
 	var j_scale = player.jump_scale if ("jump_scale" in player and player.jump_scale > 0.001) else 1.0
 
 	for shadow in get_children():
@@ -126,8 +133,8 @@ func update_shadows(offset, delta: float) -> void:
 			
 			var final_pos = base_pos + offset
 			var lava_offset = Vector2.ZERO
-			for lava in lavas:
-				if lava is TileMapLayer and lava.name.begins_with("Lava"):
+			for lava in cached_lavas:
+				if is_instance_valid(lava):
 					var local_pos = lava.to_local(final_pos)
 					var map_pos = lava.local_to_map(local_pos)
 					if lava.get_cell_source_id(map_pos) != -1:

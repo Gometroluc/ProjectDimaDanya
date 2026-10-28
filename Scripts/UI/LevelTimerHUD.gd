@@ -20,9 +20,20 @@ func _ready() -> void:
 		if global.has_signal("style_changed"):
 			global.style_changed.connect(func(_s): _update_style())
 		if global.has_signal("theme_color_changed"):
-			global.theme_color_changed.connect(func(_k, _c): _update_style())
+			global.theme_color_changed.connect(_on_theme_color_changed)
 		if global.has_signal("hatch_theme_changed"):
 			global.hatch_theme_changed.connect(func(_h): _update_style())
+
+func _on_theme_color_changed(key: String, color: Color) -> void:
+	if key == "caret":
+		if is_instance_valid(timer_label):
+			timer_label.add_theme_color_override("font_color", color)
+			timer_label.queue_redraw()
+	elif key == "bg":
+		if is_instance_valid(timer_box):
+			var sb = timer_box.get_theme_stylebox("panel")
+			if sb is StyleBoxFlat:
+				sb.bg_color = color
 
 func _refresh_box_dimensions() -> void:
 	if not is_instance_valid(timer_label) or not is_instance_valid(timer_box):

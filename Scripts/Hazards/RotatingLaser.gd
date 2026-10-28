@@ -192,9 +192,9 @@ func _rebuild() -> void:
 		var core = hub.get_node_or_null("Core") as Polygon2D
 		var old_s = hub.get_node_or_null("Shadow")
 		if is_instance_valid(base):
-			base.polygon = _create_circle_polygon(2.4)
+			base.polygon = _create_circle_polygon(1.8)
 		if is_instance_valid(core):
-			core.polygon = _create_circle_polygon(1.2)
+			core.polygon = _create_circle_polygon(0.9)
 		if is_instance_valid(old_s):
 			old_s.visible = false
 
@@ -213,7 +213,7 @@ func _rebuild() -> void:
 
 	var hub_col = CollisionShape2D.new()
 	var hub_circle = CircleShape2D.new()
-	hub_circle.radius = 2.4
+	hub_circle.radius = 1.8
 	hub_col.shape = hub_circle
 	area.add_child(hub_col)
 
@@ -240,7 +240,7 @@ func _rebuild() -> void:
 
 		var core = Line2D.new()
 		core.name = "Core"
-		core.width = maxf(beam_width * 0.6, 0.6)
+		core.width = 1.0
 		core.default_color = Color(1.0, 0.95, 0.95, 0.95)
 		core.begin_cap_mode = Line2D.LINE_CAP_ROUND
 		core.end_cap_mode = Line2D.LINE_CAP_ROUND
@@ -329,7 +329,7 @@ func _generate_beam_mesh() -> void:
 	var s_width = maxf(beam_width * 2.2, 2.2) if is_paper else (maxf(beam_width * 1.8, 2.0) if is_hatch else maxf(beam_width * 1.6, 1.8))
 	var half_w = s_width * 0.5
 	var hub_poly = PackedVector2Array()
-	for pt in _create_circle_polygon(2.4):
+	for pt in _create_circle_polygon(1.8):
 		hub_poly.append(pt + ep_offset)
 
 	var ep_circle_base = _create_circle_polygon(1.8)
@@ -465,14 +465,14 @@ func _physics_process(_delta: float) -> void:
 			return
 
 	var curr_pos = tracked_player.global_position
-	if not has_prev_player_pos:
-		prev_player_pos = curr_pos
-		has_prev_player_pos = true
-		return
-
 	if "dead" in tracked_player and tracked_player.dead:
 		prev_player_pos = curr_pos
 		has_prev_player_pos = false
+		return
+
+	if not has_prev_player_pos:
+		prev_player_pos = curr_pos
+		has_prev_player_pos = true
 		return
 
 	if prev_player_pos.distance_to(curr_pos) > 50.0:
@@ -768,7 +768,7 @@ func _update_style(style: String = "") -> void:
 			if is_instance_valid(core):
 				core.visible = true
 				core.material = null
-				core.width = maxf(beam_width, 1.0)
+				core.width = 1.0
 
 		for emitter in all_emitters:
 			var base = emitter.get_node_or_null("Base") as Polygon2D

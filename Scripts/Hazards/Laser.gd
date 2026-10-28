@@ -280,14 +280,14 @@ func _physics_process(_delta: float) -> void:
 			return
 			
 	var curr_pos = tracked_player.global_position
-	if not has_prev_player_pos:
-		prev_player_pos = curr_pos
-		has_prev_player_pos = true
-		return
-		
 	if "dead" in tracked_player and tracked_player.dead:
 		prev_player_pos = curr_pos
 		has_prev_player_pos = false
+		return
+
+	if not has_prev_player_pos:
+		prev_player_pos = curr_pos
+		has_prev_player_pos = true
 		return
 
 	if prev_player_pos.distance_to(curr_pos) > 50.0:

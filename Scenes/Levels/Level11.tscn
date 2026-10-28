@@ -73,14 +73,12 @@ position = Vector2(-197, -12)
 laser_count = 3
 laser_length = 40.0
 rotation_speed = 0.4
-beam_width = 2.0
 
 [node name="RotatingLaser2" parent="Hazards" unique_id=280070806 instance=ExtResource("12_613b2")]
 position = Vector2(-62, -13)
 laser_count = 3
 laser_length = 57.0
 rotation_speed = -0.5
-beam_width = 2.0
 
 [node name="Laser" parent="Hazards" unique_id=981247192 instance=ExtResource("12_m6847")]
 position = Vector2(-198, 22)

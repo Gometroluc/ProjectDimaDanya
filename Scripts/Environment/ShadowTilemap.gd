@@ -162,6 +162,7 @@ func _generate_pixel_shadows() -> void:
 
 	for lava in lavas:
 		if lava is TileMapLayer and lava.name.begins_with("Lava"):
+			var map_offset = tilemap.local_to_map(tilemap.to_local(lava.to_global(lava.map_to_local(Vector2i.ZERO))))
 			var used_cells = lava.get_used_cells()
 
 			for cell in used_cells:
@@ -173,10 +174,7 @@ func _generate_pixel_shadows() -> void:
 						break
 
 				if is_in_shadow:
-					var local_pos = lava.map_to_local(cell)
-					var global_pos = lava.to_global(local_pos)
-					var shadow_cell = tilemap.local_to_map(tilemap.to_local(global_pos))
-					tilemap.set_cell(shadow_cell, 2, Vector2i(0, 0))
+					tilemap.set_cell(cell + map_offset, 2, Vector2i(0, 0))
 
 func _on_hatch_theme_changed(_is_hatch: bool) -> void:
 	_update_shadow_appearance()

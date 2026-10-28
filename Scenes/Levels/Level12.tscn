@@ -114,7 +114,6 @@ position = Vector2(-52, -33)
 laser_count = 3
 laser_length = 40.0
 rotation_speed = 1.8
-beam_width = 2.0
 
 [node name="Player" parent="." unique_id=129384756 instance=ExtResource("3_player")]
 position = Vector2(-240, -54)

@@ -11,6 +11,18 @@ var shadows_offset: Vector2 = Vector2(3, 3)
 var is_active: bool = true
 
 var hatch_mat: ShaderMaterial = null
+var cached_lavas: Array[TileMapLayer] = []
+var last_checked_pos: Vector2 = Vector2(INF, INF)
+var cached_lava_offset: Vector2 = Vector2.ZERO
+
+func _update_cached_lavas() -> void:
+	cached_lavas.clear()
+	var nodes = get_tree().get_nodes_in_group("lava")
+	if nodes.is_empty():
+		nodes = get_tree().get_nodes_in_group("enemy")
+	for n in nodes:
+		if n is TileMapLayer and n.name.begins_with("Lava"):
+			cached_lavas.append(n)
 
 func _get_or_create_hatch_mat() -> ShaderMaterial:
 	if hatch_mat == null:
@@ -147,17 +159,20 @@ func _process(delta):
 
 	var final_pos = poly.global_position + shadows_offset + Vector2(0, height_offset)
 	
-	var lava_offset = Vector2.ZERO
-	var lavas = get_tree().get_nodes_in_group("enemy")
-	for lava in lavas:
-		if lava is TileMapLayer and lava.name.begins_with("Lava"):
-			var local_pos = lava.to_local(final_pos)
-			var map_pos = lava.local_to_map(local_pos)
-			if lava.get_cell_source_id(map_pos) != -1:
-				lava_offset = Vector2(0, 1)
-				break
+	if final_pos != last_checked_pos:
+		last_checked_pos = final_pos
+		cached_lava_offset = Vector2.ZERO
+		if cached_lavas.is_empty() or not is_instance_valid(cached_lavas[0]):
+			_update_cached_lavas()
+		for lava in cached_lavas:
+			if is_instance_valid(lava):
+				var local_pos = lava.to_local(final_pos)
+				var map_pos = lava.local_to_map(local_pos)
+				if lava.get_cell_source_id(map_pos) != -1:
+					cached_lava_offset = Vector2(0, 1)
+					break
 				
-	shadow.global_position = final_pos + lava_offset
+	shadow.global_position = final_pos + cached_lava_offset
 	shadow.visible = true
 
 	var orig = orig_polygon if orig_polygon.size() > 0 else poly.polygon
