@@ -55,6 +55,7 @@ var active_ball_previews: Array = []
 var lava_hatch_mat: ShaderMaterial = null
 var shadow_hatch_mat: ShaderMaterial = null
 var shard_hatch_mat: ShaderMaterial = null
+var death_shard_hatch_mat: ShaderMaterial = null
 var preview_fill_hatch_mat: ShaderMaterial = null
 var preview_line_hatch_mat: ShaderMaterial = null
 
@@ -203,6 +204,15 @@ func _get_shard_hatch_mat() -> ShaderMaterial:
 		shard_hatch_mat.set_shader_parameter("stripe_interval", 2)
 		shard_hatch_mat.set_shader_parameter("transparent_bg", true)
 	return shard_hatch_mat
+
+func _get_death_shard_hatch_mat() -> ShaderMaterial:
+	if death_shard_hatch_mat == null:
+		death_shard_hatch_mat = ShaderMaterial.new()
+		death_shard_hatch_mat.shader = hatch_shader
+		death_shard_hatch_mat.set_shader_parameter("direction", 1)
+		death_shard_hatch_mat.set_shader_parameter("stripe_interval", 2)
+		death_shard_hatch_mat.set_shader_parameter("transparent_bg", true)
+	return death_shard_hatch_mat
 
 func _get_preview_fill_hatch_mat() -> ShaderMaterial:
 	if preview_fill_hatch_mat == null:
@@ -1799,39 +1809,78 @@ func _spawn_death_shards(center: Vector2) -> void:
 	shard_canvas.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(shard_canvas)
 
+	var shadow_container = Node2D.new()
+	shadow_container.process_mode = Node.PROCESS_MODE_ALWAYS
+	shard_canvas.add_child(shadow_container)
+
+	var shard_container = Node2D.new()
+	shard_container.process_mode = Node.PROCESS_MODE_ALWAYS
+	shard_canvas.add_child(shard_container)
+
 	var main_col: Color = Global.current_theme_colors.get("main", Color.WHITE)
 	var sub_col: Color = Global.current_theme_colors.get("sub", Color("#fae877"))
 	var err_col: Color = Global.current_theme_colors.get("error", Color("#f92672"))
 
+	var is_paper = _is_paper_style()
+	var is_hatch = _is_hatch_style()
+	var hatch_mat = _get_death_shard_hatch_mat() if is_hatch else null
+	var shadow_mat = _get_shadow_hatch_mat() if (is_hatch and not is_paper) else null
+	var paper_mat = preload("res://Assets/Textures/Paper/mat_paper_player.tres") if is_paper else null
+	var shadow_col = _get_shadow_color()
+
 	for i in range(12):
-		var shard = Polygon2D.new()
-		shard.process_mode = Node.PROCESS_MODE_ALWAYS
 		var s_size = randf_range(1.5, 2.8)
 		var p1 = Vector2(-s_size, -s_size)
 		var p2 = Vector2(s_size, -s_size)
 		var p3 = Vector2(s_size, s_size)
 		var p4 = Vector2(-s_size, s_size)
-		shard.polygon = PackedVector2Array([p1, p2, p3, p4])
+		var poly = PackedVector2Array([p1, p2, p3, p4])
+
+		var spawn_pos = center + Vector2(randf_range(-2.0, 2.0), randf_range(-2.0, 2.0))
+
+		var shadow = Polygon2D.new()
+		shadow.process_mode = Node.PROCESS_MODE_ALWAYS
+		shadow.polygon = poly
+		shadow.position = spawn_pos + Vector2(3.0, 3.0)
+		shadow.color = shadow_col
+		if shadow_mat != null:
+			shadow.material = shadow_mat
+		shadow_container.add_child(shadow)
+
+		var shard = Polygon2D.new()
+		shard.process_mode = Node.PROCESS_MODE_ALWAYS
+		shard.polygon = poly
+		shard.position = spawn_pos
+		if is_paper:
+			shard.material = paper_mat
+		elif is_hatch:
+			shard.material = hatch_mat
+		else:
+			shard.material = null
+
 		if i % 3 == 0:
 			shard.color = err_col
 		elif i % 3 == 1:
 			shard.color = sub_col
 		else:
 			shard.color = main_col
-		shard.position = center + Vector2(randf_range(-2.0, 2.0), randf_range(-2.0, 2.0))
-		shard_canvas.add_child(shard)
+		shard_container.add_child(shard)
 
 		var angle = randf() * TAU
 		var spd = randf_range(45.0, 95.0)
 		var vel = Vector2(cos(angle), sin(angle)) * spd
-		var end_pos = shard.position + vel * 0.9 + Vector2(0.0, randf_range(8.0, 20.0))
+		var end_pos = spawn_pos + vel * 0.9 + Vector2(0.0, randf_range(8.0, 20.0))
 		var rot_amount = randf_range(-4.0, 4.0)
 
-		var s_tw = shard.create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS).set_parallel(true)
+		var s_tw = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS).set_parallel(true)
 		s_tw.tween_property(shard, "position", end_pos, 1.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		s_tw.tween_property(shadow, "position", end_pos + Vector2(3.0, 3.0), 1.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		s_tw.tween_property(shard, "rotation", rot_amount, 1.45)
+		s_tw.tween_property(shadow, "rotation", rot_amount, 1.45)
 		s_tw.tween_property(shard, "scale", Vector2.ZERO, 1.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		s_tw.tween_property(shadow, "scale", Vector2.ZERO, 1.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 		s_tw.tween_property(shard, "modulate:a", 0.0, 1.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		s_tw.tween_property(shadow, "modulate:a", 0.0, 1.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 
 	var clean_tw = shard_canvas.create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	clean_tw.tween_interval(1.6)

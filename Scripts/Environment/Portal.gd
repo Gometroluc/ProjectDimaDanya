@@ -143,12 +143,22 @@ func _on_body_entered(body: Node2D) -> void:
 		if "visuals" in body and is_instance_valid(body.visuals):
 			suck_tw.tween_property(body.visuals, "scale", Vector2.ZERO, suck_duration)
 
+		var base_offset = body.shadows_offset if ("shadows_offset" in body) else Vector2(3, 3)
+		suck_tw.tween_method(func(v: float):
+			if is_instance_valid(body) and "shadows" in body and is_instance_valid(body.shadows) and body.shadows.has_method("update_shadows"):
+				body.shadows.update_shadows(base_offset.lerp(Vector2.ZERO, v), 0.0)
+		, 0.0, 1.0, suck_duration)
+
 		if is_instance_valid(outer_ring):
 			var ring_tw = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 			ring_tw.tween_property(outer_ring, "scale", Vector2(1.3, 1.3), suck_duration * 0.5)
 			ring_tw.tween_property(outer_ring, "scale", Vector2.ONE, suck_duration * 0.5)
 
 		suck_tw.chain().tween_callback(func():
+			if is_instance_valid(body) and "shadows" in body and is_instance_valid(body.shadows):
+				body.shadows.visible = false
+				if "shadow_canvas" in body.shadows and is_instance_valid(body.shadows.shadow_canvas):
+					body.shadows.shadow_canvas.visible = false
 			if is_instance_valid(lvl) and lvl.has_method("complete_level"):
 				lvl.complete_level(next_level_path)
 			else:
