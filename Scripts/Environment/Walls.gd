@@ -6,6 +6,9 @@ func _ready() -> void:
 	recalculate_size()
 	modulate.a = 1.0
 
+func _process(delta: float) -> void:
+	recalculate_size()
+
 func recalculate_size():
 	camera = get_viewport().get_camera_2d()
 	

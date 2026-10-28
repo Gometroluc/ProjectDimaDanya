@@ -447,9 +447,7 @@ func show_complete(level_name: String, time_sec: float, l_key: String, next_path
 
 	if is_instance_valid(btn_next):
 		btn_next.visible = is_final_screen or not next_scene_path.is_empty()
-		if is_final_screen:
-			btn_next.text = "next"
-		elif not next_scene_path.is_empty():
+		if not next_scene_path.is_empty():
 			var n_info = Global.get_level_info(next_scene_path) if Global.has_method("get_level_info") else {}
 			var n_num = n_info.get("number", "")
 			if not n_num.is_empty():

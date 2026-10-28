@@ -24,6 +24,11 @@ func _ready() -> void:
 		btn_cancel.pressed.connect(_on_cancel_pressed)
 	if is_instance_valid(line_edit):
 		line_edit.text_submitted.connect(func(_t): _on_confirm_pressed())
+		
+		if OS.has_feature("web") and (OS.has_feature("Android") or OS.has_feature("iOS")):
+			line_edit.focus_mode = Control.FOCUS_NONE
+			line_edit.gui_input.connect(_on_line_edit_gui_input)
+
 
 	var global = get_node_or_null("/root/Global")
 	if is_instance_valid(global):
@@ -160,6 +165,16 @@ func _apply_theme_colors() -> void:
 		if is_instance_valid(sel_poly):
 			sel_poly.color = c_accent
 
+func _open_native_browser_prompt() -> void:
+	if JavaScriptBridge.has_method("eval"):
+		var safe_text = line_edit.text.replace('"', '\\"')
+		var js_code = 'prompt("Enter your name:", "' + safe_text + '");'
+		var user_input = JavaScriptBridge.eval(js_code)
+		
+		if user_input != null:
+			line_edit.text = str(user_input).strip_edges()
+			_on_confirm_pressed()
+
 func open_prompt(is_mandatory: bool = false) -> void:
 	is_initial_prompt = is_mandatory
 	visible = true
@@ -170,10 +185,14 @@ func open_prompt(is_mandatory: bool = false) -> void:
 
 	if is_instance_valid(line_edit):
 		line_edit.text = LootLockerManager.player_name
-		line_edit.grab_focus()
-		line_edit.select_all()
-		if DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD):
-			DisplayServer.virtual_keyboard_show(line_edit.text)
+		
+		if OS.has_feature("web") and (OS.has_feature("Android") or OS.has_feature("iOS")):
+			call_deferred("_open_native_browser_prompt")
+		else:
+			line_edit.grab_focus()
+			line_edit.select_all()
+			if DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD):
+				DisplayServer.virtual_keyboard_show(line_edit.text)
 
 func _on_confirm_pressed() -> void:
 	if not is_instance_valid(line_edit):
@@ -181,9 +200,13 @@ func _on_confirm_pressed() -> void:
 	var clean = line_edit.text.strip_edges()
 	if clean.is_empty():
 		return
+		
+	if OS.has_feature("web"):
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 
 	if DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD):
 		DisplayServer.virtual_keyboard_hide()
+		
 	LootLockerManager.set_player_name(clean)
 	visible = false
 	name_confirmed.emit(clean)
@@ -195,3 +218,7 @@ func _on_cancel_pressed() -> void:
 		DisplayServer.virtual_keyboard_hide()
 	visible = false
 	cancelled.emit()
+
+func _on_line_edit_gui_input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch and event.pressed:
+		_open_native_browser_prompt()
