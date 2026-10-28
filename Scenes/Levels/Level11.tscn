@@ -16,7 +16,6 @@
 
 [node name="Level" type="Node2D" unique_id=987123989]
 script = ExtResource("1_level")
-is_final_level = true
 level_title = "spin spin windmills"
 
 [node name="PauseUI" type="CanvasLayer" parent="." unique_id=811946264]
@@ -55,7 +54,7 @@ offset_bottom = -72.0
 
 [node name="Portal" parent="Environment" unique_id=741098231 instance=ExtResource("8_lmdar")]
 position = Vector2(102, 54)
-next_level_path = "uid://c111111111111"
+next_level_path = "uid://1j6ycj2bfoio"
 
 [node name="Pads" type="Node2D" parent="." unique_id=14542075]
 

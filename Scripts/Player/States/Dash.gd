@@ -20,7 +20,7 @@ func enter():
 	tween = create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
 	
 	tween.tween_property(player, "shadows_offset", Vector2(5,5), 0.08)
-	tween.parallel().tween_property(player.visuals, "scale", Vector2(1.15,0.85), 0.08)
+	tween.parallel().tween_property(player.visuals, "scale", Vector2(1.28, 0.72), 0.08)
 	
 	tween.parallel().tween_property(player.direction_triangle, "offset:x", 6.0, 0.12)
 	
@@ -56,3 +56,4 @@ func handle_input(event: InputEvent):
 func exit():
 	if tween and tween.is_valid():
 		tween.kill()
+	player.visuals.scale = Vector2.ONE

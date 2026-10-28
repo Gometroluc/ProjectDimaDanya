@@ -1,11 +1,11 @@
-[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://c4emcoltbsee8"]
 
-[ext_resource type="Shader" path="res://Shaders/paper_text.gdshader" id="1_shader"]
-[ext_resource type="Texture2D" path="res://Assets/Textures/Paper/paper_crumpled_lined.png" id="2_tex"]
+[ext_resource type="Shader" uid="uid://crc0mgrotvyhb" path="res://Shaders/paper_text.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" uid="uid://cect5v313k34k" path="res://Assets/Textures/Paper/paper_crumpled_lined.png" id="2_tex"]
 
 [resource]
 shader = ExtResource("1_shader")
 shader_parameter/paper_texture = ExtResource("2_tex")
-shader_parameter/uv_scale = Vector2(3.5, 2.0)
+shader_parameter/uv_scale = Vector2(3.5, 2)
 shader_parameter/texture_strength = 0.75
 shader_parameter/paper_darkness = 1.0

@@ -1,7 +1,7 @@
-[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://cpob1wa4pxrbt"]
 
-[ext_resource type="Shader" path="res://Shaders/paper_material.gdshader" id="1_shader"]
-[ext_resource type="Texture2D" path="res://Assets/Textures/Paper/paper_grid_tiles.png" id="2_tex"]
+[ext_resource type="Shader" uid="uid://dnanppsejpfh7" path="res://Shaders/paper_material.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" uid="uid://1vo1pymf6i5y" path="res://Assets/Textures/Paper/paper_grid_tiles.png" id="2_tex"]
 
 [resource]
 shader = ExtResource("1_shader")

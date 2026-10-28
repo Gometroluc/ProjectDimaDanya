@@ -444,18 +444,21 @@ func check_collisions():
 		return false
 	for i in bounce_pad_detection.get_overlapping_areas():
 		if i.is_in_group("teleporter"):
-			if not is_jumping:
+			if not is_jumping or fsm.current_state == fsm.bounced:
 				current_teleporter = i
+				current_bounce_pad = null
 				fsm.change_state(fsm.teleporting)
 			return true
 		if i.is_in_group("jump_pad"):
-			if not is_jumping:
+			if not is_jumping or fsm.current_state == fsm.bounced:
 				current_jump_pad = i
+				current_bounce_pad = null
 				fsm.change_state(fsm.jumped)
 			return true
 		elif i.is_in_group("bounce_pad"):
 			if i != current_bounce_pad:
 				current_bounce_pad = i
+				current_jump_pad = null
 				fsm.change_state(fsm.bounced)
 			return true
 	current_bounce_pad = null
