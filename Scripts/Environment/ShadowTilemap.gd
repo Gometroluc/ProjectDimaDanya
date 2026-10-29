@@ -120,6 +120,14 @@ func _generate_paper_shadows(gen_id: int) -> void:
 				if c is Polygon2D and c.is_in_group("lava_paper_shadows"):
 					c.queue_free()
 
+			var col_nodes = get_tree().get_nodes_in_group("collision_tilemaps")
+			if col_nodes.is_empty():
+				var root_node = get_tree().current_scene if get_tree() else null
+				if is_instance_valid(root_node):
+					for child in root_node.find_children("*", "TileMapLayer", true, false):
+						if child != tilemap and child.name.find("Collision") != -1 and child.visible and not child.get("is_invisible"):
+							col_nodes.append(child)
+
 			var is_h = (Global and Global.has_method("is_hatch_theme") and Global.is_hatch_theme())
 			var shadow_offset = Vector2(2.5, 2.5)
 			for loop_data in loops:
@@ -133,6 +141,32 @@ func _generate_paper_shadows(gen_id: int) -> void:
 					shadow_bands = Geometry2D.clip_polygons(shifted, l)
 				else:
 					shadow_bands = Geometry2D.clip_polygons(l, shifted)
+
+				for col in col_nodes:
+					if not is_instance_valid(col) or not (col is TileMapLayer) or not col.visible or col.get("is_invisible"):
+						continue
+					var col_loops: Array = []
+					if col.has_method("get_boundary_loops"):
+						col_loops = col.get_boundary_loops()
+					if col_loops.is_empty() and "generated_polygons" in col:
+						for p in col.generated_polygons:
+							if is_instance_valid(p) and p.polygon.size() >= 3:
+								col_loops.append(p.polygon)
+					for cl_data in col_loops:
+						var cl: PackedVector2Array = cl_data
+						if cl.size() < 3 or Geometry2D.is_polygon_clockwise(cl):
+							continue
+						var cl_in_lava = PackedVector2Array()
+						for pt in cl:
+							cl_in_lava.append(lava.to_local(col.to_global(pt)))
+						var next_bands: Array[PackedVector2Array] = []
+						for band in shadow_bands:
+							var diff = Geometry2D.clip_polygons(band, cl_in_lava)
+							for d in diff:
+								if d.size() >= 3:
+									next_bands.append(d)
+						shadow_bands = next_bands
+
 				for band in shadow_bands:
 					if band.size() >= 3:
 						var shadow_poly = Polygon2D.new()
@@ -155,6 +189,17 @@ func _generate_pixel_shadows() -> void:
 
 	tilemap.clear()
 
+	var col_tilemaps: Array[TileMapLayer] = []
+	for node in get_tree().get_nodes_in_group("collision_tilemaps"):
+		if node is TileMapLayer and node.visible and not node.get("is_invisible"):
+			col_tilemaps.append(node)
+	if col_tilemaps.is_empty():
+		var root_node = get_tree().current_scene if get_tree() else null
+		if is_instance_valid(root_node):
+			for child in root_node.find_children("*", "TileMapLayer", true, false):
+				if child != tilemap and child.name.find("Collision") != -1 and child.visible and not child.get("is_invisible"):
+					col_tilemaps.append(child)
+
 	var shift_offsets: Array[Vector2i] = []
 	shift_offsets.append(Vector2i(1, 1))
 	shift_offsets.append(Vector2i(2, 2))
@@ -166,6 +211,16 @@ func _generate_pixel_shadows() -> void:
 			var used_cells = lava.get_used_cells()
 
 			for cell in used_cells:
+				var cell_global_pos = lava.to_global(lava.map_to_local(cell))
+				var is_under_wall = false
+				for col in col_tilemaps:
+					var col_c = col.local_to_map(col.to_local(cell_global_pos))
+					if col.get_cell_source_id(col_c) != -1:
+						is_under_wall = true
+						break
+				if is_under_wall:
+					continue
+
 				var is_in_shadow = false
 				for offset in shift_offsets:
 					var check_ground_cell = cell - offset
@@ -174,7 +229,16 @@ func _generate_pixel_shadows() -> void:
 						break
 
 				if is_in_shadow:
-					tilemap.set_cell(cell + map_offset, 2, Vector2i(0, 0))
+					var target_cell = cell + map_offset
+					var target_global = tilemap.to_global(tilemap.map_to_local(target_cell))
+					var target_on_wall = false
+					for col in col_tilemaps:
+						var col_c = col.local_to_map(col.to_local(target_global))
+						if col.get_cell_source_id(col_c) != -1:
+							target_on_wall = true
+							break
+					if not target_on_wall:
+						tilemap.set_cell(target_cell, 2, Vector2i(0, 0))
 
 func _on_hatch_theme_changed(_is_hatch: bool) -> void:
 	_update_shadow_appearance()

@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://bvyg7k4u6xmt2"]
+
+[ext_resource type="Script" path="res://Scripts/Hazards/NinjaStarSpawner.gd" id="1_spawner"]
+
+[node name="NinjaStarSpawner" type="Node2D" groups=["hazards", "ninja_star_spawners"]]
+script = ExtResource("1_spawner")

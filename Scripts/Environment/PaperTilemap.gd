@@ -13,6 +13,9 @@ var boundary_loops: Array[PackedVector2Array] = []
 func _ready() -> void:
 	if Engine.is_editor_hint():
 		return
+	if name.begins_with("Lava") or is_in_group("lava"):
+		if z_index == 0:
+			z_index = -5
 	var global_node = get_node_or_null("/root/Global")
 	if is_instance_valid(global_node):
 		if global_node.has_signal("theme_color_changed"):

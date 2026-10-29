@@ -1,0 +1,25 @@
+[gd_scene format=3 uid="uid://cxrn8n41fvx4q"]
+
+[ext_resource type="Script" path="res://Scripts/Hazards/NinjaStar.gd" id="1_star"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_star"]
+radius = 5.5
+
+[node name="NinjaStar" type="Area2D" groups=["enemy", "hazards", "ninja_stars"]]
+collision_layer = 2
+collision_mask = 3
+script = ExtResource("1_star")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_star")
+
+[node name="StarCanvas" type="CanvasLayer" parent="."]
+layer = 130
+follow_viewport_enabled = true
+
+[node name="Visuals" type="Node2D" parent="StarCanvas"]
+
+[node name="Shadow" type="Polygon2D" parent="StarCanvas/Visuals"]
+position = Vector2(3, 3)
+
+[node name="Body" type="Polygon2D" parent="StarCanvas/Visuals"]

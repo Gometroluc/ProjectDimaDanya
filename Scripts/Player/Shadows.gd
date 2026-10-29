@@ -70,15 +70,15 @@ func _ready():
 	update_shadow_style()
 
 func _apply_clipped_shadow_polygons(shadow: Polygon2D, bands: Array[PackedVector2Array]) -> void:
+	for c in shadow.get_children():
+		if c.name.begins_with("ExtraHatchBand"):
+			shadow.remove_child(c)
+			c.queue_free()
 	if bands.is_empty():
 		shadow.visible = false
 		return
 	shadow.visible = true
 	shadow.polygon = bands[0]
-	for c in shadow.get_children():
-		if c.name.begins_with("ExtraHatchBand"):
-			shadow.remove_child(c)
-			c.queue_free()
 	for i in range(1, bands.size()):
 		var extra = Polygon2D.new()
 		extra.name = "ExtraHatchBand" + str(i)
@@ -98,6 +98,21 @@ func _update_cached_lavas() -> void:
 		if n is TileMapLayer and n.name.begins_with("Lava"):
 			cached_lavas.append(n)
 
+var cached_col_tilemaps: Array[TileMapLayer] = []
+
+func _update_cached_col_tilemaps() -> void:
+	cached_col_tilemaps.clear()
+	var nodes = get_tree().get_nodes_in_group("collision_tilemaps")
+	if nodes.is_empty():
+		var root_node = get_tree().current_scene if get_tree() else null
+		if is_instance_valid(root_node):
+			for child in root_node.find_children("*", "TileMapLayer", true, false):
+				if child.name.find("Collision") != -1 and child.visible and not child.get("is_invisible"):
+					nodes.append(child)
+	for n in nodes:
+		if n is TileMapLayer and n.visible and not n.get("is_invisible"):
+			cached_col_tilemaps.append(n)
+
 func update_shadows(offset, delta: float) -> void:
 	if not is_instance_valid(player) or not player.is_visible_in_tree():
 		if is_instance_valid(shadow_canvas):
@@ -112,6 +127,8 @@ func update_shadows(offset, delta: float) -> void:
 	var is_hatch = is_instance_valid(global_node) and global_node.has_method("is_hatch_theme") and global_node.is_hatch_theme()
 	if cached_lavas.is_empty() or not is_instance_valid(cached_lavas[0]):
 		_update_cached_lavas()
+	if cached_col_tilemaps.is_empty() or not is_instance_valid(cached_col_tilemaps[0]):
+		_update_cached_col_tilemaps()
 	var j_scale = player.jump_scale if ("jump_scale" in player and player.jump_scale > 0.001) else 1.0
 
 	for shadow in get_children():
@@ -144,22 +161,103 @@ func update_shadows(offset, delta: float) -> void:
 			shadow.global_position = final_pos + lava_offset
 			
 			var orig = original_polygons.get(shadow.name, shape_node.polygon)
+			var bands: Array[PackedVector2Array] = []
 			if is_hatch:
 				if shadow.material == null:
 					shadow.material = _get_or_create_hatch_mat()
 				var shape_in_shadow = PackedVector2Array()
 				for pt in shape_node.polygon:
 					shape_in_shadow.append(shadow.to_local(shape_node.to_global(pt)))
-				var bands = Geometry2D.clip_polygons(orig, shape_in_shadow)
-				_apply_clipped_shadow_polygons(shadow, bands)
+				bands = Geometry2D.clip_polygons(orig, shape_in_shadow)
 			else:
 				if shadow.material != null:
 					shadow.material = null
-				shadow.polygon = orig
-				for c in shadow.get_children():
-					if c.name.begins_with("ExtraHatchBand"):
-						shadow.remove_child(c)
-						c.queue_free()
+				bands = [orig]
+
+			if not bands.is_empty() and not cached_col_tilemaps.is_empty():
+				var s_rect = Rect2(shadow.to_global(orig[0]), Vector2.ZERO)
+				for pt in orig:
+					s_rect = s_rect.expand(shadow.to_global(pt))
+				s_rect = s_rect.grow(2.0)
+
+				var current_s = global_node.current_style if is_instance_valid(global_node) and "current_style" in global_node else "default"
+				var is_paper = (current_s == "paper")
+
+				for col in cached_col_tilemaps:
+					if not is_instance_valid(col) or not col.visible or col.get("is_invisible"):
+						continue
+					if is_paper and "generated_polygons" in col and not col.generated_polygons.is_empty():
+						for poly_node in col.generated_polygons:
+							if not is_instance_valid(poly_node) or not poly_node.visible:
+								continue
+							var poly = poly_node.polygon
+							if poly.size() < 3:
+								continue
+							var poly_rect = Rect2(col.to_global(poly[0]), Vector2.ZERO)
+							for p in poly:
+								poly_rect = poly_rect.expand(col.to_global(p))
+							if not s_rect.intersects(poly_rect):
+								continue
+							var wall_in_shadow = PackedVector2Array()
+							for p in poly:
+								wall_in_shadow.append(shadow.to_local(col.to_global(p)))
+							var next_bands: Array[PackedVector2Array] = []
+							for b in bands:
+								next_bands.append_array(Geometry2D.clip_polygons(b, wall_in_shadow))
+							bands = next_bands
+							if bands.is_empty():
+								break
+					else:
+						var local_min = col.to_local(s_rect.position)
+						var local_max = col.to_local(s_rect.end)
+						var min_x = int(floor(minf(local_min.x, local_max.x))) - 1
+						var max_x = int(ceil(maxf(local_min.x, local_max.x))) + 1
+						var min_y = int(floor(minf(local_min.y, local_max.y))) - 1
+						var max_y = int(ceil(maxf(local_min.y, local_max.y))) + 1
+
+						var wall_spans: Array[PackedVector2Array] = []
+						for y in range(min_y, max_y + 1):
+							var in_span = false
+							var span_start = 0
+							for x in range(min_x, max_x + 2):
+								var is_solid = false
+								if x <= max_x:
+									var cell = Vector2i(x, y)
+									is_solid = (col.get_cell_source_id(cell) != -1)
+								if is_solid:
+									if not in_span:
+										in_span = true
+										span_start = x
+								else:
+									if in_span:
+										in_span = false
+										var p0 = shadow.to_local(col.to_global(Vector2(span_start, y)))
+										var p1 = shadow.to_local(col.to_global(Vector2(x, y)))
+										var p2 = shadow.to_local(col.to_global(Vector2(x, y + 1)))
+										var p3 = shadow.to_local(col.to_global(Vector2(span_start, y + 1)))
+										wall_spans.append(PackedVector2Array([p0, p1, p2, p3]))
+
+						if not wall_spans.is_empty():
+							var merged_walls: Array[PackedVector2Array] = []
+							for sp in wall_spans:
+								if merged_walls.is_empty():
+									merged_walls.append(sp)
+								else:
+									var new_merged: Array[PackedVector2Array] = []
+									for mw in merged_walls:
+										new_merged.append_array(Geometry2D.merge_polygons(mw, sp))
+									merged_walls = new_merged
+							for mw in merged_walls:
+								var next_bands: Array[PackedVector2Array] = []
+								for b in bands:
+									next_bands.append_array(Geometry2D.clip_polygons(b, mw))
+								bands = next_bands
+								if bands.is_empty():
+									break
+					if bands.is_empty():
+						break
+
+			_apply_clipped_shadow_polygons(shadow, bands)
 		else:
 			shadow.visible = false
 

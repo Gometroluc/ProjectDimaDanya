@@ -18,7 +18,6 @@
 
 [node name="Level7" type="Node2D" unique_id=987123992]
 script = ExtResource("1_level")
-is_final_level = true
 level_title = "hard work"
 
 [node name="PauseUI" type="CanvasLayer" parent="." unique_id=811946264]

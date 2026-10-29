@@ -592,6 +592,8 @@ func _apply_color(color_key: String, color: Color) -> void:
 	if current_s == "paper":
 		if color_key == "error":
 			var eff_col = _get_laser_color(color)
+			if eff_col.get_luminance() > 0.72 or (eff_col.s < 0.25 and eff_col.get_luminance() > 0.55):
+				eff_col = Color(0.85, 0.16, 0.16, 1.0)
 			for outer in outer_beams:
 				if is_instance_valid(outer):
 					outer.default_color = Color(eff_col.r, eff_col.g, eff_col.b, 0.45)
@@ -686,6 +688,8 @@ func _update_style(style: String = "") -> void:
 		if is_instance_valid(global_node) and global_node.current_theme_colors.has("error"):
 			base_laser_col = global_node.current_theme_colors["error"]
 		var eff_col = _get_laser_color(base_laser_col)
+		if eff_col.get_luminance() > 0.72 or (eff_col.s < 0.25 and eff_col.get_luminance() > 0.55):
+			eff_col = Color(0.85, 0.16, 0.16, 1.0)
 		if is_instance_valid(laser_shadow):
 			laser_shadow.visible = true
 			laser_shadow.material = null

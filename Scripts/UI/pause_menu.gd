@@ -141,7 +141,7 @@ func _update_style_button_text() -> void:
 			s_name = "paper"
 		elif Global.current_style == "hatched":
 			s_name = "hatched"
-		btn_style.text = "style: " + s_name
+		btn_style.text = "style:" + s_name
 	_update_theme_button_text()
 
 func _clear_focus() -> void:

@@ -326,7 +326,7 @@ theme_override_styles/normal = SubResource("StyleBoxFlat_iukft")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_28flt")
 theme_override_styles/hover = SubResource("StyleBoxFlat_48xlc")
 theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
-text = "style: classic"
+text = "style:classic"
 script = ExtResource("1_558m1")
 
 [node name="Polygon" type="Polygon2D" parent="CenterContainer/Interface/MarginContainer/VBoxContainer/ThemeMenuButtons/Style" unique_id=581928483]

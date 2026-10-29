@@ -169,14 +169,24 @@ func get_theme_for_style(theme: Dictionary, _style: String) -> Dictionary:
 		var theme_name = copy.get("name", "")
 		if theme_name == "anti_hero":
 			copy["caret"] = Color("#2d3164")
+			copy["error"] = Color(0.85, 0.16, 0.16, 1.0)
+			copy["colorfulError"] = Color(0.85, 0.16, 0.16, 1.0)
 		elif theme_name == "bingsu":
 			copy["caret"] = Color("#921341")
 		elif theme_name == "rgb":
 			copy["caret"] = Color("#353535")
+			copy["error"] = Color(0.85, 0.16, 0.16, 1.0)
+			copy["errorExtra"] = Color(0.7, 0.12, 0.12, 1.0)
+			copy["colorfulError"] = Color(0.85, 0.16, 0.16, 1.0)
+			copy["colorfulErrorExtra"] = Color(0.7, 0.12, 0.12, 1.0)
 		elif theme_name == "chaos_theory":
 			copy["caret"] = Color("#fd77d7")
 		elif copy.has("caret") and copy["caret"].get_luminance() > 0.75:
 			copy["caret"] = copy.get("sub", Color("#333333")).darkened(0.2)
+		if copy.has("error") and (copy["error"].get_luminance() > 0.72 or (copy["error"].s < 0.25 and copy["error"].get_luminance() > 0.55)):
+			copy["error"] = Color(0.85, 0.16, 0.16, 1.0)
+			if copy.has("colorfulError") and (copy["colorfulError"].get_luminance() > 0.72 or (copy["colorfulError"].s < 0.25 and copy["colorfulError"].get_luminance() > 0.55)):
+				copy["colorfulError"] = Color(0.85, 0.16, 0.16, 1.0)
 	return copy
 
 var is_style_transitioning: bool = false
@@ -474,9 +484,8 @@ func _ready():
 	else:
 		current_shape_index = randi() % 4
 		save_shape()
-		var styles = ["default", "paper", "hatched"]
-		current_style = styles[randi() % styles.size()]
-		pixelated = (current_style == "default" or current_style == "hatched")
+		current_style = "default"
+		pixelated = true
 		save_style()
 		current_theme_idx = randi() % themes.size()
 		save_theme()

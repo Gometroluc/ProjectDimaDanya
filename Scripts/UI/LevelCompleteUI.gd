@@ -1263,6 +1263,9 @@ func _on_next_pressed() -> void:
 		show_total_leaderboard()
 		return
 	if not next_scene_path.is_empty():
+		var global = get_node_or_null("/root/Global")
+		if is_instance_valid(global) and global.has_method("pick_random_theme"):
+			global.pick_random_theme()
 		_transition_to_scene(next_scene_path, true)
 
 func _on_retry_pressed() -> void:

@@ -40,6 +40,7 @@ occlusion_layer_0/light_mask = 1
 physics_layer_0/collision_layer = 1
 sources/2 = SubResource("TileSetAtlasSource_uiwmd")
 
-[node name="CollisionTilemap" type="TileMapLayer" unique_id=676441566]
+[node name="CollisionTilemap" type="TileMapLayer" groups=["collision_tilemaps"] unique_id=676441566]
+z_index = 5
 tile_set = SubResource("TileSet_hwb8s")
 script = ExtResource("2_col_script")

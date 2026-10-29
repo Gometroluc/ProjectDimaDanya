@@ -1,0 +1,62 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Hazards/SweepingLaser.gd" id="1_sweep"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_sweep"]
+resource_local_to_scene = true
+size = Vector2(80, 2)
+
+[node name="SweepingLaser" type="Node2D" unique_id=981248001]
+script = ExtResource("1_sweep")
+
+[node name="RemoteTransform2D" type="RemoteTransform2D" parent="." unique_id=981248002]
+remote_path = NodePath("../LaserCanvas/Visuals")
+
+[node name="PointA" type="Marker2D" parent="." unique_id=981248003]
+position = Vector2(140, -70)
+
+[node name="PointB" type="Marker2D" parent="." unique_id=981248004]
+position = Vector2(140, 70)
+
+[node name="Area2D" type="Area2D" parent="." unique_id=981248005]
+collision_layer = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Area2D" unique_id=981248006]
+shape = SubResource("RectangleShape2D_sweep")
+
+[node name="LaserCanvas" type="CanvasLayer" parent="." unique_id=981248007]
+layer = 130
+follow_viewport_enabled = true
+
+[node name="Visuals" type="Node2D" parent="LaserCanvas" unique_id=981248008]
+
+[node name="LaserShadow" type="Polygon2D" parent="LaserCanvas/Visuals" unique_id=981248009]
+color = Color(0, 0, 0, 1)
+
+[node name="BeamOuter" type="Line2D" parent="LaserCanvas/Visuals" unique_id=981248010]
+width = 1.5
+default_color = Color(0.917647, 0.2, 0.321569, 0.55)
+begin_cap_mode = 2
+end_cap_mode = 2
+
+[node name="BeamCore" type="Line2D" parent="LaserCanvas/Visuals" unique_id=981248011]
+width = 1.0
+default_color = Color(1, 0.95, 0.95, 0.95)
+begin_cap_mode = 2
+end_cap_mode = 2
+
+[node name="Hub" type="Node2D" parent="LaserCanvas/Visuals" unique_id=981248012]
+
+[node name="Base" type="Polygon2D" parent="LaserCanvas/Visuals/Hub" unique_id=981248013]
+color = Color(0.12549, 0.168627, 0.313726, 1)
+
+[node name="Core" type="Polygon2D" parent="LaserCanvas/Visuals/Hub" unique_id=981248014]
+color = Color(0.917647, 0.2, 0.321569, 1)
+
+[node name="ImpactPoint" type="Node2D" parent="LaserCanvas/Visuals" unique_id=981248015]
+
+[node name="Base" type="Polygon2D" parent="LaserCanvas/Visuals/ImpactPoint" unique_id=981248016]
+color = Color(0.12549, 0.168627, 0.313726, 1)
+
+[node name="Core" type="Polygon2D" parent="LaserCanvas/Visuals/ImpactPoint" unique_id=981248017]
+color = Color(0.917647, 0.2, 0.321569, 1)

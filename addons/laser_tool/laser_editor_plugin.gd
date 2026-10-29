@@ -59,10 +59,16 @@ func _forward_canvas_draw_over_viewport(overlay: Control) -> void:
 	if not ("point_a" in edited_laser and "point_b" in edited_laser):
 		return
 
+	var pos_origin = xform * Vector2.ZERO
 	var pos_a = xform * edited_laser.point_a
 	var pos_b = xform * edited_laser.point_b
 
-	overlay.draw_line(pos_a, pos_b, Color(0.95, 0.2, 0.3, 0.6), 2.0)
+	if "sweep_speed" in edited_laser:
+		overlay.draw_line(pos_origin, pos_a, Color(0.95, 0.2, 0.3, 0.45), 1.5)
+		overlay.draw_line(pos_origin, pos_b, Color(0.95, 0.2, 0.3, 0.45), 1.5)
+		overlay.draw_line(pos_a, pos_b, Color(0.95, 0.2, 0.3, 0.25), 1.0)
+	else:
+		overlay.draw_line(pos_a, pos_b, Color(0.95, 0.2, 0.3, 0.6), 2.0)
 
 	var color_a = Color(1.0, 0.85, 0.2, 1.0) if drag_point == 1 else Color(0.95, 0.2, 0.3, 0.95)
 	var color_b = Color(1.0, 0.85, 0.2, 1.0) if drag_point == 2 else Color(0.95, 0.2, 0.3, 0.95)

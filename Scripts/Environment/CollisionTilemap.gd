@@ -11,11 +11,14 @@ var shadow_polygons: Array[Polygon2D] = []
 
 func _ready() -> void:
 	if not Engine.is_editor_hint():
+		if z_index == 0:
+			z_index = 5
 		if is_invisible:
 			visible = false
 			if tile_set:
 				tile_set.set_physics_layer_collision_layer(0, 16)
 		else:
+			add_to_group("collision_tilemaps")
 			super._ready()
 			var global_node = get_node_or_null("/root/Global")
 			if is_instance_valid(global_node):
@@ -97,14 +100,38 @@ func _create_shadow() -> void:
 		
 	shadow_tilemap = TileMapLayer.new()
 	shadow_tilemap.tile_set = tile_set
-	shadow_tilemap.tile_map_data = tile_map_data
 	shadow_tilemap.collision_enabled = false
 	shadow_tilemap.modulate = Color(0, 0, 0, shadow_opacity)
-	shadow_tilemap.z_index = -1
-	shadow_tilemap.show_behind_parent = true
-	shadow_tilemap.position = shadow_offset
-	
-	add_child(shadow_tilemap)
+
+	var shift_steps = int(round(max(abs(shadow_offset.x), abs(shadow_offset.y))))
+	var sign_x = int(sign(shadow_offset.x))
+	var sign_y = int(sign(shadow_offset.y))
+	if shift_steps <= 0:
+		shift_steps = 3
+		sign_x = 1
+		sign_y = 1
+	var shift_offsets: Array[Vector2i] = []
+	for step in range(1, shift_steps + 1):
+		shift_offsets.append(Vector2i(step * sign_x, step * sign_y))
+
+	var used = get_used_cells()
+	for cell in used:
+		for offset in shift_offsets:
+			var target_cell = cell + offset
+			if get_cell_source_id(target_cell) == -1:
+				shadow_tilemap.set_cell(target_cell, 2, Vector2i(0, 0))
+
+	var canvas = get_tree().get_first_node_in_group("shadow_tilemaps")
+	if is_instance_valid(canvas):
+		shadow_tilemap.global_position = global_position
+		shadow_tilemap.global_rotation = global_rotation
+		shadow_tilemap.global_scale = global_scale
+		canvas.add_child(shadow_tilemap)
+	else:
+		shadow_tilemap.z_index = -1
+		shadow_tilemap.show_behind_parent = true
+		shadow_tilemap.position = Vector2.ZERO
+		add_child(shadow_tilemap)
 	
 	var global_node = get_node_or_null("/root/Global")
 	if is_instance_valid(global_node) and "current_style" in global_node:
@@ -158,7 +185,12 @@ func _process(_delta: float) -> void:
 	var use_vector_mesh = is_paper or (not is_pix)
 	if is_instance_valid(shadow_tilemap):
 		shadow_tilemap.visible = (not use_vector_mesh) and visible and is_visible_in_tree()
-		shadow_tilemap.position = shadow_offset
+		if shadow_tilemap.get_parent() != self:
+			shadow_tilemap.global_position = global_position
+			shadow_tilemap.global_rotation = global_rotation
+			shadow_tilemap.global_scale = global_scale
+		else:
+			shadow_tilemap.position = Vector2.ZERO
 
 	for shadow in shadow_polygons:
 		if is_instance_valid(shadow):
