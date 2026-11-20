@@ -12,6 +12,16 @@ signal cancelled
 @onready var shadow_generator = %UIShadowGenerator
 
 var is_initial_prompt: bool = false
+var _last_prompt_time: int = 0
+
+func _is_mobile_web() -> bool:
+	if not OS.has_feature("web"):
+		return false
+	if JavaScriptBridge.has_method("eval"):
+		var is_mobile = JavaScriptBridge.eval("Boolean(/Android|iPhone|iPad|iPod|webOS|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)))")
+		if is_mobile != null and bool(is_mobile):
+			return true
+	return DisplayServer.is_touchscreen_available()
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -25,7 +35,7 @@ func _ready() -> void:
 	if is_instance_valid(line_edit):
 		line_edit.text_submitted.connect(func(_t): _on_confirm_pressed())
 		
-		if OS.has_feature("web") and (OS.has_feature("Android") or OS.has_feature("iOS")):
+		if _is_mobile_web():
 			line_edit.focus_mode = Control.FOCUS_NONE
 			line_edit.gui_input.connect(_on_line_edit_gui_input)
 
@@ -166,14 +176,21 @@ func _apply_theme_colors() -> void:
 			sel_poly.color = c_accent
 
 func _open_native_browser_prompt() -> void:
+	var now = Time.get_ticks_msec()
+	if now - _last_prompt_time < 500:
+		return
+	_last_prompt_time = now
+	
 	if JavaScriptBridge.has_method("eval"):
-		var safe_text = line_edit.text.replace('"', '\\"')
+		var safe_text = line_edit.text.replace('\\', '\\\\').replace('"', '\\"').replace('\n', '')
 		var js_code = 'prompt("Enter your name:", "' + safe_text + '");'
 		var user_input = JavaScriptBridge.eval(js_code)
 		
 		if user_input != null:
-			line_edit.text = str(user_input).strip_edges()
-			_on_confirm_pressed()
+			var clean = str(user_input).strip_edges()
+			if not clean.is_empty():
+				line_edit.text = clean
+				_on_confirm_pressed()
 
 func open_prompt(is_mandatory: bool = false) -> void:
 	is_initial_prompt = is_mandatory
@@ -186,7 +203,7 @@ func open_prompt(is_mandatory: bool = false) -> void:
 	if is_instance_valid(line_edit):
 		line_edit.text = LootLockerManager.player_name
 		
-		if OS.has_feature("web") and (OS.has_feature("Android") or OS.has_feature("iOS")):
+		if _is_mobile_web():
 			call_deferred("_open_native_browser_prompt")
 		else:
 			line_edit.grab_focus()
@@ -199,6 +216,8 @@ func _on_confirm_pressed() -> void:
 		return
 	var clean = line_edit.text.strip_edges()
 	if clean.is_empty():
+		if _is_mobile_web():
+			_open_native_browser_prompt()
 		return
 		
 	if OS.has_feature("web"):
@@ -220,5 +239,5 @@ func _on_cancel_pressed() -> void:
 	cancelled.emit()
 
 func _on_line_edit_gui_input(event: InputEvent) -> void:
-	if event is InputEventScreenTouch and event.pressed:
+	if (event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed):
 		_open_native_browser_prompt()
