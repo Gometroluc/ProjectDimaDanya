@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://bs3t5oquq0kwj"]
 
 [ext_resource type="Script" uid="uid://bildy2x7t5ub6" path="res://Scripts/Environment/InfiniteLevel.gd" id="1_infinite"]
+[ext_resource type="PackedScene" uid="uid://dc40mmbpdxer" path="res://Scenes/UI/ScreenOverlay.tscn" id="2_7klo5"]
 [ext_resource type="Script" uid="uid://p16pu7bgm7e6" path="res://Scripts/Objects/Camera.gd" id="2_camera"]
 [ext_resource type="PackedScene" uid="uid://cdj34qbaf502a" path="res://Scenes/GameObjects/Player.tscn" id="3_player"]
 [ext_resource type="PackedScene" uid="uid://d1a4o86bxccfo" path="res://Scenes/UI/in_level.tscn" id="4_pause"]
@@ -8,6 +9,8 @@
 
 [node name="InfiniteMode" type="Node2D" unique_id=1883308913]
 script = ExtResource("1_infinite")
+
+[node name="ScreenOverlay" parent="." unique_id=535913 instance=ExtResource("2_7klo5")]
 
 [node name="ShadowTilemapCanvas" parent="." unique_id=1712185552 instance=ExtResource("5_shadow")]
 

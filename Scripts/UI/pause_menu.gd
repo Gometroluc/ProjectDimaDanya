@@ -203,39 +203,17 @@ func _unhandled_input(event: InputEvent) -> void:
 var menu_tween: Tween = null
 var _pending_shape_change: bool = false
 
-func toggle_pause() -> void:
+func toggle_pause(pause_only: bool = false) -> void:
 	var is_paused = get_tree().paused
 	
-	if is_paused:
-		get_tree().paused = false
-		_is_transitioning = true
-		if menu_tween and menu_tween.is_valid():
-			menu_tween.kill()
-			
-		menu_tween = create_tween()
-		menu_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-		menu_tween.set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-		menu_tween.tween_property(self, "modulate:a", 0.0, 0.15)
-		if Global.current_style == "paper":
-			menu_tween.tween_property(interface, "scale", Vector2(0.95, 0.95), 0.15)
-		else:
-			interface.scale = Vector2.ONE
+	if pause_only or not is_paused:
+		if get_tree().paused == true: return
 		
-		await menu_tween.finished
-		visible = false
-		_is_transitioning = false
-		
-		_on_back_theme()
-		_on_back_customize_pressed()
-		
-		if _pending_shape_change:
-			_pending_shape_change = false
-			_apply_pending_shape_change()
-	else:
 		_is_transitioning = true
 		get_tree().paused = true
 		visible = true
 		modulate.a = 0.0
+		
 		if Global.current_style == "paper":
 			interface.scale = Vector2(0.95, 0.95)
 		else:
@@ -267,6 +245,31 @@ func toggle_pause() -> void:
 		await menu_tween.finished
 		_is_transitioning = false
 		_clear_focus()
+	else:
+		get_tree().paused = false
+		_is_transitioning = true
+		if menu_tween and menu_tween.is_valid():
+			menu_tween.kill()
+			
+		menu_tween = create_tween()
+		menu_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		menu_tween.set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		menu_tween.tween_property(self, "modulate:a", 0.0, 0.15)
+		if Global.current_style == "paper":
+			menu_tween.tween_property(interface, "scale", Vector2(0.95, 0.95), 0.15)
+		else:
+			interface.scale = Vector2.ONE
+		
+		await menu_tween.finished
+		visible = false
+		_is_transitioning = false
+		
+		_on_back_theme()
+		_on_back_customize_pressed()
+		
+		if _pending_shape_change:
+			_pending_shape_change = false
+			_apply_pending_shape_change()
 
 func _on_continue_pressed() -> void:
 	toggle_pause()

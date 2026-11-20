@@ -96,6 +96,10 @@ func _generate_paper_shadows(gen_id: int) -> void:
 
 	for lava in lavas:
 		if lava is TileMapLayer and lava.name.begins_with("Lava"):
+			
+			if "generate_shadows" in lava and not lava.generate_shadows:
+				continue
+				
 			var loops: Array = []
 			if lava.has_method("get_boundary_loops"):
 				loops = lava.get_boundary_loops()
@@ -207,6 +211,10 @@ func _generate_pixel_shadows() -> void:
 
 	for lava in lavas:
 		if lava is TileMapLayer and lava.name.begins_with("Lava"):
+			
+			if "generate_shadows" in lava and not lava.generate_shadows:
+				continue
+			
 			var map_offset = tilemap.local_to_map(tilemap.to_local(lava.to_global(lava.map_to_local(Vector2i.ZERO))))
 			var used_cells = lava.get_used_cells()
 

@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://bwitt1jkiuk7o" path="res://Scripts/UI/Menu.gd" id="1_6pedr"]
 [ext_resource type="PackedScene" uid="uid://b7lsnrc75wi6" path="res://Scenes/UI/main.tscn" id="2_6pedr"]
+[ext_resource type="PackedScene" uid="uid://dc40mmbpdxer" path="res://Scenes/UI/ScreenOverlay.tscn" id="2_6487p"]
 [ext_resource type="Script" uid="uid://p16pu7bgm7e6" path="res://Scripts/Objects/Camera.gd" id="3_camera"]
 [ext_resource type="PackedScene" uid="uid://o58wk21voyow" path="res://Scenes/GameObjects/Hazards/Lava.tscn" id="4_5cock"]
 [ext_resource type="PackedScene" uid="uid://cdj34qbaf502a" path="res://Scenes/GameObjects/Player.tscn" id="5_player"]
@@ -10,6 +11,8 @@
 [node name="Menu" type="Node2D" unique_id=1319532443]
 process_mode = 3
 script = ExtResource("1_6pedr")
+
+[node name="ScreenOverlay" parent="." unique_id=535913 instance=ExtResource("2_6487p")]
 
 [node name="Camera2D" type="Camera2D" parent="." unique_id=981237465]
 script = ExtResource("3_camera")

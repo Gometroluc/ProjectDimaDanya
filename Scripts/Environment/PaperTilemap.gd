@@ -5,6 +5,7 @@ signal mesh_generated
 
 @export var color_key: String = ""
 @export var simplification_epsilon: float = 1.2
+@export var generate_shadows: bool = true
 
 var generated_polygons: Array[Polygon2D] = []
 var island_holes: Array[PackedVector2Array] = []

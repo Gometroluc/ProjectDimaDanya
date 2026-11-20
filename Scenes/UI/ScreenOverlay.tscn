@@ -1,0 +1,165 @@
+[gd_scene format=3 uid="uid://dc40mmbpdxer"]
+
+[ext_resource type="Script" uid="uid://dq6u27benk4ol" path="res://Scripts/UI/ScreenOverlay.gd" id="1_qtem5"]
+[ext_resource type="FontFile" uid="uid://b2rph5nlng6rx" path="res://Fonts/Desert 6.ttf" id="2_64c51"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_nyhde"]
+bg_color = Color(0.15294118, 0.15686275, 0.13333334, 1)
+
+[node name="ScreenOverlay" type="CanvasLayer" unique_id=535913]
+process_mode = 3
+layer = 1000
+script = ExtResource("1_qtem5")
+
+[node name="Container" type="Control" parent="." unique_id=126898031]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Background" type="Panel" parent="Container" unique_id=2005391720]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_nyhde")
+
+[node name="EdgesContainer" type="Control" parent="Container" unique_id=304554898]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+pivot_offset_ratio = Vector2(0.5, 0.5)
+mouse_filter = 2
+
+[node name="LineTL" type="Control" parent="Container/EdgesContainer" unique_id=215325484]
+layout_mode = 1
+anchors_preset = 0
+
+[node name="Line" type="Line2D" parent="Container/EdgesContainer/LineTL" unique_id=2138722354]
+position = Vector2(6, 6)
+points = PackedVector2Array(5, 0.5, 0.5, 0.5, 0.5, 5)
+width = 1.0
+default_color = Color(0.6, 0.6, 0.6509804, 1)
+
+[node name="LineTR" type="Control" parent="Container/EdgesContainer" unique_id=1223164187]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+grow_horizontal = 0
+mouse_filter = 2
+
+[node name="Line" type="Line2D" parent="Container/EdgesContainer/LineTR" unique_id=1190372160]
+position = Vector2(-6, 6)
+rotation = 1.5707964
+points = PackedVector2Array(5, 0.5, 0.5, 0.5, 0.5, 5)
+width = 1.0
+default_color = Color(0.6, 0.6, 0.6509804, 1)
+
+[node name="LineBR" type="Control" parent="Container/EdgesContainer" unique_id=1369175021]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="Line" type="Line2D" parent="Container/EdgesContainer/LineBR" unique_id=1521566891]
+position = Vector2(-6, -6)
+rotation = 3.1415927
+points = PackedVector2Array(5, 0.5, 0.5, 0.5, 0.5, 5)
+width = 1.0
+default_color = Color(0.6, 0.6, 0.6509804, 1)
+
+[node name="LineBL" type="Control" parent="Container/EdgesContainer" unique_id=1792963797]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="Line" type="Line2D" parent="Container/EdgesContainer/LineBL" unique_id=538134451]
+position = Vector2(6, -6)
+rotation = 4.712389
+points = PackedVector2Array(5, 0.5, 0.5, 0.5, 0.5, 5)
+width = 1.0
+default_color = Color(0.6, 0.6, 0.6509804, 1)
+
+[node name="Label" type="Label" parent="Container" unique_id=1595519551]
+texture_filter = 1
+custom_minimum_size = Vector2(0, 60)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -60.0
+offset_top = -30.0
+offset_right = 60.0
+offset_bottom = 30.0
+grow_horizontal = 2
+grow_vertical = 2
+pivot_offset_ratio = Vector2(0.5, 0.5)
+size_flags_vertical = 1
+theme_override_colors/font_color = Color(0.8509804, 0.8509804, 0.8509804, 1)
+theme_override_fonts/font = ExtResource("2_64c51")
+theme_override_font_sizes/font_size = 16
+text = "rotate device to landscape"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="IconsContainer" type="Control" parent="Container/Label" unique_id=755796016]
+layout_mode = 1
+anchors_preset = 14
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_right = -1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="IconL" type="Control" parent="Container/Label/IconsContainer" unique_id=1517772667]
+layout_mode = 1
+anchors_preset = 4
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = -10.0
+offset_right = -10.0
+grow_vertical = 2
+
+[node name="Poly" type="Polygon2D" parent="Container/Label/IconsContainer/IconL" unique_id=1090609235]
+scale = Vector2(1, -1)
+color = Color(0.8509804, 0.8509804, 0.8509804, 1)
+polygon = PackedVector2Array(1, -3, 2, -3, 2, -1, 1, -1, 1, 1, 3, 1, 3, 2, 2, 2, 2, 3, 1, 3, 1, 4, 0, 4, 0, 3, -1, 3, -1, 2, -2, 2, -2, 1, 0, 1, 0, -1, 1, -1)
+
+[node name="IconR" type="Control" parent="Container/Label/IconsContainer" unique_id=2075242115]
+layout_mode = 1
+anchors_preset = 6
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = 10.0
+offset_right = 10.0
+grow_horizontal = 0
+grow_vertical = 2
+
+[node name="Poly" type="Polygon2D" parent="Container/Label/IconsContainer/IconR" unique_id=761578469]
+rotation = 3.1415927
+scale = Vector2(1, -1)
+color = Color(0.8509804, 0.8509804, 0.8509804, 1)
+polygon = PackedVector2Array(1, -3, 2, -3, 2, -1, 1, -1, 1, 1, 3, 1, 3, 2, 2, 2, 2, 3, 1, 3, 1, 4, 0, 4, 0, 3, -1, 3, -1, 2, -2, 2, -2, 1, 0, 1, 0, -1, 1, -1)
