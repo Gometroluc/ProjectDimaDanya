@@ -142,7 +142,6 @@ offset_right = -10.0
 grow_vertical = 2
 
 [node name="Poly" type="Polygon2D" parent="Container/Label/IconsContainer/IconL" unique_id=1090609235]
-scale = Vector2(1, -1)
 color = Color(0.8509804, 0.8509804, 0.8509804, 1)
 polygon = PackedVector2Array(1, -3, 2, -3, 2, -1, 1, -1, 1, 1, 3, 1, 3, 2, 2, 2, 2, 3, 1, 3, 1, 4, 0, 4, 0, 3, -1, 3, -1, 2, -2, 2, -2, 1, 0, 1, 0, -1, 1, -1)
 
@@ -160,6 +159,5 @@ grow_vertical = 2
 
 [node name="Poly" type="Polygon2D" parent="Container/Label/IconsContainer/IconR" unique_id=761578469]
 rotation = 3.1415927
-scale = Vector2(1, -1)
 color = Color(0.8509804, 0.8509804, 0.8509804, 1)
 polygon = PackedVector2Array(1, -3, 2, -3, 2, -1, 1, -1, 1, 1, 3, 1, 3, 2, 2, 2, 2, 3, 1, 3, 1, 4, 0, 4, 0, 3, -1, 3, -1, 2, -2, 2, -2, 1, 0, 1, 0, -1, 1, -1)

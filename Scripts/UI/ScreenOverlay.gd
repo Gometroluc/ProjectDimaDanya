@@ -82,7 +82,7 @@ func update_mode():
 	var viewport_size = get_viewport().get_visible_rect().size
 	var is_landscape = viewport_size.x >= viewport_size.y
 
-	if is_fullscreen or (is_ios_web and is_landscape):
+	if (is_fullscreen and is_landscape) or (is_ios_web and is_landscape):
 		container.visible = false
 	else:
 		container.visible = true
