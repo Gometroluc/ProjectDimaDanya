@@ -143,6 +143,7 @@ theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
 text = "play"
 script = ExtResource("1_nardx")
 enable_slide = true
+spinning_edges = true
 
 [node name="Polygon" type="Polygon2D" parent="MarginContainer/MenuContainer/ButtonsContainer/Buttons/Play" unique_id=1392050018]
 z_index = -1
@@ -168,6 +169,7 @@ theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
 text = "leaderboard"
 script = ExtResource("1_nardx")
 enable_slide = true
+spinning_edges = true
 
 [node name="Polygon" type="Polygon2D" parent="MarginContainer/MenuContainer/ButtonsContainer/Buttons/Leaderboard" unique_id=1352383646]
 z_index = -1
@@ -193,6 +195,7 @@ theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
 text = "customize"
 script = ExtResource("1_nardx")
 enable_slide = true
+spinning_edges = true
 
 [node name="Polygon" type="Polygon2D" parent="MarginContainer/MenuContainer/ButtonsContainer/Buttons/Options" unique_id=599608558]
 z_index = -1
@@ -235,6 +238,7 @@ theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
 text = "regular"
 script = ExtResource("1_nardx")
 enable_slide = true
+spinning_edges = true
 
 [node name="Polygon" type="Polygon2D" parent="MarginContainer/MenuContainer/ButtonsContainer/PlayButtons/Regular" unique_id=1392050020]
 z_index = -1
@@ -260,6 +264,7 @@ theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
 text = "infinite"
 script = ExtResource("1_nardx")
 enable_slide = true
+spinning_edges = true
 
 [node name="Polygon" type="Polygon2D" parent="MarginContainer/MenuContainer/ButtonsContainer/PlayButtons/Infinite" unique_id=1352383647]
 z_index = -1
@@ -285,6 +290,7 @@ theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
 text = "levels"
 script = ExtResource("1_nardx")
 enable_slide = true
+spinning_edges = true
 
 [node name="Polygon" type="Polygon2D" parent="MarginContainer/MenuContainer/ButtonsContainer/PlayButtons/Levels" unique_id=1352383645]
 z_index = -1
@@ -310,6 +316,7 @@ theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
 text = "back"
 script = ExtResource("1_nardx")
 enable_slide = true
+spinning_edges = true
 
 [node name="Polygon" type="Polygon2D" parent="MarginContainer/MenuContainer/ButtonsContainer/PlayButtons/BackPlay" unique_id=1655520039]
 z_index = -1
@@ -352,6 +359,7 @@ theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
 text = "shape"
 script = ExtResource("1_nardx")
 enable_slide = true
+spinning_edges = true
 
 [node name="Polygon" type="Polygon2D" parent="MarginContainer/MenuContainer/ButtonsContainer/OptionsButtons/Shape" unique_id=819284711]
 z_index = -1
@@ -377,6 +385,7 @@ theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
 text = "theme"
 script = ExtResource("1_nardx")
 enable_slide = true
+spinning_edges = true
 
 [node name="Polygon" type="Polygon2D" parent="MarginContainer/MenuContainer/ButtonsContainer/OptionsButtons/Theme" unique_id=819284712]
 z_index = -1
@@ -402,6 +411,7 @@ theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
 text = "name"
 script = ExtResource("1_nardx")
 enable_slide = true
+spinning_edges = true
 
 [node name="Polygon" type="Polygon2D" parent="MarginContainer/MenuContainer/ButtonsContainer/OptionsButtons/Name" unique_id=819284719]
 z_index = -1
@@ -427,6 +437,7 @@ theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
 text = "back"
 script = ExtResource("1_nardx")
 enable_slide = true
+spinning_edges = true
 
 [node name="Polygon" type="Polygon2D" parent="MarginContainer/MenuContainer/ButtonsContainer/OptionsButtons/BackOptions" unique_id=1655520037]
 z_index = -1
@@ -469,6 +480,7 @@ theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
 text = "palette"
 script = ExtResource("1_nardx")
 enable_slide = true
+spinning_edges = true
 
 [node name="Polygon" type="Polygon2D" parent="MarginContainer/MenuContainer/ButtonsContainer/ThemeMenuButtons/Palette" unique_id=471928375]
 z_index = -1
@@ -494,6 +506,7 @@ theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
 text = "style:classic"
 script = ExtResource("1_nardx")
 enable_slide = true
+spinning_edges = true
 
 [node name="Polygon" type="Polygon2D" parent="MarginContainer/MenuContainer/ButtonsContainer/ThemeMenuButtons/Style" unique_id=471928376]
 z_index = -1
@@ -519,6 +532,7 @@ theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
 text = "lock: off"
 script = ExtResource("1_nardx")
 enable_slide = true
+spinning_edges = true
 
 [node name="Polygon" type="Polygon2D" parent="MarginContainer/MenuContainer/ButtonsContainer/ThemeMenuButtons/LockTheme" unique_id=471928374]
 z_index = -1
@@ -544,6 +558,7 @@ theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
 text = "back"
 script = ExtResource("1_nardx")
 enable_slide = true
+spinning_edges = true
 
 [node name="Polygon" type="Polygon2D" parent="MarginContainer/MenuContainer/ButtonsContainer/ThemeMenuButtons/BackTheme" unique_id=1655520038]
 z_index = -1

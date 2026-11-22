@@ -9,7 +9,7 @@
 [ext_resource type="PackedScene" path="res://Scenes/GameObjects/Environment/ShadowTilemap.tscn" id="6_shadow"]
 [ext_resource type="PackedScene" uid="uid://qtfy2qjhf26" path="res://Scenes/GameObjects/Walls.tscn" id="7_walls"]
 [ext_resource type="PackedScene" uid="uid://c8v412j81703a" path="res://Scenes/GameObjects/Environment/Portal.tscn" id="8_portal"]
-[ext_resource type="PackedScene" uid="uid://d3o20uykbjicu" path="res://Scenes/GameObjects/Lava.tscn" id="9_37t6w"]
+[ext_resource type="PackedScene" uid="uid://o58wk21voyow" path="res://Scenes/GameObjects/Hazards/Lava.tscn" id="9_37t6w"]
 [ext_resource type="PackedScene" uid="uid://dq77tuq3jx0am" path="res://Scenes/GameObjects/Hazards/Laser.tscn" id="11_5dl6q"]
 [ext_resource type="PackedScene" uid="uid://c63ecdnan4b04" path="res://Scenes/UI/LevelSizeReference.tscn" id="12_3373x"]
 

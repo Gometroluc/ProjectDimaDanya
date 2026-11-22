@@ -9,12 +9,14 @@ radius = 12.0
 [node name="JumpPad" type="Area2D" unique_id=134614378 groups=["jump_pad"]]
 collision_layer = 4
 script = ExtResource("2_pad_script")
+spin_speed = 0.8
 
 [node name="Shape" type="CollisionShape2D" parent="." unique_id=1484307838]
 shape = SubResource("CircleShape2D_jump")
 
 [node name="RemoteTransform2D" type="RemoteTransform2D" parent="." unique_id=387990007]
 remote_path = NodePath("../PadCanvas/Polygon")
+update_rotation = false
 update_scale = false
 
 [node name="PadCanvas" type="CanvasLayer" parent="." unique_id=323185616]
@@ -25,7 +27,7 @@ follow_viewport_enabled = true
 visible = false
 z_index = 20
 color = Color(0.4, 0.8509804, 0.9372549, 1)
-polygon = PackedVector2Array(0, -12, 4.5, -11.2, 8.5, -8.5, 11.2, -4.5, 12, 0, 11.2, 4.5, 8.5, 8.5, 4.5, 11.2, 0, 12, -4.5, 11.2, -8.5, 8.5, -11.2, 4.5, -12, 0, -11.2, -4.5, -8.5, -8.5, -4.5, -11.2)
+polygon = PackedVector2Array(12.6, 0, 9.47, 2.54, 10.91, 6.3, 6.93, 6.93, 6.3, 10.91, 2.54, 9.47, 0, 12.6, -2.54, 9.47, -6.3, 10.91, -6.93, 6.93, -10.91, 6.3, -9.47, 2.54, -12.6, 0, -9.47, -2.54, -10.91, -6.3, -6.93, -6.93, -6.3, -10.91, -2.54, -9.47, 0, -12.6, 2.54, -9.47, 6.3, -10.91, 6.93, -6.93, 10.91, -6.3, 9.47, -2.54)
 
 [node name="ShadowGenerator" type="Node" parent="." unique_id=1799542499]
 script = ExtResource("2_tfxls")

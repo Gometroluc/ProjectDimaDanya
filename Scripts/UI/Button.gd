@@ -19,6 +19,12 @@ var tween: Tween
 @export var corner_radius: float = 4.0
 @export var corner_segments: int = 4
 @export var enable_slide: bool = false
+@export var spinning_edges: bool = false
+@export var wave_amplitude: float = 1.4
+@export var wave_length: float = 7.5
+@export var wave_speed: float = 3.5
+
+var wave_phase: float = 0.0
 
 var hatch_mat: ShaderMaterial = null
 
@@ -48,10 +54,62 @@ func _generate_rounded_rect(hw: float, hh: float, r: float, segs: int) -> Packed
 			pts.append(c.center + Vector2(cos(a), sin(a)) * r)
 	return pts
 
+func _generate_wavy_rect(hw: float, hh: float, r: float, amp: float, wave_len: float, phase: float) -> PackedVector2Array:
+	r = clampf(r, 0.0, minf(hw, hh))
+	var straight_w = 2.0 * (hw - r)
+	var straight_h = 2.0 * (hh - r)
+	var corner_arc = 0.5 * PI * r
+	var perimeter = 2.0 * straight_w + 2.0 * straight_h + 4.0 * corner_arc
+	var num_waves = max(4, roundi(perimeter / wave_len))
+	var total_samples = num_waves * 8
+	var pts = PackedVector2Array()
+	for i in range(total_samples):
+		var t = float(i) / float(total_samples)
+		var s = t * perimeter
+		var wave_val = amp * sin(t * num_waves * TAU + phase)
+		var p = Vector2.ZERO
+		var n = Vector2.ZERO
+		if s < straight_w:
+			p = Vector2(-hw + r + s, -hh)
+			n = Vector2(0, -1)
+		elif s < straight_w + corner_arc:
+			var cs = s - straight_w
+			var ang = -PI * 0.5 + (cs / corner_arc) * (PI * 0.5)
+			n = Vector2(cos(ang), sin(ang))
+			p = Vector2(hw - r, -hh + r) + n * r
+		elif s < straight_w + corner_arc + straight_h:
+			var ss = s - (straight_w + corner_arc)
+			p = Vector2(hw, -hh + r + ss)
+			n = Vector2(1, 0)
+		elif s < straight_w + 2.0 * corner_arc + straight_h:
+			var cs = s - (straight_w + corner_arc + straight_h)
+			var ang = (cs / corner_arc) * (PI * 0.5)
+			n = Vector2(cos(ang), sin(ang))
+			p = Vector2(hw - r, hh - r) + n * r
+		elif s < 2.0 * straight_w + 2.0 * corner_arc + straight_h:
+			var ss = s - (straight_w + 2.0 * corner_arc + straight_h)
+			p = Vector2(hw - r - ss, hh)
+			n = Vector2(0, 1)
+		elif s < 2.0 * straight_w + 3.0 * corner_arc + straight_h:
+			var cs = s - (2.0 * straight_w + 2.0 * corner_arc + straight_h)
+			var ang = PI * 0.5 + (cs / corner_arc) * (PI * 0.5)
+			n = Vector2(cos(ang), sin(ang))
+			p = Vector2(-hw + r, hh - r) + n * r
+		elif s < 2.0 * straight_w + 3.0 * corner_arc + 2.0 * straight_h:
+			var ss = s - (2.0 * straight_w + 3.0 * corner_arc + straight_h)
+			p = Vector2(-hw, hh - r - ss)
+			n = Vector2(-1, 0)
+		else:
+			var cs = s - (2.0 * straight_w + 3.0 * corner_arc + 2.0 * straight_h)
+			var ang = PI + (cs / corner_arc) * (PI * 0.5)
+			n = Vector2(cos(ang), sin(ang))
+			p = Vector2(-hw + r, -hh + r) + n * r
+		pts.append(p + n * wave_val)
+	return pts
+
 func _ready() -> void:
 	text = text.to_lower()
 	resized.connect(_on_resized)
-	_update_polygon_size()
 	
 	focus_entered.connect(_on_focus_entered)
 	focus_exited.connect(_on_focus_exited)
@@ -62,7 +120,8 @@ func _ready() -> void:
 	
 	if shadow_generator and is_instance_valid(polygon):
 		shadow = shadow_generator.generate_shadow(self, polygon)
-		_update_shadow_shape()
+		
+	_update_polygon_size()
 		
 		
 	var global_node = get_node_or_null("/root/Global")
@@ -98,16 +157,18 @@ func _get_computed_surface_color() -> Color:
 
 func _refresh_visual_colors() -> void:
 	var global_node = get_node_or_null("/root/Global")
+	var surf_col = _get_computed_surface_color()
 	if is_instance_valid(polygon):
-		polygon.color = _get_computed_surface_color()
+		polygon.color = surf_col
 	if is_instance_valid(global_node) and not global_node.current_theme_colors.is_empty():
 		if global_node.current_theme_colors.has(font_color_key):
 			_set_font_color(global_node.current_theme_colors[font_color_key])
 
 func _update_style(style: String) -> void:
 	if style == "paper":
+		var p_mat = preload("res://Assets/Textures/Paper/mat_paper_portal.tres")
 		if is_instance_valid(polygon):
-			polygon.material = preload("res://Assets/Textures/Paper/mat_paper_portal.tres")
+			polygon.material = p_mat
 		material = preload("res://Assets/Textures/Paper/mat_paper_text.tres")
 		add_theme_font_override("font", preload("res://Fonts/FirstTimeWriting.ttf"))
 		add_theme_font_size_override("font_size", 9)
@@ -234,6 +295,30 @@ func play_press_sound() -> void:
 	tw.tween_property(sound, "pitch_scale", randf_range(1.3, 1.4), 0.07).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	sound.finished.connect(sound.queue_free)
 
+func _process(delta: float) -> void:
+	if spinning_edges:
+		wave_phase += wave_speed * delta
+		if wave_phase > TAU:
+			wave_phase -= TAU
+		var hw = maxf(size.x, custom_minimum_size.x) * 0.5
+		var hh = maxf(size.y, custom_minimum_size.y) * 0.5
+		if is_instance_valid(polygon):
+			polygon.polygon = _generate_wavy_rect(hw, hh, corner_radius, wave_amplitude, wave_length, wave_phase)
+			if is_instance_valid(shadow):
+				var global_node = get_node_or_null("/root/Global")
+				if is_instance_valid(global_node) and global_node.has_method("is_hatch_theme") and global_node.is_hatch_theme():
+					var shadow_offset = Vector2(2, 2)
+					var obj_in_shadow = PackedVector2Array()
+					for pt in polygon.polygon:
+						obj_in_shadow.append(pt - shadow_offset)
+					var bands = Geometry2D.clip_polygons(polygon.polygon, obj_in_shadow)
+					if bands.is_empty():
+						shadow.polygon = polygon.polygon
+					else:
+						shadow.polygon = bands[0]
+				else:
+					shadow.polygon = polygon.polygon
+
 func animate_state(target_offset: Vector2, target_scale: Vector2 = Vector2.ONE, target_modulate: Color = Color.WHITE) -> void:
 	if tween and tween.is_running():
 		tween.kill()
@@ -278,6 +363,9 @@ func _update_polygon_size() -> void:
 		var hh = maxf(size.y, custom_minimum_size.y) * 0.5
 		pivot_offset = Vector2(hw, hh)
 		polygon.position = Vector2(hw, hh)
-		polygon.polygon = _generate_rounded_rect(hw, hh, corner_radius, corner_segments)
+		if spinning_edges:
+			polygon.polygon = _generate_wavy_rect(hw, hh, corner_radius, wave_amplitude, wave_length, wave_phase)
+		else:
+			polygon.polygon = _generate_rounded_rect(hw, hh, corner_radius, corner_segments)
 		if shadow and is_instance_valid(shadow):
 			_update_shadow_shape()

@@ -6,6 +6,8 @@ extends Area2D
 		color_key = val
 		queue_redraw()
 
+@export var spin_speed: float = 0.0
+
 @onready var poly = $PadCanvas/Polygon
 @onready var shadow_generator: Node = $ShadowGenerator
 
@@ -60,6 +62,9 @@ func _update_style(style: String) -> void:
 func _process(delta):
 	if Engine.is_editor_hint():
 		queue_redraw()
+	else:
+		if spin_speed != 0.0 and is_instance_valid(poly):
+			poly.rotation += spin_speed * delta
 
 func _draw():
 	if Engine.is_editor_hint() and has_node("PadCanvas/Polygon"):
