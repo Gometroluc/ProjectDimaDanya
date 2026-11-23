@@ -589,6 +589,7 @@ func get_contrasting_cursor_color(theme: Dictionary) -> Color:
 	else:
 		return Color.BLACK
 
+
 func apply_theme(theme: Dictionary) -> void:
 	var final_theme = get_theme_for_style(theme, current_style)
 

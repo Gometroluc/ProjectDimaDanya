@@ -337,6 +337,7 @@ func _update_shadow_shape() -> void:
 		return
 	var global_node = get_node_or_null("/root/Global")
 	var is_hatch = is_instance_valid(global_node) and global_node.has_method("is_hatch_theme") and global_node.is_hatch_theme()
+
 	var shadow_offset = Vector2(2, 2)
 	shadow.position = polygon.position + shadow_offset
 	if is_hatch:

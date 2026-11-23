@@ -13,6 +13,7 @@ extends Area2D
 
 func _ready():
 	if not Engine.is_editor_hint():
+		spin_dir = 1.0 if randf() > 0.5 else -1.0
 		if poly:
 			poly.global_position = global_position
 			poly.global_rotation = global_rotation
@@ -33,6 +34,7 @@ func _ready():
 		if poly:
 			poly.visible = false
 
+var spin_dir: float = 1.0
 var hatch_mat: ShaderMaterial = null
 
 func _get_or_create_hatch_mat() -> ShaderMaterial:
@@ -64,7 +66,7 @@ func _process(delta):
 		queue_redraw()
 	else:
 		if spin_speed != 0.0 and is_instance_valid(poly):
-			poly.rotation += spin_speed * delta
+			poly.rotation += spin_speed * spin_dir * delta
 
 func _draw():
 	if Engine.is_editor_hint() and has_node("PadCanvas/Polygon"):
