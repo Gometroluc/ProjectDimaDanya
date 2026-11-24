@@ -11,18 +11,21 @@ collision_layer = 4
 script = ExtResource("2_pad_script")
 
 [node name="Shape" type="CollisionShape2D" parent="." unique_id=872158711]
+z_index = -1
 position = Vector2(0, -1)
 shape = SubResource("RectangleShape2D_nyhde")
 
 [node name="RemoteTransform2D" type="RemoteTransform2D" parent="." unique_id=1996206449]
-remote_path = NodePath("../PadCanvas/Polygon")
+remote_path = NodePath("../PadCanvas/Visuals")
 update_scale = false
 
 [node name="PadCanvas" type="CanvasLayer" parent="." unique_id=1680378947]
 layer = 130
 follow_viewport_enabled = true
 
-[node name="Polygon" type="Polygon2D" parent="PadCanvas" unique_id=2023334760]
+[node name="Visuals" type="Node2D" parent="PadCanvas" unique_id=149813474]
+
+[node name="Polygon" type="Polygon2D" parent="PadCanvas/Visuals" unique_id=2023334760]
 visible = false
 z_index = 20
 color = Color(0.4, 0.8509804, 0.9372549, 1)

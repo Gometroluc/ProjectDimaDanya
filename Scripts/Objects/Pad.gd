@@ -5,20 +5,25 @@ extends Area2D
 	set(val):
 		color_key = val
 		queue_redraw()
+@export var arrow_color_key: String = "sub":
+	set(val):
+		arrow_color_key = val
+		queue_redraw()
 
 @export var spin_speed: float = 0.0
 
-@onready var poly = $PadCanvas/Polygon
+@onready var poly = $PadCanvas/Visuals/Polygon
 @onready var shadow_generator: Node = $ShadowGenerator
+@onready var arrow: Polygon2D = get_node_or_null("PadCanvas/Visuals/ArrowPolygon")
 
 func _ready():
 	if not Engine.is_editor_hint():
 		spin_dir = 1.0 if randf() > 0.5 else -1.0
 		if poly:
-			poly.global_position = global_position
-			poly.global_rotation = global_rotation
 			poly.visible = true
 			shadow_generator.set_poly(poly)
+		if arrow:
+			arrow.visible = true
 			
 		Global.theme_color_changed.connect(_on_theme_color_changed)
 		if Global.has_signal("hatch_theme_changed"):
@@ -33,6 +38,8 @@ func _ready():
 	else:
 		if poly:
 			poly.visible = false
+		if arrow:
+			arrow.visible = false
 
 var spin_dir: float = 1.0
 var hatch_mat: ShaderMaterial = null
@@ -60,6 +67,17 @@ func _update_style(style: String) -> void:
 				poly.material = null
 		if Global.current_theme_colors.has(color_key):
 			poly.color = Global.current_theme_colors[color_key]
+	
+	if is_instance_valid(arrow):
+		if style == "paper":
+			arrow.material = preload("res://Assets/Textures/Paper/mat_paper_pads.tres")
+		else:
+			if Global.has_method("is_hatch_theme") and Global.is_hatch_theme():
+				arrow.material = _get_or_create_hatch_mat()
+			else:
+				arrow.material = null
+		if Global.current_theme_colors.has(arrow_color_key):
+			arrow.color = Global.current_theme_colors[arrow_color_key]
 
 func _process(delta):
 	if Engine.is_editor_hint():
@@ -69,10 +87,19 @@ func _process(delta):
 			poly.rotation += spin_speed * spin_dir * delta
 
 func _draw():
-	if Engine.is_editor_hint() and has_node("PadCanvas/Polygon"):
-		var p = $PadCanvas/Polygon
+	if not Engine.is_editor_hint(): return
+	
+	if has_node("PadCanvas/Visuals/Polygon"):
+		var p = $PadCanvas/Visuals/Polygon
 		draw_colored_polygon(p.polygon, p.color)
+	
+	if has_node("PadCanvas/Visuals/ArrowPolygon"):
+		var a = $PadCanvas/Visuals/ArrowPolygon
+		draw_colored_polygon(a.polygon, a.color)
 
 func _on_theme_color_changed(key: String, color: Color) -> void:
 	if key == color_key and is_instance_valid(poly):
 		poly.color = color
+	
+	if key == arrow_color_key and is_instance_valid(arrow):
+		arrow.color = color

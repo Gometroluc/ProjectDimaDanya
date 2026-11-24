@@ -36,11 +36,11 @@ func enter():
 	tween.tween_property(player, "shadows_offset", Vector2(3, 3), 0.4)
 	tween.parallel().tween_property(player.visuals, "scale", Vector2.ONE, 0.4)
 	
-	if player.current_bounce_pad and player.current_bounce_pad.has_node("PadCanvas/Polygon"):
-		var pad_poly = player.current_bounce_pad.get_node("PadCanvas/Polygon")
+	if player.current_bounce_pad and player.current_bounce_pad.has_node("PadCanvas/Visuals"):
+		var pad_visuals = player.current_bounce_pad.get_node("PadCanvas/Visuals")
 		var pad_tween = create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_ELASTIC)
-		pad_tween.tween_property(pad_poly, "scale", Vector2(1.2, 0.3), 0.05)
-		pad_tween.tween_property(pad_poly, "scale", Vector2.ONE, 0.5)
+		pad_tween.tween_property(pad_visuals, "scale", Vector2(1.2, 0.3), 0.05)
+		pad_tween.tween_property(pad_visuals, "scale", Vector2.ONE, 0.5)
 
 func update_process(delta: float):
 	if bounce_timer > 0.0:
