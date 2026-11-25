@@ -80,9 +80,9 @@ func _get_or_create_hatch_mat() -> ShaderMaterial:
 	if hatch_mat == null:
 		hatch_mat = ShaderMaterial.new()
 		hatch_mat.shader = preload("res://Shaders/hatch_pattern.gdshader")
-		hatch_mat.set_shader_parameter("stripe_interval", 2)
 		hatch_mat.set_shader_parameter("transparent_bg", true)
-	hatch_mat.set_shader_parameter("direction", 1)
+	hatch_mat.set_shader_parameter("stripe_interval", 2)
+	hatch_mat.set_shader_parameter("direction", 3)
 	return hatch_mat
 
 func _on_hatch_theme_changed(_is_hatch: bool) -> void:

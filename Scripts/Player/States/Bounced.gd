@@ -13,6 +13,9 @@ func enter():
 	if is_instance_valid(player.player_canvas):
 		player.player_canvas.layer = 145
 	
+	player.set_collision_mask_value(1, true)
+	player.set_collision_mask_value(5, true)
+	
 	var pad = player.current_bounce_pad
 	var normal = Vector2.UP.rotated(pad.rotation)
 	target_dir = player.absolute_direction.bounce(normal).normalized()
@@ -61,6 +64,7 @@ func exit():
 	if tween and tween.is_valid():
 		tween.kill()
 	player.is_jumping = false
+	player.set_collision_mask_value(1, true)
 	if is_instance_valid(player.player_canvas):
 		player.player_canvas.layer = 135
 	player.visuals.scale = Vector2.ONE

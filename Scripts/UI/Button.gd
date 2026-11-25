@@ -305,19 +305,7 @@ func _process(delta: float) -> void:
 		if is_instance_valid(polygon):
 			polygon.polygon = _generate_wavy_rect(hw, hh, corner_radius, wave_amplitude, wave_length, wave_phase)
 			if is_instance_valid(shadow):
-				var global_node = get_node_or_null("/root/Global")
-				if is_instance_valid(global_node) and global_node.has_method("is_hatch_theme") and global_node.is_hatch_theme():
-					var shadow_offset = Vector2(2, 2)
-					var obj_in_shadow = PackedVector2Array()
-					for pt in polygon.polygon:
-						obj_in_shadow.append(pt - shadow_offset)
-					var bands = Geometry2D.clip_polygons(polygon.polygon, obj_in_shadow)
-					if bands.is_empty():
-						shadow.polygon = polygon.polygon
-					else:
-						shadow.polygon = bands[0]
-				else:
-					shadow.polygon = polygon.polygon
+				shadow.polygon = polygon.polygon
 
 func animate_state(target_offset: Vector2, target_scale: Vector2 = Vector2.ONE, target_modulate: Color = Color.WHITE) -> void:
 	if tween and tween.is_running():
@@ -340,23 +328,15 @@ func _update_shadow_shape() -> void:
 
 	var shadow_offset = Vector2(2, 2)
 	shadow.position = polygon.position + shadow_offset
+	shadow.polygon = polygon.polygon
 	if is_hatch:
 		shadow.material = _get_or_create_hatch_mat()
 		shadow.color = Color.BLACK
 		shadow.modulate.a = 1.0
-		var obj_in_shadow = PackedVector2Array()
-		for pt in polygon.polygon:
-			obj_in_shadow.append(pt - shadow_offset)
-		var bands = Geometry2D.clip_polygons(polygon.polygon, obj_in_shadow)
-		if bands.is_empty():
-			shadow.polygon = polygon.polygon
-		else:
-			shadow.polygon = bands[0]
 	else:
 		shadow.material = null
 		shadow.color = Color.BLACK
 		shadow.modulate.a = 0.35
-		shadow.polygon = polygon.polygon
 
 func _update_polygon_size() -> void:
 	if has_node("Polygon") and is_instance_valid(polygon):

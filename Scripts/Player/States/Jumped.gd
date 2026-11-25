@@ -14,7 +14,7 @@ func enter():
 	if is_instance_valid(player.player_canvas):
 		player.player_canvas.layer = 145
 	
-	player.set_collision_mask_value(1, false)
+	player.set_collision_mask_value(1, true)
 	player.set_collision_mask_value(5, true)
 	
 	player.velocity = jump_velocity * player.absolute_direction
