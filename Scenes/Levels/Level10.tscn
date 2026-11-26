@@ -57,7 +57,7 @@ offset_bottom = -72.0
 
 [node name="Portal" parent="Environment" unique_id=741098231 instance=ExtResource("8_lmdar")]
 position = Vector2(-75, 57)
-next_level_path = "uid://c555555555555"
+next_level_path = "uid://djfa2dnwrmfxg"
 
 [node name="Pads" type="Node2D" parent="." unique_id=14542075]
 

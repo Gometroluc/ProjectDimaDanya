@@ -162,8 +162,6 @@ func _on_body_entered(body: Node2D) -> void:
 			if is_instance_valid(lvl) and lvl.has_method("complete_level"):
 				lvl.complete_level(next_level_path)
 			else:
-				if is_instance_valid(global_node) and global_node.has_method("pick_random_theme"):
-					global_node.pick_random_theme()
 				if is_instance_valid(global_node) and global_node.has_method("change_scene_smooth"):
 					global_node.change_scene_smooth(next_level_path)
 				else:

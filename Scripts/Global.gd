@@ -165,6 +165,8 @@ func get_theme_for_style(theme: Dictionary, _style: String) -> Dictionary:
 				copy["subAlt"] = Color(orig_sub.r * 0.1, orig_sub.g * 0.1, orig_sub.b * 0.1, 1.0)
 			if copy.has("text") and copy["text"].get_luminance() < 0.5:
 				copy["text"] = Color("#f0f0f0")
+			if copy.has("main") and copy["main"].get_luminance() < 0.15:
+				copy["main"] = copy.get("caret", Color("#f0f0f0")).lightened(0.25)
 	elif _style == "paper":
 		var theme_name = copy.get("name", "")
 		if theme_name == "anti_hero":
@@ -349,6 +351,19 @@ var themes = [
 		"colorfulErrorExtra": Color("#849224")
 	},
 	{
+		"name": "80s_after_dark",
+		"bg": Color("#1b1d36"),
+		"main": Color("#fca6d1"),
+		"caret": Color("#99d6ea"),
+		"sub": Color("#686da8"),
+		"subAlt": Color("#141528"),
+		"text": Color("#e1e7ec"),
+		"error": Color("#fffb85"),
+		"errorExtra": Color("#4b3b75"),
+		"colorfulError": Color("#fffb85"),
+		"colorfulErrorExtra": Color("#4b3b75")
+	},
+	{
 		"name": "arch",
 		"bg": Color("#0c0d11"),
 		"main": Color("#7ebab5"),
@@ -414,6 +429,45 @@ var themes = [
 		"colorfulErrorExtra": Color("#b03c47")
 	},
 	{
+		"name": "dino",
+		"bg": Color("#1d221f"),
+		"main": Color("#40d672"),
+		"caret": Color("#ff5f5f"),
+		"sub": Color("#7fa893"),
+		"subAlt": Color("#262e29"),
+		"text": Color("#f0f4f1"),
+		"error": Color("#ff5f5f"),
+		"errorExtra": Color("#8cd9b3"),
+		"colorfulError": Color("#ff5f5f"),
+		"colorfulErrorExtra": Color("#8cd9b3")
+	},
+	{
+		"name": "dracula",
+		"bg": Color("#282a36"),
+		"main": Color("#bd93f9"),
+		"caret": Color("#f8f8f2"),
+		"sub": Color("#8be9fd"),
+		"subAlt": Color("#20222c"),
+		"text": Color("#f8f8f2"),
+		"error": Color("#ff5555"),
+		"errorExtra": Color("#536294"),
+		"colorfulError": Color("#ff5555"),
+		"colorfulErrorExtra": Color("#536294")
+	},
+	{
+		"name": "earthsong",
+		"bg": Color("#292521"),
+		"main": Color("#6ab06c"),
+		"caret": Color("#f5ae2d"),
+		"sub": Color("#28a8c7"),
+		"subAlt": Color("#1d1b18"),
+		"text": Color("#e6c7a8"),
+		"error": Color("#ff645a"),
+		"errorExtra": Color("#8c3b3b"),
+		"colorfulError": Color("#ff645a"),
+		"colorfulErrorExtra": Color("#8c3b3b")
+	},
+	{
 		"name": "ez_mode",
 		"bg": Color("#0068c6"),
 		"main": Color("#fa62d5"),
@@ -427,6 +481,279 @@ var themes = [
 		"colorfulErrorExtra": Color("#4ddb47")
 	},
 	{
+		"name": "fleuriste",
+		"bg": Color("#c6b294"),
+		"main": Color("#38594f"),
+		"caret": Color("#f5efe6"),
+		"sub": Color("#8a785b"),
+		"subAlt": Color("#b4a389"),
+		"text": Color("#091914"),
+		"error": Color("#b82828"),
+		"errorExtra": Color("#592c42"),
+		"colorfulError": Color("#b82828"),
+		"colorfulErrorExtra": Color("#592c42")
+	},
+	{
+		"name": "hammerhead",
+		"bg": Color("#050a18"),
+		"main": Color("#4fcdb9"),
+		"caret": Color("#7ae8d7"),
+		"sub": Color("#3b698f"),
+		"subAlt": Color("#0a1928"),
+		"text": Color("#e2f1f5"),
+		"error": Color("#ff4f58"),
+		"errorExtra": Color("#264d6e"),
+		"colorfulError": Color("#ff4f58"),
+		"colorfulErrorExtra": Color("#264d6e")
+	},
+	{
+		"name": "honey",
+		"bg": Color("#3b2504"),
+		"main": Color("#fff546"),
+		"caret": Color("#fffbe0"),
+		"sub": Color("#a66b00"),
+		"subAlt": Color("#523508"),
+		"text": Color("#fff8d6"),
+		"error": Color("#e63939"),
+		"errorExtra": Color("#d99600"),
+		"colorfulError": Color("#e63939"),
+		"colorfulErrorExtra": Color("#d99600")
+	},
+	{
+		"name": "husqy",
+		"bg": Color("#090312"),
+		"main": Color("#c58aff"),
+		"caret": Color("#f0e0ff"),
+		"sub": Color("#972fff"),
+		"subAlt": Color("#1e001e"),
+		"text": Color("#ebd7ff"),
+		"error": Color("#ff4757"),
+		"errorExtra": Color("#5e239d"),
+		"colorfulError": Color("#ff4757"),
+		"colorfulErrorExtra": Color("#5e239d")
+	},
+	{
+		"name": "joker",
+		"bg": Color("#1a0e25"),
+		"main": Color("#99de1e"),
+		"caret": Color("#b8ff3b"),
+		"sub": Color("#8e6bbf"),
+		"subAlt": Color("#14081f"),
+		"text": Color("#e9e2f5"),
+		"error": Color("#ff3b4e"),
+		"errorExtra": Color("#64458f"),
+		"colorfulError": Color("#ff3b4e"),
+		"colorfulErrorExtra": Color("#64458f")
+	},
+	{
+		"name": "laser",
+		"bg": Color("#221b44"),
+		"main": Color("#00c4d9"),
+		"caret": Color("#6ef2ff"),
+		"sub": Color("#584999"),
+		"subAlt": Color("#1a1436"),
+		"text": Color("#dbe7e8"),
+		"error": Color("#b8e600"),
+		"errorExtra": Color("#b82356"),
+		"colorfulError": Color("#b8e600"),
+		"colorfulErrorExtra": Color("#b82356")
+	},
+	{
+		"name": "lilac_mist",
+		"bg": Color("#2d1b33"),
+		"main": Color("#e06cb2"),
+		"caret": Color("#b94189"),
+		"sub": Color("#9b78a6"),
+		"subAlt": Color("#3d2545"),
+		"text": Color("#f7eaf5"),
+		"error": Color("#ff5964"),
+		"errorExtra": Color("#e8c3e2"),
+		"colorfulError": Color("#ff5964"),
+		"colorfulErrorExtra": Color("#e8c3e2")
+	},
+	{
+		"name": "lime",
+		"bg": Color("#2b3033"),
+		"main": Color("#93c247"),
+		"caret": Color("#b5e665"),
+		"sub": Color("#5d666b"),
+		"subAlt": Color("#222629"),
+		"text": Color("#e6eff5"),
+		"error": Color("#f25230"),
+		"errorExtra": Color("#7c878e"),
+		"colorfulError": Color("#f25230"),
+		"colorfulErrorExtra": Color("#7c878e")
+	},
+	{
+		"name": "matcha_moccha",
+		"bg": Color("#362116"),
+		"main": Color("#7ec160"),
+		"caret": Color("#a3e384"),
+		"sub": Color("#c9a88d"),
+		"subAlt": Color("#291910"),
+		"text": Color("#ecddcc"),
+		"error": Color("#fb4934"),
+		"errorExtra": Color("#9e6749"),
+		"colorfulError": Color("#fb4934"),
+		"colorfulErrorExtra": Color("#9e6749")
+	},
+	{
+		"name": "matrix",
+		"bg": Color("#020a02"),
+		"main": Color("#15ff00"),
+		"caret": Color("#a8ff9e"),
+		"sub": Color("#1f7a26"),
+		"subAlt": Color("#051a05"),
+		"text": Color("#d1ffcd"),
+		"error": Color("#ff3b3b"),
+		"errorExtra": Color("#0f4d14"),
+		"colorfulError": Color("#ff3b3b"),
+		"colorfulErrorExtra": Color("#0f4d14")
+	},
+	{
+		"name": "menthol",
+		"bg": Color("#0e3d29"),
+		"main": Color("#ffffff"),
+		"caret": Color("#e6fff7"),
+		"sub": Color("#4cd9ad"),
+		"subAlt": Color("#092b1d"),
+		"text": Color("#ffffff"),
+		"error": Color("#ff4d5a"),
+		"errorExtra": Color("#00b380"),
+		"colorfulError": Color("#ff4d5a"),
+		"colorfulErrorExtra": Color("#00b380")
+	},
+	{
+		"name": "miami",
+		"bg": Color("#361021"),
+		"main": Color("#05dfd7"),
+		"caret": Color("#a3f7bf"),
+		"sub": Color("#94294c"),
+		"subAlt": Color("#260b17"),
+		"text": Color("#f0e9ec"),
+		"error": Color("#fff591"),
+		"errorExtra": Color("#eb4d80"),
+		"colorfulError": Color("#fff591"),
+		"colorfulErrorExtra": Color("#eb4d80")
+	},
+	{
+		"name": "miami_nights",
+		"bg": Color("#18181a"),
+		"main": Color("#ff7eb8"),
+		"caret": Color("#6ee7ed"),
+		"sub": Color("#47bac0"),
+		"subAlt": Color("#0f0f10"),
+		"text": Color("#ffffff"),
+		"error": Color("#fff591"),
+		"errorExtra": Color("#9e3565"),
+		"colorfulError": Color("#fff591"),
+		"colorfulErrorExtra": Color("#9e3565")
+	},
+	{
+		"name": "night_runner",
+		"bg": Color("#1c1c21"),
+		"main": Color("#feff04"),
+		"caret": Color("#feff04"),
+		"sub": Color("#8470cc"),
+		"subAlt": Color("#141418"),
+		"text": Color("#e8e8e8"),
+		"error": Color("#ff4545"),
+		"errorExtra": Color("#5c4a9c"),
+		"colorfulError": Color("#ff4545"),
+		"colorfulErrorExtra": Color("#5c4a9c")
+	},
+	{
+		"name": "red_samurai",
+		"bg": Color("#29090d"),
+		"main": Color("#d9b17e"),
+		"caret": Color("#ebd0ad"),
+		"sub": Color("#6e2c35"),
+		"subAlt": Color("#1c0609"),
+		"text": Color("#e2dad0"),
+		"error": Color("#33bbda"),
+		"errorExtra": Color("#8c222e"),
+		"colorfulError": Color("#33bbda"),
+		"colorfulErrorExtra": Color("#8c222e")
+	},
+	{
+		"name": "retrocast",
+		"bg": Color("#053338"),
+		"main": Color("#88dbdf"),
+		"caret": Color("#f3e03b"),
+		"sub": Color("#36a6ad"),
+		"subAlt": Color("#032326"),
+		"text": Color("#ffffff"),
+		"error": Color("#ff585d"),
+		"errorExtra": Color("#17878f"),
+		"colorfulError": Color("#ff585d"),
+		"colorfulErrorExtra": Color("#17878f")
+	},
+{
+		"name": "slambook",
+		"bg": Color("#25241f"),
+		"main": Color("#7de06a"),
+		"caret": Color("#52d638"),
+		"sub": Color("#3b9ec7"),
+		"subAlt": Color("#141617"),
+		"text": Color("#f0f0f0"),
+		"error": Color("#f900bf"),
+		"errorExtra": Color("#1c6e94"),
+		"colorfulError": Color("#f900bf"),
+		"colorfulErrorExtra": Color("#1c6e94")
+	},
+	{
+		"name": "solarized_dark",
+		"bg": Color("#002b36"),
+		"main": Color("#9cb300"),
+		"caret": Color("#fdf6e3"),
+		"sub": Color("#2aa198"),
+		"subAlt": Color("#073642"),
+		"text": Color("#93a1a1"),
+		"error": Color("#dc322f"),
+		"errorExtra": Color("#8f2456"),
+		"colorfulError": Color("#dc322f"),
+		"colorfulErrorExtra": Color("#8f2456")
+	},
+	{
+		"name": "solarized_osaka",
+		"bg": Color("#00141a"),
+		"main": Color("#9cb300"),
+		"caret": Color("#eee8d5"),
+		"sub": Color("#b58900"),
+		"subAlt": Color("#00222b"),
+		"text": Color("#eee8d5"),
+		"error": Color("#dc322f"),
+		"errorExtra": Color("#1d6e68"),
+		"colorfulError": Color("#dc322f"),
+		"colorfulErrorExtra": Color("#1d6e68")
+	},
+	{
+		"name": "sonokai",
+		"bg": Color("#2c2e34"),
+		"main": Color("#9ed072"),
+		"caret": Color("#e7c664"),
+		"sub": Color("#76cce0"),
+		"subAlt": Color("#232429"),
+		"text": Color("#e2e2e3"),
+		"error": Color("#f38c71"),
+		"errorExtra": Color("#a84458"),
+		"colorfulError": Color("#f38c71"),
+		"colorfulErrorExtra": Color("#a84458")
+	},
+	{
+		"name": "strawberry",
+		"bg": Color("#3d131c"),
+		"main": Color("#fcfcf8"),
+		"caret": Color("#fff3b0"),
+		"sub": Color("#d93854"),
+		"subAlt": Color("#2b0c13"),
+		"text": Color("#fcfcf8"),
+		"error": Color("#fcd23f"),
+		"errorExtra": Color("#eb6e76"),
+		"colorfulError": Color("#fcd23f"),
+		"colorfulErrorExtra": Color("#eb6e76")
+	},
+	{
 		"name": "terra",
 		"bg": Color("#0c100e"),
 		"main": Color("#89c559"),
@@ -438,6 +765,71 @@ var themes = [
 		"errorExtra": Color("#89844d"),
 		"colorfulError": Color("#d3ca78"),
 		"colorfulErrorExtra": Color("#89844d")
+	},
+	{
+		"name": "terminal",
+		"bg": Color("#141516"),
+		"main": Color("#8ec41d"),
+		"caret": Color("#a8e02b"),
+		"sub": Color("#636669"),
+		"subAlt": Color("#191a1b"),
+		"text": Color("#e7eae0"),
+		"error": Color("#d93636"),
+		"errorExtra": Color("#48494b"),
+		"colorfulError": Color("#d93636"),
+		"colorfulErrorExtra": Color("#48494b")
+	},
+	{
+		"name": "trance",
+		"bg": Color("#00021b"),
+		"main": Color("#ff2e93"),
+		"caret": Color("#ffffff"),
+		"sub": Color("#586ca3"),
+		"subAlt": Color("#18214c"),
+		"text": Color("#ffffff"),
+		"error": Color("#02d3b0"),
+		"errorExtra": Color("#3f887c"),
+		"colorfulError": Color("#02d3b0"),
+		"colorfulErrorExtra": Color("#3f887c")
+	},
+	{
+		"name": "vaporwave",
+		"bg": Color("#a4a7ea"),
+		"main": Color("#7a2896"),
+		"caret": Color("#f5f2ff"),
+		"sub": Color("#28cafe"),
+		"subAlt": Color("#8c8fd4"),
+		"text": Color("#f1ebf1"),
+		"error": Color("#e368da"),
+		"errorExtra": Color("#463285"),
+		"colorfulError": Color("#e368da"),
+		"colorfulErrorExtra": Color("#463285")
+	},
+	{
+		"name": "voc",
+		"bg": Color("#190618"),
+		"main": Color("#e0caac"),
+		"caret": Color("#f5e6d0"),
+		"sub": Color("#6e2c68"),
+		"subAlt": Color("#2c0c28"),
+		"text": Color("#eeeae4"),
+		"error": Color("#e04845"),
+		"errorExtra": Color("#852b2a"),
+		"colorfulError": Color("#e04845"),
+		"colorfulErrorExtra": Color("#852b2a")
+	},
+	{
+		"name": "wavez",
+		"bg": Color("#1c292f"),
+		"main": Color("#6bde3b"),
+		"caret": Color("#9cff6e"),
+		"sub": Color("#368a9c"),
+		"subAlt": Color("#152024"),
+		"text": Color("#e9efe6"),
+		"error": Color("#ff5964"),
+		"errorExtra": Color("#1f5e6b"),
+		"colorfulError": Color("#ff5964"),
+		"colorfulErrorExtra": Color("#1f5e6b")
 	},
 	{
 		"name": "rgb",
@@ -740,6 +1132,9 @@ func change_scene_smooth(target_path: String, duration: float = 0.35, use_cache:
 		get_tree().change_scene_to_file(target_path)
 		
 	await get_tree().process_frame
+	
+	if is_campaign_level and not theme_locked:
+		pick_random_theme()
 	
 	rect.color = current_theme_colors.get("bg", Color.BLACK)
 	

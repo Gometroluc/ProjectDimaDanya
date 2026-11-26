@@ -1,4 +1,4 @@
-[gd_scene format=4 uid="uid://c555555555555"]
+[gd_scene format=4 uid="uid://djfa2dnwrmfxg"]
 
 [ext_resource type="Script" uid="uid://cyrogal0mcd8t" path="res://Scripts/Environment/Level.gd" id="1_level"]
 [ext_resource type="Script" uid="uid://p16pu7bgm7e6" path="res://Scripts/Objects/Camera.gd" id="2_camera"]
