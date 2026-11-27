@@ -139,9 +139,7 @@ func _update_style(style: String) -> void:
 			direction_triangle_shadow.material = null
 
 func _process(delta: float) -> void:
-	if is_jumping or (is_instance_valid(fsm) and fsm.current_state == fsm.jumped):
-		dash_buffer_timer = 0.0
-	elif dash_buffer_timer > 0.0:
+	if dash_buffer_timer > 0.0:
 		dash_buffer_timer -= delta
 		if dash_buffer_timer < 0.0:
 			dash_buffer_timer = 0.0

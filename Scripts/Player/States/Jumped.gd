@@ -11,6 +11,8 @@ func enter():
 	player.ghost_opacity = 0.06
 	jump_timer = 0.8
 	
+	player.dash_buffer_timer = 0.0
+	
 	if is_instance_valid(player.player_canvas):
 		player.player_canvas.layer = 145
 	

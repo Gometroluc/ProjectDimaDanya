@@ -10,9 +10,10 @@ func enter():
 		fsm.change_state(fsm.dead)
 		return
 	
-	if player.dash_buffer_timer > 0.0:
-		player.dash_buffer_timer = 0.0
-		fsm.change_state(fsm.dash)
+	if Input.is_action_pressed("dash"):
+		if player.dash_buffer_timer > 0.0:
+			player.dash_buffer_timer = 0.0
+			fsm.change_state(fsm.dash)
 	
 func update_process(delta: float):
 	player.apply_spinning(delta)

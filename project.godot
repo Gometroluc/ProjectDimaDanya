@@ -117,6 +117,7 @@ change_dir={
 , Object(InputEventJoypadMotion,"resource_local_to_scene":false,"resource_name":"","device":-1,"axis":4,"axis_value":0.5,"script":null)
 ]
 }
+
 [layer_names]
 
 2d_physics/layer_1="World"
