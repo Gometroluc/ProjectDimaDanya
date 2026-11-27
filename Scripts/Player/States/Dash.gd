@@ -5,6 +5,7 @@ var dash_timer: float = 0.3
 var tween: Tween = null
 
 func enter():
+	player.dash_buffer_timer = 0.0
 	player.spin_velocity = 0.03
 	player.is_dashing = true
 	dash_timer = 0.3
@@ -51,6 +52,8 @@ func update_process(delta: float):
 				fsm.change_state(fsm.dead)
 
 func handle_input(event: InputEvent):
+	if is_instance_valid(player) and not player.dead and event.is_action_pressed("dash"):
+		player.dash_buffer_timer = player.DASH_BUFFER_DURATION
 	player.handle_rotation_input(event)
 
 func exit():

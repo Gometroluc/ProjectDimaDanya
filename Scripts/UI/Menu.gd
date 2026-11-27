@@ -35,6 +35,7 @@ func _get_or_create_title_hatch_mat() -> ShaderMaterial:
 @onready var btn_shape: Button = main_control.find_child("Shape", true, false) if is_instance_valid(main_control) else null
 @onready var btn_theme: Button = main_control.find_child("Theme", true, false) if is_instance_valid(main_control) else null
 @onready var btn_name: Button = main_control.find_child("Name", true, false) if is_instance_valid(main_control) else null
+@onready var btn_trail: Button = main_control.find_child("Trail", true, false) if is_instance_valid(main_control) else null
 @onready var btn_back_options: Button = main_control.find_child("BackOptions", true, false) if is_instance_valid(main_control) else null
 
 @onready var theme_buttons_container: Control = main_control.find_child("ThemeMenuButtons", true, false) if is_instance_valid(main_control) else null
@@ -54,20 +55,32 @@ var is_transitioning: bool = false
 var is_magnified: bool = false
 var is_mouse_over_player: bool = false
 var is_btn_shape_hovered: bool = false
+var is_btn_shape_focused: bool = false
 var is_shape_active: bool = false
 var sim_dash_timer: float = 1.0
 var sim_switch_timer: float = 3.5
 var roam_center: Vector2 = Vector2(-70.0, -10.0)
 var last_spin_switch_time: float = 0.0
 
-var player_idle_pos: Vector2 = Vector2(-70, -12)
+var player_idle_pos: Vector2 = Vector2(-70.0, -12.0)
 var player_idle_scale: Vector2 = Vector2(0.28, 0.28)
-var player_zoom_pos: Vector2 = Vector2(-70, -12)
+var player_zoom_pos: Vector2 = Vector2(-70.0, 0.0)
 var player_zoom_scale: Vector2 = Vector2(0.78, 0.78)
+
+var _idle_dir_shadow_radius: float = -1.0
+var _idle_dir_shadow_scale: Vector2 = Vector2.ZERO
+var _idle_dir_shadow_offset: Vector2 = Vector2.ZERO
+var _idle_dir_shadow_angle_diff: float = 0.0
 
 var is_touch_screen: bool = false
 
 var magnification_tween: Tween
+
+func _get_screen_center_y() -> float:
+	var cam := get_viewport().get_camera_2d()
+	if is_instance_valid(cam):
+		return cam.get_screen_center_position().y
+	return 0.0
 
 func _ready() -> void:
 	is_touch_screen = DisplayServer.is_touchscreen_available()
@@ -102,6 +115,7 @@ func _ready() -> void:
 		btn_shape = main_control.find_child("Shape", true, false)
 		btn_theme = main_control.find_child("Theme", true, false)
 		btn_name = main_control.find_child("Name", true, false)
+		btn_trail = main_control.find_child("Trail", true, false)
 		btn_back_options = main_control.find_child("BackOptions", true, false)
 		theme_buttons_container = main_control.find_child("ThemeMenuButtons", true, false)
 		btn_palette = main_control.find_child("Palette", true, false)
@@ -121,10 +135,10 @@ func _ready() -> void:
 			player_preview.position = player_idle_pos
 
 	if is_instance_valid(player_preview):
-		player_idle_pos = Vector2(-70, -12)
+		player_idle_pos = Vector2(-70.0, -12.0)
 		player_preview.position = player_idle_pos
 		player_idle_scale = player_preview.scale
-		player_zoom_pos = Vector2(-70, -12)
+		player_zoom_pos = Vector2(-70.0, _get_screen_center_y())
 		player_preview.is_preview = true
 		
 		var player_canvas = player_preview.get_node_or_null("PlayerCanvas")
@@ -135,6 +149,9 @@ func _ready() -> void:
 		if is_instance_valid(visuals):
 			visuals.scale = Vector2.ONE
 			visuals.modulate.a = 1.0
+
+	if not RenderingServer.frame_pre_draw.is_connected(_on_pre_draw):
+		RenderingServer.frame_pre_draw.connect(_on_pre_draw)
 		
 	await get_tree().process_frame
 	if is_instance_valid(btn_play):
@@ -159,8 +176,8 @@ func _ready() -> void:
 		btn_shape.pressed.connect(_on_shape_pressed)
 		btn_shape.mouse_entered.connect(_on_btn_shape_hover.bind(true))
 		btn_shape.mouse_exited.connect(_on_btn_shape_hover.bind(false))
-		btn_shape.focus_entered.connect(_on_btn_shape_hover.bind(true))
-		btn_shape.focus_exited.connect(_on_btn_shape_hover.bind(false))
+		btn_shape.focus_entered.connect(_on_btn_shape_focus.bind(true))
+		btn_shape.focus_exited.connect(_on_btn_shape_focus.bind(false))
 		_update_shape_button_text()
 	if is_instance_valid(btn_theme):
 		btn_theme.pressed.connect(_on_theme_pressed)
@@ -168,6 +185,9 @@ func _ready() -> void:
 	if is_instance_valid(btn_name):
 		btn_name.pressed.connect(_on_name_pressed)
 		_update_name_button_text()
+	if is_instance_valid(btn_trail):
+		btn_trail.pressed.connect(_on_trail_pressed)
+		_update_trail_button_text()
 	if is_instance_valid(btn_back_options):
 		btn_back_options.pressed.connect(_on_back_to_main)
 
@@ -196,6 +216,7 @@ func _ready() -> void:
 		_update_theme_button_text()
 		_update_style_button_text()
 		_update_name_button_text()
+		_update_trail_button_text()
 		_update_title_contrast()
 
 	_clear_focus()
@@ -203,6 +224,61 @@ func _ready() -> void:
 	
 	if not is_touch_screen:
 		btn_play.call_deferred("grab_focus")
+
+func _exit_tree() -> void:
+	if RenderingServer.frame_pre_draw.is_connected(_on_pre_draw):
+		RenderingServer.frame_pre_draw.disconnect(_on_pre_draw)
+
+func _get_direction_triangle_node() -> Node2D:
+	if not is_instance_valid(player_preview):
+		return null
+	if "direction_triangle" in player_preview and is_instance_valid(player_preview.direction_triangle):
+		return player_preview.direction_triangle as Node2D
+	return player_preview.get_node_or_null("PlayerCanvas/ForegroundVisuals/DirectionTriangle") as Node2D
+
+func _get_direction_triangle_shadow_node() -> Node2D:
+	if not is_instance_valid(player_preview):
+		return null
+	var shadow := player_preview.get_node_or_null("Visuals/Shadows/DirectionTriangleShadow") as Node2D
+	if not is_instance_valid(shadow):
+		shadow = player_preview.find_child("DirectionTriangleShadow", true, false) as Node2D
+	return shadow
+
+func _on_pre_draw() -> void:
+	if not is_instance_valid(player_preview) or not player_preview.visible:
+		return
+
+	var dir_triangle := _get_direction_triangle_node()
+	var dir_shadow := _get_direction_triangle_shadow_node()
+	if not is_instance_valid(dir_triangle) or not is_instance_valid(dir_shadow):
+		return
+
+	# Measure current shadow displacement relative to the main player shadow in Player's local space
+	var parent_2d := dir_shadow.get_parent() as Node2D
+	var body_shadow_in_parent: Vector2
+	if is_instance_valid(parent_2d):
+		body_shadow_in_parent = parent_2d.to_local(player_preview.global_position + player_preview.shadows_offset)
+	else:
+		body_shadow_in_parent = player_preview.shadows_offset
+
+	var rel_vec: Vector2 = dir_shadow.position - body_shadow_in_parent
+	var is_at_idle: bool = not is_magnified and player_preview.scale.is_equal_approx(player_idle_scale) and is_equal_approx(player_preview.jump_scale, 1.0)
+
+	if is_at_idle or _idle_dir_shadow_radius < 0.0:
+		if rel_vec.length_squared() > 0.0001:
+			_idle_dir_shadow_radius = rel_vec.length()
+			_idle_dir_shadow_angle_diff = wrapf(dir_shadow.rotation - rel_vec.angle(), -PI, PI)
+		_idle_dir_shadow_scale = dir_shadow.scale
+		if "offset" in dir_shadow:
+			_idle_dir_shadow_offset = dir_shadow.offset
+		return
+
+	var aim_angle: float = rel_vec.angle() if rel_vec.length_squared() > 0.0001 else dir_triangle.rotation
+	dir_shadow.position = body_shadow_in_parent + Vector2.RIGHT.rotated(aim_angle) * _idle_dir_shadow_radius
+	dir_shadow.rotation = aim_angle + _idle_dir_shadow_angle_diff
+	dir_shadow.scale = _idle_dir_shadow_scale
+	if "offset" in dir_shadow:
+		dir_shadow.offset = _idle_dir_shadow_offset
 
 func _check_first_time_name() -> void:
 	if not LootLockerManager.has_player_name():
@@ -228,6 +304,14 @@ func _update_name_button_text() -> void:
 			btn_name.text = "name: none"
 		else:
 			btn_name.text = "name: " + n.to_lower()
+
+func _update_trail_button_text() -> void:
+	if is_instance_valid(btn_trail):
+		btn_trail.text = "trail: on" if Global.dash_trail_enabled else "trail: off"
+
+func _on_trail_pressed() -> void:
+	Global.toggle_dash_trail()
+	_update_trail_button_text()
 
 func _on_theme_color_changed(_k: String, _c: Color) -> void:
 	_update_theme_button_text()
@@ -343,6 +427,7 @@ func _update_title_contrast() -> void:
 		title.add_theme_color_override("font_outline_color", Color(0.1, 0.1, 0.12, 0.9))
 
 func _clear_focus() -> void:
+	is_btn_shape_focused = false
 	var focus_owner = get_viewport().gui_get_focus_owner()
 	if is_instance_valid(focus_owner):
 		focus_owner.release_focus()
@@ -360,11 +445,25 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(player_preview) or not player_preview.visible:
 		return
 
-	var global_mouse = get_global_mouse_position()
-	var threshold: float = 38.0 if is_magnified else 20.0
-	is_mouse_over_player = global_mouse.distance_to(player_preview.global_position) < threshold
+	if not is_customizing:
+		is_mouse_over_player = false
+		is_btn_shape_hovered = false
+		is_btn_shape_focused = false
+		is_shape_active = false
+	else:
+		var global_mouse = get_global_mouse_position()
+		var threshold: float = 38.0 if is_magnified else 20.0
+		is_mouse_over_player = global_mouse.distance_to(player_preview.global_position) < threshold
 
-	var should_magnify: bool = is_customizing and (is_mouse_over_player or is_btn_shape_hovered)
+		if is_instance_valid(btn_shape) and btn_shape.is_visible_in_tree():
+			var local_mouse = btn_shape.get_local_mouse_position()
+			is_btn_shape_hovered = Rect2(Vector2.ZERO, btn_shape.size).has_point(local_mouse)
+			is_btn_shape_focused = btn_shape.has_focus()
+		else:
+			is_btn_shape_hovered = false
+			is_btn_shape_focused = false
+
+	var should_magnify: bool = is_customizing and (is_mouse_over_player or is_btn_shape_hovered or is_btn_shape_focused or is_shape_active)
 	if should_magnify != is_magnified:
 		set_magnified(should_magnify)
 
@@ -415,7 +514,20 @@ func _update_simulated_player_input(delta: float) -> void:
 
 func _on_btn_shape_hover(hovered: bool) -> void:
 	is_btn_shape_hovered = hovered
-	var should_magnify: bool = is_customizing and (is_mouse_over_player or is_btn_shape_hovered)
+	if not hovered:
+		is_shape_active = false
+		if is_instance_valid(btn_shape) and btn_shape.has_focus():
+			btn_shape.release_focus()
+			is_btn_shape_focused = false
+	var should_magnify: bool = is_customizing and (is_mouse_over_player or is_btn_shape_hovered or is_btn_shape_focused or is_shape_active)
+	if should_magnify != is_magnified:
+		set_magnified(should_magnify)
+
+func _on_btn_shape_focus(focused: bool) -> void:
+	is_btn_shape_focused = focused
+	if not focused:
+		is_shape_active = false
+	var should_magnify: bool = is_customizing and (is_mouse_over_player or is_btn_shape_hovered or is_btn_shape_focused or is_shape_active)
 	if should_magnify != is_magnified:
 		set_magnified(should_magnify)
 
@@ -438,6 +550,8 @@ func set_magnified(magnify: bool) -> void:
 
 	if magnification_tween and magnification_tween.is_valid():
 		magnification_tween.kill()
+
+	player_zoom_pos = Vector2(-70.0, _get_screen_center_y())
 
 	magnification_tween = create_tween().set_parallel(true)
 	if is_magnified:
@@ -808,13 +922,14 @@ func _enter_customization_view() -> void:
 		dir_shadow.visible = true
 
 	is_shape_active = false
-	set_magnified(is_btn_shape_hovered or is_mouse_over_player)
+	set_magnified(is_btn_shape_hovered or is_btn_shape_focused or is_mouse_over_player)
 
 func _on_back_to_main() -> void:
 	is_customizing = false
 	is_in_theme_menu = false
 	is_in_play_menu = false
 	is_btn_shape_hovered = false
+	is_btn_shape_focused = false
 	is_mouse_over_player = false
 	is_shape_active = false
 	set_magnified(false)

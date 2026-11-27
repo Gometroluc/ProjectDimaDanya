@@ -20,4 +20,3 @@ sources/0 = SubResource("TileSetAtlasSource_lpejj")
 z_index = -5
 tile_set = SubResource("TileSet_nyhde")
 script = ExtResource("2_paper_tm")
-color_key = "errorExtra"

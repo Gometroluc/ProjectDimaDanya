@@ -128,7 +128,9 @@ func _unhandled_input(event: InputEvent) -> void:
 						get_viewport().set_input_as_handled()
 						return
 
-	if event is InputEventKey and event.pressed and not event.echo:
+	elif event.is_action_pressed("ui_up") or event.is_action_pressed("ui_down") or event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right") or (event is InputEventJoypadMotion and abs(event.axis_value) > 0.45):
+		_ensure_button_focus()
+	elif event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_2:
 			var global = get_node_or_null("/root/Global")
 			if is_instance_valid(global) and global.has_method("cycle_theme"):

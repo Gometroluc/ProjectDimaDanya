@@ -1,18 +1,18 @@
 class_name InfiniteLevel
 extends Node2D
 
-var death_marker_scene = preload("res://Scenes/GameObjects/Environment/death_marker.tscn")
-var laser_scene = preload("res://Scenes/GameObjects/Hazards/Laser.tscn")
-var rotating_laser_scene = preload("res://Scenes/GameObjects/Hazards/RotatingLaser.tscn")
-var exploding_ball_scene = preload("res://Scenes/GameObjects/Hazards/exploding_ball.tscn")
-var jump_pad_scene = preload("res://Scenes/GameObjects/Pads/JumpPad.tscn")
-var bounce_pad_scene = preload("res://Scenes/GameObjects/Pads/BouncePad.tscn")
+var death_marker_scene: PackedScene = preload("res://Scenes/GameObjects/Environment/death_marker.tscn")
+var laser_scene: PackedScene = preload("res://Scenes/GameObjects/Hazards/Laser.tscn")
+var rotating_laser_scene: PackedScene = preload("res://Scenes/GameObjects/Hazards/RotatingLaser.tscn")
+var exploding_ball_scene: PackedScene = preload("res://Scenes/GameObjects/Hazards/exploding_ball.tscn")
+var jump_pad_scene: PackedScene = preload("res://Scenes/GameObjects/Pads/JumpPad.tscn")
+var bounce_pad_scene: PackedScene = preload("res://Scenes/GameObjects/Pads/BouncePad.tscn")
 var paper_lava_mat = preload("res://Assets/Textures/Paper/mat_paper_lava.tres")
 var paper_enemy_mat = preload("res://Assets/Textures/Paper/mat_paper_ball.tres")
 var hatch_shader = preload("res://Shaders/hatch_pattern.gdshader")
 var laser_sfx_stream = preload("res://Assets/Sounds/dash.wav")
 
-var touch_manager_path = preload("res://Scenes/UI/TouchManager.tscn")
+var touch_manager_path: PackedScene = preload("res://Scenes/UI/TouchManager.tscn")
 
 @onready var death_markers_container: CanvasLayer = get_node_or_null("DeathMarkers")
 @onready var pause_ui: CanvasLayer = $PauseUI
@@ -27,6 +27,9 @@ var projectiles_root: Node2D = null
 var border_line: Line2D = null
 var border_shadow_line: Line2D = null
 var hazards_container: Node2D = null
+
+var telegraph_layer_roots: Dictionary = {}
+var scene_layer_cache: Dictionary = {}
 
 var survival_time: float = 0.0
 var has_started: bool = false
@@ -129,6 +132,7 @@ func _setup_arena_layers() -> void:
 	telegraphs_root = Node2D.new()
 	telegraphs_root.name = "TelegraphsRoot"
 	arena_canvas.add_child(telegraphs_root)
+	telegraph_layer_roots[129] = telegraphs_root
 
 	projectiles_canvas = CanvasLayer.new()
 	projectiles_canvas.name = "ProjectilesCanvas"
@@ -143,6 +147,47 @@ func _setup_arena_layers() -> void:
 	hazards_container = Node2D.new()
 	hazards_container.name = "HazardsContainer"
 	add_child(hazards_container)
+
+func _get_scene_canvas_layer(packed_scene: PackedScene, fallback_layer: int = 131) -> int:
+	if packed_scene == null:
+		return fallback_layer
+	if scene_layer_cache.has(packed_scene):
+		return scene_layer_cache[packed_scene]
+
+	var detected_layer: int = fallback_layer
+	var state := packed_scene.get_state()
+	for node_idx in range(state.get_node_count()):
+		var node_type := String(state.get_node_type(node_idx))
+		if node_type == "CanvasLayer":
+			var found_layer := 1
+			for prop_idx in range(state.get_node_property_count(node_idx)):
+				if String(state.get_node_property_name(node_idx, prop_idx)) == "layer":
+					found_layer = int(state.get_node_property_value(node_idx, prop_idx))
+					break
+			detected_layer = found_layer
+			break
+
+	scene_layer_cache[packed_scene] = detected_layer
+	return detected_layer
+
+func _get_telegraph_root_for_layer(target_layer: int) -> Node2D:
+	if telegraph_layer_roots.has(target_layer):
+		var existing = telegraph_layer_roots[target_layer]
+		if is_instance_valid(existing):
+			return existing
+
+	var cl := CanvasLayer.new()
+	cl.name = "TelegraphsCanvas_%d" % target_layer
+	cl.layer = target_layer
+	cl.follow_viewport_enabled = true
+	add_child(cl)
+
+	var root := Node2D.new()
+	root.name = "TelegraphsRoot_%d" % target_layer
+	cl.add_child(root)
+
+	telegraph_layer_roots[target_layer] = root
+	return root
 
 func _setup_boundary_walls() -> void:
 	var walls_root = StaticBody2D.new()
@@ -168,13 +213,13 @@ func _setup_boundary_walls() -> void:
 
 func _setup_timer_and_ui() -> void:
 	if not timer_hud:
-		var timer_scene = preload("res://Scenes/UI/LevelTimerHUD.tscn")
+		var timer_scene: PackedScene = preload("res://Scenes/UI/LevelTimerHUD.tscn")
 		timer_hud = timer_scene.instantiate()
 		add_child(timer_hud)
 		timer_hud.set_points(0)
 
 	if not complete_ui:
-		var complete_scene = preload("res://Scenes/UI/LevelCompleteUI.tscn")
+		var complete_scene: PackedScene = preload("res://Scenes/UI/LevelCompleteUI.tscn")
 		complete_ui = complete_scene.instantiate()
 		add_child(complete_ui)
 
@@ -374,7 +419,7 @@ func _process(delta: float) -> void:
 	pad_event_timer -= delta
 	if pad_event_timer <= 0.0:
 		_spawn_helpful_pad()
-		pad_event_timer = randf_range(2.4, 3.8)
+		pad_event_timer = randf_range(2.8, 4.3)
 
 	_update_pits(delta, player)
 	_update_telegraphs(delta)
@@ -491,7 +536,7 @@ func _spawn_floor_opening(diff: float, ramp: float, player: Node2D) -> void:
 
 	var warn_dur = clampf(2.15 - (diff - 1.0) * 0.16, 1.20, 2.15)
 	var open_dur = 0.28
-	var hold_dur = clampf(2.5 + (diff - 1.0) * 0.35, 2.5, 4.2)
+	var hold_dur = clampf(3.0 + (diff - 1.0) * 0.40, 3.0, 4.8)
 	var close_dur = 0.42
 
 	var root = Node2D.new()
@@ -511,7 +556,7 @@ func _spawn_floor_opening(diff: float, ramp: float, player: Node2D) -> void:
 	root.add_child(warn_poly)
 
 	var warn_outline = Line2D.new()
-	warn_outline.width = 1.2
+	warn_outline.width = 1.0
 	warn_outline.closed = true
 	warn_outline.points = full_pts
 	root.add_child(warn_outline)
@@ -587,9 +632,9 @@ func _style_pit_nodes(p: Dictionary) -> void:
 			warn_poly.material = null
 			warn_poly.color = Color(haz_col.r, haz_col.g, haz_col.b, 0.14)
 	if is_instance_valid(warn_outline):
+		warn_outline.width = 1.0
 		if is_paper:
 			warn_outline.material = null
-			warn_outline.width = 1.6
 			warn_outline.joint_mode = Line2D.LINE_JOINT_SHARP
 			warn_outline.sharp_limit = 3.0
 			warn_outline.begin_cap_mode = Line2D.LINE_CAP_NONE
@@ -598,12 +643,10 @@ func _style_pit_nodes(p: Dictionary) -> void:
 			warn_outline.default_color = Color(pit_line_col.r, pit_line_col.g, pit_line_col.b, 0.95)
 		elif is_hatch:
 			warn_outline.material = _get_preview_line_hatch_mat()
-			warn_outline.width = 1.6
 			warn_outline.joint_mode = Line2D.LINE_JOINT_ROUND
 			warn_outline.default_color = Color(haz_col.r, haz_col.g, haz_col.b, 0.90)
 		else:
 			warn_outline.material = null
-			warn_outline.width = 1.2
 			warn_outline.joint_mode = Line2D.LINE_JOINT_ROUND
 			warn_outline.default_color = Color(haz_col.r, haz_col.g, haz_col.b, 0.78)
 
@@ -641,6 +684,7 @@ func _style_telegraph_node(node: Node) -> void:
 		line_mat = paper_enemy_mat
 	for child in node.get_children():
 		if child is Line2D:
+			child.width = 1.0
 			child.material = line_mat
 			if is_paper or is_pad:
 				child.joint_mode = Line2D.LINE_JOINT_SHARP
@@ -675,6 +719,7 @@ func _build_sketched_segment(pa: Vector2, pb: Vector2, phase: float = 0.0) -> Pa
 func _update_pits(delta: float, player: Node2D) -> void:
 	var is_paper = _is_paper_style()
 	var is_hatch = _is_hatch_style() and not is_paper
+
 	for i in range(active_pits.size() - 1, -1, -1):
 		var p = active_pits[i]
 		p["timer"] += delta
@@ -734,21 +779,14 @@ func _update_pits(delta: float, player: Node2D) -> void:
 				active_pits.remove_at(i)
 				continue
 
-		if p["open_ratio"] > 0.42 and is_instance_valid(player):
-			var is_airborne = player.is_jumping or player.is_dashing
-			if "fsm" in player and player.fsm and player.fsm.current_state:
-				var st = player.fsm.current_state.name.to_lower()
-				if st == "jumped" or st == "dash" or st == "bounced":
-					is_airborne = true
-			if not player.dead and not is_airborne:
-				if not _is_player_on_active_pad(player) and not (player.has_method("check_collisions") and player.check_collisions()):
-					var local_pt = player.global_position - p["center"]
-					var pts: PackedVector2Array = p["current_pts"]
-					if pts.size() >= 3:
-						var shrunk = Geometry2D.offset_polygon(pts, -3.5)
-						var check_poly = shrunk[0] if not shrunk.is_empty() else pts
-						if Geometry2D.is_point_in_polygon(local_pt, check_poly):
-							player.kill()
+		if p["open_ratio"] > 0.42 and is_instance_valid(player) and not player.dead and not player.is_jumping and not player.is_dashing:
+			var local_pt = player.global_position - p["center"]
+			var pts: PackedVector2Array = p["current_pts"]
+			if pts.size() >= 3:
+				var shrunk = Geometry2D.offset_polygon(pts, -4.5)
+				var check_poly = shrunk[0] if not shrunk.is_empty() else pts
+				if Geometry2D.is_point_in_polygon(local_pt, check_poly):
+					player.kill()
 
 func _refresh_pit_open_geometry(p: Dictionary) -> void:
 	var pts = _build_pit_polygon(p["shape_params"], p["open_ratio"])
@@ -831,13 +869,14 @@ func _spawn_snap_laser_telegraph(diff: float, ramp: float, player: Node2D) -> vo
 	var pb = target + dir * half_len
 
 	var warn_dur = clampf(1.90 - (diff - 1.0) * 0.14, 1.05, 1.90)
-	var active_dur = randf_range(1.6, 2.3)
+	var active_dur = randf_range(2.6, 3.5)
 
+	var target_layer := _get_scene_canvas_layer(laser_scene, 132)
 	var node = Node2D.new()
-	telegraphs_root.add_child(node)
+	_get_telegraph_root_for_layer(target_layer).add_child(node)
 
 	var line = Line2D.new()
-	line.width = 1.7 if _is_paper_style() else 1.4
+	line.width = 1.0
 	line.points = _build_sketched_segment(pa, pb)
 	node.add_child(line)
 
@@ -884,11 +923,12 @@ func _spawn_sweeping_laser_telegraph(diff: float, ramp: float) -> void:
 	var vel = sweep_dir * sweep_speed
 
 	var warn_dur = clampf(1.85 - (diff - 1.0) * 0.13, 1.05, 1.85)
+	var target_layer := _get_scene_canvas_layer(laser_scene, 132)
 	var node = Node2D.new()
-	telegraphs_root.add_child(node)
+	_get_telegraph_root_for_layer(target_layer).add_child(node)
 
 	var line = Line2D.new()
-	line.width = 1.75 if _is_paper_style() else 1.5
+	line.width = 1.0
 	line.points = _build_sketched_segment(pa, pb)
 	node.add_child(line)
 
@@ -896,7 +936,7 @@ func _spawn_sweeping_laser_telegraph(diff: float, ramp: float) -> void:
 	var dir_n = sweep_dir
 	var perp = beam_dir
 	var arrow = Line2D.new()
-	arrow.width = 1.5 if _is_paper_style() else 1.3
+	arrow.width = 1.0
 	arrow.points = PackedVector2Array([
 		mid + dir_n * 3.0 + perp * 3.5,
 		mid + dir_n * 8.0,
@@ -917,7 +957,7 @@ func _spawn_sweeping_laser_telegraph(diff: float, ramp: float) -> void:
 		"vel": vel,
 		"timer": 0.0,
 		"duration": warn_dur,
-		"active_dur": 1.95
+		"active_dur": 2.9
 	})
 
 func _spawn_rotating_laser_telegraph(diff: float, ramp: float) -> void:
@@ -937,9 +977,10 @@ func _spawn_rotating_laser_telegraph(diff: float, ramp: float) -> void:
 	var init_deg = randf_range(0.0, 360.0)
 	var warn_dur = clampf(1.90 - (diff - 1.0) * 0.12, 1.10, 1.90)
 
+	var target_layer := _get_scene_canvas_layer(rotating_laser_scene, 132)
 	var node = Node2D.new()
 	node.position = pos
-	telegraphs_root.add_child(node)
+	_get_telegraph_root_for_layer(target_layer).add_child(node)
 
 	var hub_dot = Polygon2D.new()
 	hub_dot.polygon = _make_circle_poly(3.2, 12)
@@ -949,7 +990,7 @@ func _spawn_rotating_laser_telegraph(diff: float, ramp: float) -> void:
 	for i in range(arms):
 		var a = deg_to_rad(init_deg) + (float(i) / float(arms)) * TAU
 		var l = Line2D.new()
-		l.width = 1.65 if _is_paper_style() else 1.4
+		l.width = 1.0
 		l.points = _build_sketched_segment(Vector2.ZERO, Vector2.from_angle(a) * arm_len, float(i) * 1.3)
 		node.add_child(l)
 		arm_lines.append(l)
@@ -969,7 +1010,7 @@ func _spawn_rotating_laser_telegraph(diff: float, ramp: float) -> void:
 		"init_deg": init_deg,
 		"timer": 0.0,
 		"duration": warn_dur,
-		"active_dur": randf_range(4.2, 5.8)
+		"active_dur": randf_range(5.8, 7.6)
 	})
 
 func _update_telegraphs(delta: float) -> void:
@@ -1160,6 +1201,8 @@ func _spawn_exploding_ball_wave(diff: float, ramp: float, player: Node2D) -> voi
 		Vector2(150.0, 120.0)
 	]
 
+	var ball_layer := _get_scene_canvas_layer(exploding_ball_scene, 130)
+
 	for i in range(count):
 		var dest = Vector2(randf_range(-88.0, 88.0), randf_range(-42.0, 42.0))
 		var found_spot = false
@@ -1190,7 +1233,7 @@ func _spawn_exploding_ball_wave(diff: float, ramp: float, player: Node2D) -> voi
 
 		var node = Node2D.new()
 		node.position = dest
-		telegraphs_root.add_child(node)
+		_get_telegraph_root_for_layer(ball_layer).add_child(node)
 
 		var circle_pts = _make_circle_poly(26.0, 24)
 		var fill = Polygon2D.new()
@@ -1199,7 +1242,7 @@ func _spawn_exploding_ball_wave(diff: float, ramp: float, player: Node2D) -> voi
 		node.add_child(fill)
 
 		var ring = Line2D.new()
-		ring.width = 1.75 if _is_paper_style() else 1.5
+		ring.width = 1.0
 		ring.closed = true
 		ring.points = circle_pts
 		node.add_child(ring)
@@ -1236,6 +1279,7 @@ func _activate_ball_from_telegraph(tg: Dictionary) -> void:
 		var fill_col = _get_lava_color() if is_paper else haz_col
 		for child in preview_node.get_children():
 			if child is Line2D:
+				child.width = 1.0
 				child.default_color = Color(haz_col.r, haz_col.g, haz_col.b, 0.78 if is_paper else (0.80 if is_hatch else 0.55))
 			elif child is Polygon2D:
 				if child.name == "PreviewFill":
@@ -1280,6 +1324,8 @@ func _spawn_incoming_shard_wave(diff: float, ramp: float, player: Node2D) -> voi
 	if survival_time > 92.0 and randf() < 0.28:
 		count = 3
 
+	var shard_layer := projectiles_canvas.layer if is_instance_valid(projectiles_canvas) else 131
+
 	for _i in range(count):
 		var edge = randi() % 4
 		var spawn_pos = Vector2.ZERO
@@ -1305,11 +1351,11 @@ func _spawn_incoming_shard_wave(diff: float, ramp: float, player: Node2D) -> voi
 
 		var node = Node2D.new()
 		node.position = spawn_pos
-		telegraphs_root.add_child(node)
+		_get_telegraph_root_for_layer(shard_layer).add_child(node)
 
 		var perp = Vector2(-dir.y, dir.x)
 		var chevron = Line2D.new()
-		chevron.width = 1.75 if _is_paper_style() else 1.5
+		chevron.width = 1.0
 		chevron.points = PackedVector2Array([
 			dir * 2.0 + perp * 4.5,
 			dir * 8.5,
@@ -1318,7 +1364,7 @@ func _spawn_incoming_shard_wave(diff: float, ramp: float, player: Node2D) -> voi
 		node.add_child(chevron)
 
 		var guide = Line2D.new()
-		guide.width = 1.45 if _is_paper_style() else 1.2
+		guide.width = 1.0
 		guide.points = _build_sketched_segment(dir * 9.0, dir * 28.0)
 		node.add_child(guide)
 
@@ -1332,7 +1378,7 @@ func _spawn_incoming_shard_wave(diff: float, ramp: float, player: Node2D) -> voi
 			"vel": dir * spd,
 			"timer": 0.0,
 			"duration": warn_dur,
-			"active_dur": 4.2
+			"active_dur": 4.7
 		})
 
 func _activate_shard_from_telegraph(tg: Dictionary) -> void:
@@ -1451,16 +1497,19 @@ func _spawn_helpful_pad() -> void:
 			pos = cand
 			break
 
-	var is_jump = randf() < 0.78
+	var is_jump = randf() < 0.68
 	var rot = 0.0 if is_jump else randf_range(0.0, TAU)
 	_spawn_pad_preview(pos, is_jump, rot)
 
 func _spawn_pad_preview(pos: Vector2, is_jump: bool, rot: float) -> void:
+	var pad_scene: PackedScene = jump_pad_scene if is_jump else bounce_pad_scene
+	var target_layer := _get_scene_canvas_layer(pad_scene, 129)
+
 	var node = Node2D.new()
 	node.position = pos
 	node.rotation = rot
 	node.set_meta("is_pad_preview", true)
-	telegraphs_root.add_child(node)
+	_get_telegraph_root_for_layer(target_layer).add_child(node)
 
 	var pad_col = _get_pad_color()
 	var is_paper = _is_paper_style()
@@ -1471,7 +1520,7 @@ func _spawn_pad_preview(pos: Vector2, is_jump: bool, rot: float) -> void:
 	var outline = Line2D.new()
 	outline.name = "PreviewOutline"
 	outline.closed = true
-	outline.width = 1.4
+	outline.width = 1.0
 
 	if is_jump:
 		var pts = PackedVector2Array()
@@ -1482,13 +1531,6 @@ func _spawn_pad_preview(pos: Vector2, is_jump: bool, rot: float) -> void:
 			pts.append(Vector2(cos(a) * r, sin(a) * r))
 		fill_poly.polygon = pts
 		outline.points = pts
-
-		var icon = Line2D.new()
-		icon.name = "PadIcon"
-		icon.points = PackedVector2Array([Vector2(-4.0, 2.0), Vector2(0.0, -3.0), Vector2(4.0, 2.0)])
-		icon.width = 1.2
-		icon.default_color = pad_col
-		node.add_child(icon)
 	else:
 		var hw = 16.0
 		var hh = 1.5
@@ -1532,6 +1574,18 @@ func _spawn_pad_preview(pos: Vector2, is_jump: bool, rot: float) -> void:
 		"rot": rot
 	})
 
+func _get_pad_visual_nodes(pad_node: Node2D) -> Array[CanvasItem]:
+	var visuals: Array[CanvasItem] = []
+	var pad_canvas = pad_node.get_node_or_null("PadCanvas")
+	if is_instance_valid(pad_canvas):
+		for child in pad_canvas.get_children():
+			if child is CanvasItem:
+				visuals.append(child)
+	for child in pad_node.get_children():
+		if child is CanvasItem:
+			visuals.append(child)
+	return visuals
+
 func _activate_pad_from_telegraph(tg: Dictionary) -> void:
 	if active_pads.size() >= 5:
 		return
@@ -1543,13 +1597,15 @@ func _activate_pad_from_telegraph(tg: Dictionary) -> void:
 	hazards_container.add_child(pad)
 	_play_sfx_sweep(0.92, 1.58, 0.16, -15.0, Tween.TRANS_BACK, Tween.EASE_OUT)
 
-	var poly = pad.get_node_or_null("PadCanvas/Polygon")
-	if is_instance_valid(poly):
-		poly.scale = Vector2.ZERO
-		poly.modulate.a = 0.0
-		var tw = create_tween().set_parallel(true).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
-		tw.tween_property(poly, "scale", Vector2.ONE, 0.34)
-		tw.tween_property(poly, "modulate:a", 1.0, 0.26)
+	var visuals = _get_pad_visual_nodes(pad)
+	if not visuals.is_empty():
+		var tw = pad.create_tween().set_parallel(true).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+		for v in visuals:
+			if v is Node2D:
+				v.scale = Vector2.ZERO
+				tw.tween_property(v, "scale", Vector2.ONE, 0.34)
+			v.modulate.a = 0.0
+			tw.tween_property(v, "modulate:a", 1.0, 0.26)
 
 	active_pads.append({
 		"node": pad,
@@ -1572,11 +1628,13 @@ func _update_active_pads(delta: float) -> void:
 			p["closing"] = true
 			node.monitoring = false
 			node.monitorable = false
-			var poly = node.get_node_or_null("PadCanvas/Polygon")
-			if is_instance_valid(poly):
-				var tw = create_tween().set_parallel(true).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_BACK)
-				tw.tween_property(poly, "scale", Vector2.ZERO, 0.40)
-				tw.tween_property(poly, "modulate:a", 0.0, 0.36)
+			var visuals = _get_pad_visual_nodes(node)
+			if not visuals.is_empty():
+				var tw = node.create_tween().set_parallel(true).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_BACK)
+				for v in visuals:
+					if v is Node2D:
+						tw.tween_property(v, "scale", Vector2.ZERO, 0.40)
+					tw.tween_property(v, "modulate:a", 0.0, 0.36)
 
 		if p["timer"] >= p["duration"]:
 			node.queue_free()
@@ -1686,9 +1744,12 @@ func start_custom_player_death(dead_player: Player) -> bool:
 
 	if is_instance_valid(dead_player):
 		if is_instance_valid(dead_player.visuals):
-			var dissolve_tw = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS).set_parallel(true)
-			dissolve_tw.tween_property(dead_player.visuals, "scale", Vector2.ZERO, 0.70).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-			dissolve_tw.tween_property(dead_player.visuals, "modulate:a", 0.0, 0.70).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			var death_tw = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+			var tilt_dir = -1.0 if dead_player.velocity.x < 0.0 else 1.0
+			death_tw.tween_property(dead_player.visuals, "scale", Vector2(1.16, 0.84), 0.10).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			death_tw.parallel().tween_property(dead_player.visuals, "rotation", dead_player.visuals.rotation + tilt_dir * 0.28, 0.10).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			death_tw.tween_property(dead_player.visuals, "scale", Vector2.ZERO, 0.48).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+			death_tw.parallel().tween_property(dead_player.visuals, "modulate:a", 0.0, 0.48).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		if is_instance_valid(dead_player.foreground_visuals):
 			dead_player.foreground_visuals.visible = false
 
@@ -1757,8 +1818,8 @@ func _clear_all_active_hazards() -> void:
 	active_rotating_lasers.clear()
 
 	for s in active_shards:
-		if is_instance_valid(s.get("node", null)):
-			s["node"].queue_free()
+		if is_instance_valid(s.get("root", null)):
+			s["root"].queue_free()
 	active_shards.clear()
 
 	for b in get_tree().get_nodes_in_group("exploding_ball"):
@@ -1894,6 +1955,40 @@ func on_player_death_finished() -> bool:
 		return true
 	return false
 
+func _cycle_palette_on_retry() -> void:
+	for method_name in ["next_theme", "cycle_theme", "change_to_next_theme", "next_color_palette", "advance_theme", "randomize_theme"]:
+		if Global.has_method(method_name):
+			Global.call(method_name)
+			return
+
+	var theme_dict = null
+	for dict_prop in ["themes", "color_palettes", "palettes"]:
+		if dict_prop in Global and Global.get(dict_prop) is Dictionary:
+			theme_dict = Global.get(dict_prop)
+			break
+
+	if theme_dict != null and theme_dict.size() > 1:
+		var keys: Array = theme_dict.keys()
+		var cur_name = ""
+		for name_prop in ["current_theme", "current_theme_name", "theme_name", "selected_theme"]:
+			if name_prop in Global:
+				cur_name = str(Global.get(name_prop))
+				break
+		var idx := keys.find(cur_name)
+		var next_key = keys[(idx + 1) % keys.size()] if idx >= 0 else keys[randi() % keys.size()]
+		for setter_name in ["set_theme", "apply_theme", "select_theme", "load_theme"]:
+			if Global.has_method(setter_name):
+				Global.call(setter_name, next_key)
+				return
+		if "current_theme_colors" in Global and theme_dict[next_key] is Dictionary:
+			for name_prop in ["current_theme", "current_theme_name", "theme_name", "selected_theme"]:
+				if name_prop in Global:
+					Global.set(name_prop, next_key)
+			Global.current_theme_colors = theme_dict[next_key]
+			if Global.has_signal("theme_color_changed"):
+				for k in Global.current_theme_colors.keys():
+					Global.theme_color_changed.emit(k, Global.current_theme_colors[k])
+
 func reset_timer() -> void:
 	Engine.time_scale = 1.0
 	var cam = get_node_or_null("Camera")
@@ -1905,6 +2000,8 @@ func reset_timer() -> void:
 	has_started = false
 	is_game_over = false
 	_clear_all_active_hazards()
+	_cycle_palette_on_retry()
+	_refresh_all_visual_styles()
 	if is_instance_valid(timer_hud):
 		timer_hud.set_points(0)
 	_show_start_prompt()

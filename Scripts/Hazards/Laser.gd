@@ -18,9 +18,9 @@ extends Node2D
 		beam_width = val
 		_update_geometry()
 
-@export var max_vibration_amplitude: float = 4.5
-@export var vibration_duration: float = 0.4
-@export var vibration_frequency: float = 55.0
+@export var max_vibration_amplitude: float = 5.0
+@export var vibration_duration: float = 0.48
+@export var vibration_frequency: float = 62.0
 @export var color_override: Color = Color(0, 0, 0, 0):
 	set(val):
 		color_override = val
@@ -42,6 +42,9 @@ var time: float = 0.0
 var is_vibrating: bool = false
 var vibration_timer: float = 0.0
 var vibration_amplitude: float = 0.0
+var vibration_direction: float = 1.0
+var vibration_hit_t: float = 0.5
+
 var tracked_player: CharacterBody2D = null
 var prev_player_pos: Vector2 = Vector2.ZERO
 var has_prev_player_pos: bool = false
@@ -50,6 +53,21 @@ var last_trigger_time: float = -10.0
 var hatch_mat_beam: ShaderMaterial = null
 var hatch_mat_base: ShaderMaterial = null
 var hatch_mat_shadow: ShaderMaterial = null
+
+func _get_style_info() -> Dictionary:
+	var global_node = get_node_or_null("/root/Global")
+	var style := "default"
+	var is_hatch := false
+	if is_instance_valid(global_node):
+		if "current_style" in global_node and not global_node.current_style.is_empty():
+			style = global_node.current_style
+		is_hatch = (style == "hatched") or (global_node.has_method("is_hatch_theme") and global_node.is_hatch_theme())
+	return {
+		"global": global_node,
+		"style": style,
+		"is_paper": style == "paper",
+		"is_hatch": is_hatch
+	}
 
 func _create_circle_polygon(radius: float, point_count: int = 12) -> PackedVector2Array:
 	var pts = PackedVector2Array()
@@ -79,11 +97,11 @@ func _ready() -> void:
 	_sync_nodes()
 	_update_emitter_shapes()
 	_update_geometry()
-	
+
 	if not Engine.is_editor_hint():
 		if is_instance_valid(area):
 			area.body_entered.connect(_on_body_entered)
-			
+
 		var global_node = get_node_or_null("/root/Global")
 		if is_instance_valid(global_node):
 			if global_node.has_signal("theme_color_changed"):
@@ -109,12 +127,10 @@ func _sync_nodes() -> void:
 
 	var visuals = get_node_or_null("LaserCanvas/Visuals")
 	if is_instance_valid(visuals):
-		var old_sg = visuals.get_node_or_null("ShadowGroup")
-		if is_instance_valid(old_sg):
-			old_sg.queue_free()
-		var old_bs = visuals.get_node_or_null("BeamShadow")
-		if is_instance_valid(old_bs):
-			old_bs.queue_free()
+		for legacy_name in ["ShadowGroup", "BeamShadow"]:
+			var legacy = visuals.get_node_or_null(legacy_name)
+			if is_instance_valid(legacy):
+				legacy.queue_free()
 		if not is_instance_valid(laser_shadow):
 			laser_shadow = visuals.get_node_or_null("LaserShadow")
 			if not is_instance_valid(laser_shadow):
@@ -133,12 +149,12 @@ func _update_geometry() -> void:
 		emitter_b = get_node_or_null("LaserCanvas/Visuals/EmitterB")
 	if not is_instance_valid(collision_shape):
 		collision_shape = get_node_or_null("Area2D/CollisionShape2D")
-		
+
 	if is_instance_valid(emitter_a):
 		emitter_a.position = point_a
 	if is_instance_valid(emitter_b):
 		emitter_b.position = point_b
-		
+
 	if is_instance_valid(collision_shape):
 		var length = point_a.distance_to(point_b)
 		var center = (point_a + point_b) * 0.5
@@ -150,9 +166,14 @@ func _update_geometry() -> void:
 			rect = RectangleShape2D.new()
 			collision_shape.shape = rect
 		rect.size = Vector2(length, maxf(beam_width + 2.0, 3.5) / 3.0)
-		
+
 	_update_emitter_shapes()
 	_generate_beam_mesh()
+
+func _compute_pluck_envelope(t: float, hit_t: float) -> float:
+	if t <= hit_t:
+		return sin((t / maxf(hit_t, 0.001)) * (PI * 0.5))
+	return sin(((1.0 - t) / maxf(1.0 - hit_t, 0.001)) * (PI * 0.5))
 
 func _generate_beam_mesh() -> void:
 	if not is_instance_valid(beam_outer):
@@ -161,26 +182,46 @@ func _generate_beam_mesh() -> void:
 		beam_core = get_node_or_null("LaserCanvas/Visuals/BeamCore")
 	if not is_instance_valid(beam_outer) or not is_instance_valid(beam_core):
 		return
-		
-	var segments = 16
+
+	var segments = 24
 	var pts = PackedVector2Array()
-	var normal = (point_b - point_a).normalized().orthogonal()
-	var decay = 0.0
+	var beam_dir = (point_b - point_a).normalized()
+	if beam_dir == Vector2.ZERO:
+		beam_dir = Vector2.RIGHT
+	var normal = beam_dir.orthogonal()
+
+	var style_info = _get_style_info()
+	var is_paper: bool = style_info["is_paper"]
+	var is_hatch: bool = style_info["is_hatch"]
+
+	var vib_progress := 0.0
+	var env_fundamental := 0.0
+	var env_harmonic_2 := 0.0
+	var env_harmonic_3 := 0.0
+	var freq_effective := vibration_frequency
+
 	if is_vibrating:
-		var progress = clampf(vibration_timer / vibration_duration, 0.0, 1.0)
-		decay = pow(1.0 - progress, 1.8) * vibration_amplitude
-		
-	var global_node = get_node_or_null("/root/Global")
-	var is_paper = is_instance_valid(global_node) and "current_style" in global_node and global_node.current_style == "paper"
-	var is_hatch = is_instance_valid(global_node) and ((global_node.current_style == "hatched") or (global_node.has_method("is_hatch_theme") and global_node.is_hatch_theme()))
-	
+		vib_progress = clampf(vibration_timer / maxf(vibration_duration, 0.001), 0.0, 1.0)
+		# Exponential-style damping: fast initial whip that settles into a taut ring
+		env_fundamental = pow(1.0 - vib_progress, 2.1) * vibration_amplitude
+		env_harmonic_2 = pow(1.0 - vib_progress, 3.6) * vibration_amplitude * 0.34
+		env_harmonic_3 = pow(1.0 - vib_progress, 5.2) * vibration_amplitude * 0.15
+		# Slight pitch rise at maximum stretch that relaxes as amplitude decays
+		freq_effective = vibration_frequency * (1.0 + 0.16 * (1.0 - vib_progress))
+
 	for i in range(segments + 1):
 		var t = float(i) / float(segments)
 		var pt = point_a.lerp(point_b, t)
 		var envelope = sin(t * PI)
 		var wave = 0.0
+
 		if is_vibrating:
-			wave = envelope * sin(vibration_timer * vibration_frequency) * decay
+			var pluck_env = _compute_pluck_envelope(t, vibration_hit_t)
+			var mode_1 = pluck_env * sin(vibration_timer * freq_effective) * env_fundamental
+			var mode_2 = sin(t * TAU) * sin(vibration_timer * freq_effective * 2.04) * env_harmonic_2
+			var mode_3 = sin(t * PI * 3.0) * sin(vibration_timer * freq_effective * 3.08) * env_harmonic_3
+			wave = vibration_direction * (mode_1 + mode_2 + mode_3)
+
 		var idle = 0.0
 		if is_paper:
 			var sketch_wobble = sin(t * 14.0 + 1.2) * 0.4 + sin(t * 27.0 + 0.5) * 0.25
@@ -191,10 +232,11 @@ func _generate_beam_mesh() -> void:
 			var pulse = sin(time * 4.0 + t * PI) * 0.25
 			idle = envelope * (ink_wobble + pulse)
 		else:
-			idle = envelope * sin(t * PI * 2.0 + time * 12.0) * 0.35
+			idle = envelope * sin(t * TAU + time * 12.0) * 0.35
+
 		pt += normal * (wave + idle)
 		pts.append(pt)
-		
+
 	var ep_offset = Vector2(3.0, 3.0).rotated(-rotation)
 	var s_width = maxf(beam_width * 2.2, 2.2) if is_paper else (maxf(beam_width * 1.8, 2.0) if is_hatch else maxf(beam_width * 1.6, 1.8))
 	var half_w = s_width * 0.5
@@ -260,25 +302,25 @@ func _process(delta: float) -> void:
 			point_b = marker_b.position
 			_update_geometry()
 		return
-		
+
 	if is_vibrating:
 		vibration_timer += delta
 		if vibration_timer >= vibration_duration:
 			is_vibrating = false
 			vibration_timer = 0.0
 			vibration_amplitude = 0.0
-			
+
 	_generate_beam_mesh()
 
 func _physics_process(_delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
-		
+
 	if not is_instance_valid(tracked_player):
 		tracked_player = get_tree().get_first_node_in_group("player") as CharacterBody2D
 		if not is_instance_valid(tracked_player):
 			return
-			
+
 	var curr_pos = tracked_player.global_position
 	if "dead" in tracked_player and tracked_player.dead:
 		prev_player_pos = curr_pos
@@ -299,27 +341,38 @@ func _physics_process(_delta: float) -> void:
 		var b_glob = to_global(point_b)
 		var intersect = Geometry2D.segment_intersects_segment(a_glob, b_glob, prev_player_pos, curr_pos)
 		if intersect != null:
-			_handle_player_collision(tracked_player)
+			var travel_vec = curr_pos - prev_player_pos
+			_handle_player_collision(tracked_player, intersect, travel_vec)
 		prev_player_pos = curr_pos
 
 func _on_body_entered(body: Node2D) -> void:
 	if "dead" in body and body.dead:
 		return
 	if body.is_in_group("player") or body.name.begins_with("Player") or body is CharacterBody2D:
-		_handle_player_collision(body)
+		var a_glob = to_global(point_a)
+		var b_glob = to_global(point_b)
+		var hit_pt = Geometry2D.get_closest_point_to_segment(body.global_position, a_glob, b_glob)
+		var travel_vec := Vector2.ZERO
+		if body == tracked_player and has_prev_player_pos and prev_player_pos != body.global_position:
+			travel_vec = body.global_position - prev_player_pos
+		elif "velocity" in body and body.velocity.length_squared() > 1.0:
+			travel_vec = body.velocity
+		else:
+			travel_vec = body.global_position - hit_pt
+		_handle_player_collision(body, hit_pt, travel_vec)
 
-func _handle_player_collision(player: Node2D) -> void:
+func _handle_player_collision(player: Node2D, hit_world_pos: Vector2 = Vector2.INF, travel_vec: Vector2 = Vector2.ZERO) -> void:
 	if not is_instance_valid(player):
 		return
 	if "dead" in player and player.dead:
 		return
 	if "is_preview" in player and player.is_preview:
 		return
-		
+
 	if time - last_trigger_time < (vibration_duration + 0.3):
 		return
 	last_trigger_time = time
-	
+
 	var is_jumping_over: bool = false
 	if "is_jumping" in player and player.is_jumping:
 		if "fsm" in player and is_instance_valid(player.fsm) and player.fsm.current_state:
@@ -328,21 +381,43 @@ func _handle_player_collision(player: Node2D) -> void:
 				is_jumping_over = true
 		else:
 			is_jumping_over = true
-			
+
 	if is_jumping_over:
 		_play_pass_sound()
 	else:
-		trigger_vibration()
+		var speed_scale := 1.0
+		if "velocity" in player:
+			speed_scale = clampf(player.velocity.length() / 120.0, 0.78, 1.35)
+		trigger_vibration(hit_world_pos, travel_vec, speed_scale)
 		has_prev_player_pos = false
 		if player.has_method("kill"):
 			player.kill()
 		elif "fsm" in player and is_instance_valid(player.fsm) and "dead" in player.fsm:
 			player.fsm.change_state(player.fsm.dead)
 
-func trigger_vibration() -> void:
+func trigger_vibration(hit_world_pos: Vector2 = Vector2.INF, travel_dir: Vector2 = Vector2.ZERO, intensity_scale: float = 1.0) -> void:
 	is_vibrating = true
 	vibration_timer = 0.0
-	vibration_amplitude = max_vibration_amplitude
+	vibration_amplitude = max_vibration_amplitude * intensity_scale
+
+	var ab = point_b - point_a
+	var ab_len_sq = ab.length_squared()
+	if hit_world_pos != Vector2.INF and ab_len_sq > 0.001:
+		var local_hit = to_local(hit_world_pos)
+		var raw_t = (local_hit - point_a).dot(ab) / ab_len_sq
+		vibration_hit_t = clampf(raw_t, 0.12, 0.88)
+	else:
+		vibration_hit_t = 0.5
+
+	var normal = ab.normalized().orthogonal()
+	if normal == Vector2.ZERO:
+		normal = Vector2.DOWN
+	if travel_dir.length_squared() > 0.0001:
+		var local_dir = to_local(global_position + travel_dir) - to_local(global_position)
+		var proj = local_dir.dot(normal)
+		vibration_direction = -1.0 if proj < 0.0 else 1.0
+	else:
+		vibration_direction = 1.0
 
 func _play_pass_sound() -> void:
 	var dash_snd = load("res://Assets/Sounds/dash.wav")
@@ -379,8 +454,10 @@ func _get_laser_color(base_color: Color) -> Color:
 	return base_color
 
 func _apply_color(color_key: String, color: Color) -> void:
-	var global_node = get_node_or_null("/root/Global")
-	var current_s = global_node.current_style if is_instance_valid(global_node) and "current_style" in global_node else "default"
+	var style_info = _get_style_info()
+	var current_s: String = style_info["style"]
+	var is_hatch: bool = style_info["is_hatch"]
+
 	if current_s == "paper":
 		if color_key == "error":
 			var eff_col = _get_laser_color(color)
@@ -392,11 +469,8 @@ func _apply_color(color_key: String, color: Color) -> void:
 				beam_core.default_color = Color(eff_col.r, eff_col.g, eff_col.b, 0.98)
 			for emitter in [emitter_a, emitter_b]:
 				if is_instance_valid(emitter) and emitter.has_node("Core"):
-					var c = emitter.get_node("Core") as Polygon2D
-					if is_instance_valid(c):
-						c.color = eff_col
+					emitter.get_node("Core").color = eff_col
 		return
-	var is_hatch = (current_s == "hatched") or (is_instance_valid(global_node) and global_node.has_method("is_hatch_theme") and global_node.is_hatch_theme())
 
 	if current_s == "default":
 		if color_key == "error":
@@ -416,38 +490,30 @@ func _apply_color(color_key: String, color: Color) -> void:
 	if color_key == "error":
 		var eff_col = _get_laser_color(color)
 		if is_instance_valid(beam_outer):
-			var a = 0.95 if is_hatch else 0.5
-			beam_outer.default_color = Color(eff_col.r, eff_col.g, eff_col.b, a)
+			beam_outer.default_color = Color(eff_col.r, eff_col.g, eff_col.b, 0.95 if is_hatch else 0.5)
 		if is_instance_valid(beam_core):
 			beam_core.default_color = Color(eff_col.r, eff_col.g, eff_col.b, 0.95)
-		if is_instance_valid(emitter_a) and emitter_a.has_node("Core"):
-			emitter_a.get_node("Core").color = eff_col
-		if is_instance_valid(emitter_b) and emitter_b.has_node("Core"):
-			emitter_b.get_node("Core").color = eff_col
+		for emitter in [emitter_a, emitter_b]:
+			if is_instance_valid(emitter) and emitter.has_node("Core"):
+				emitter.get_node("Core").color = eff_col
 	elif color_key == "errorExtra":
 		if not is_hatch and is_instance_valid(beam_core):
 			var eff_col = _get_laser_color(color)
 			beam_core.default_color = Color(eff_col.r, eff_col.g, eff_col.b, 0.95)
 	elif color_key == "subAlt":
-		if is_instance_valid(emitter_a) and emitter_a.has_node("Base"):
-			emitter_a.get_node("Base").color = color
-		if is_instance_valid(emitter_b) and emitter_b.has_node("Base"):
-			emitter_b.get_node("Base").color = color
+		for emitter in [emitter_a, emitter_b]:
+			if is_instance_valid(emitter) and emitter.has_node("Base"):
+				emitter.get_node("Base").color = color
 
 func _on_hatch_theme_changed(_is_hatch: bool) -> void:
-	var global_node = get_node_or_null("/root/Global")
-	if is_instance_valid(global_node) and "current_style" in global_node:
-		_update_style(global_node.current_style)
+	var style_info = _get_style_info()
+	_update_style(style_info["style"])
 
 func _update_style(style: String = "") -> void:
-	var global_node = get_node_or_null("/root/Global")
-	var current_s = style
-	if current_s.is_empty() and is_instance_valid(global_node) and "current_style" in global_node:
-		current_s = global_node.current_style
-	if current_s.is_empty():
-		current_s = "default"
-
-	var is_hatch = (current_s == "hatched") or (is_instance_valid(global_node) and global_node.has_method("is_hatch_theme") and global_node.is_hatch_theme())
+	var style_info = _get_style_info()
+	var global_node = style_info["global"]
+	var current_s: String = style if not style.is_empty() else style_info["style"]
+	var is_hatch: bool = (current_s == "hatched") or (is_instance_valid(global_node) and global_node.has_method("is_hatch_theme") and global_node.is_hatch_theme())
 
 	if current_s == "paper":
 		var base_laser_col = Color(0.85, 0.16, 0.16, 1.0)
@@ -471,7 +537,7 @@ func _update_style(style: String = "") -> void:
 			beam_core.material = null
 			beam_core.width = maxf(beam_width * 1.0, 1.0)
 			beam_core.default_color = Color(eff_col.r, eff_col.g, eff_col.b, 0.98)
-			
+
 		var p_base = preload("res://Assets/Textures/Paper/mat_paper_pads.tres")
 		var p_core = preload("res://Assets/Textures/Paper/mat_paper_ball.tres")
 		for emitter in [emitter_a, emitter_b]:
@@ -494,7 +560,7 @@ func _update_style(style: String = "") -> void:
 			hatch_mat_base = _create_hatch_mat(1)
 		if hatch_mat_shadow == null:
 			hatch_mat_shadow = _create_hatch_mat(3)
-			
+
 		if is_instance_valid(laser_shadow):
 			laser_shadow.visible = true
 			laser_shadow.material = hatch_mat_shadow
@@ -507,7 +573,7 @@ func _update_style(style: String = "") -> void:
 		if is_instance_valid(beam_core):
 			beam_core.visible = false
 			beam_core.material = null
-			
+
 		for emitter in [emitter_a, emitter_b]:
 			if is_instance_valid(emitter):
 				var base = emitter.get_node_or_null("Base") as Polygon2D
@@ -519,7 +585,7 @@ func _update_style(style: String = "") -> void:
 					core.material = null
 				if is_instance_valid(old_s):
 					old_s.visible = false
-					
+
 		if is_instance_valid(global_node) and not global_node.current_theme_colors.is_empty():
 			_update_theme_colors(global_node.current_theme_colors)
 	else:
@@ -535,7 +601,7 @@ func _update_style(style: String = "") -> void:
 			beam_core.visible = true
 			beam_core.material = null
 			beam_core.width = maxf(beam_width, 1.0)
-			
+
 		for emitter in [emitter_a, emitter_b]:
 			if is_instance_valid(emitter):
 				var base = emitter.get_node_or_null("Base") as Polygon2D
@@ -547,6 +613,6 @@ func _update_style(style: String = "") -> void:
 					core.material = null
 				if is_instance_valid(old_s):
 					old_s.visible = false
-					
+
 		if is_instance_valid(global_node) and not global_node.current_theme_colors.is_empty():
 			_update_theme_colors(global_node.current_theme_colors)

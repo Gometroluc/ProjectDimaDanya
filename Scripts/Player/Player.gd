@@ -32,6 +32,8 @@ var is_dashing: bool = false
 var is_jumping: bool = false
 var dead: bool = false
 var last_wall_bounce_time: float = 0.0
+var dash_buffer_timer: float = 0.0
+const DASH_BUFFER_DURATION: float = 0.15
 
 var ghost_color: String = "inherit"
 var ghost_opacity: float = 0.15
@@ -124,7 +126,7 @@ func _update_style(style: String) -> void:
 					if child.name == "DirectionTriangle":
 						child.color = Color(0.85, 0.22, 0.18, 1.0)
 					else:
-						child.color = Color.WHITE
+						child.color = Color(1.0, 0.985, 0.91, 1.0)
 				elif style == "default" or style == "hatched":
 					if child.name == "DirectionTriangle":
 						child.color = Global.current_theme_colors.get("error", Color.RED)
@@ -137,6 +139,13 @@ func _update_style(style: String) -> void:
 			direction_triangle_shadow.material = null
 
 func _process(delta: float) -> void:
+	if is_jumping or (is_instance_valid(fsm) and fsm.current_state == fsm.jumped):
+		dash_buffer_timer = 0.0
+	elif dash_buffer_timer > 0.0:
+		dash_buffer_timer -= delta
+		if dash_buffer_timer < 0.0:
+			dash_buffer_timer = 0.0
+
 	if velocity != Vector2.ZERO:
 		absolute_direction = velocity.normalized()
 		
@@ -159,6 +168,7 @@ func _handle_wall_bounce(pre_velocity: Vector2) -> void:
 		
 		if pre_velocity.dot(normal) < -5.0:
 			last_wall_bounce_time = current_time
+			dash_buffer_timer = 0.0
 			var bounce_speed = clamp(pre_velocity.length() * wall_bounce_multiplier, 35.0, 140.0)
 			velocity = pre_velocity.bounce(normal).normalized() * bounce_speed
 			play_wall_bounce_effect(normal)
@@ -303,6 +313,11 @@ func handle_rotation_input(event: InputEvent) -> void:
 			spin_dir = -1.0
 		elif event.keycode == KEY_D or event.keycode == KEY_RIGHT:
 			spin_dir = 1.0
+	elif event is InputEventJoypadMotion:
+		if event.axis == JOY_AXIS_LEFT_X:
+			if abs(event.axis_value) > 0.35 and current_time - last_pan_time > 0.12:
+				last_pan_time = current_time
+				spin_dir = 1.0 if event.axis_value > 0.0 else -1.0
 	elif event.is_action_pressed("ui_left"):
 		spin_dir = -1.0
 	elif event.is_action_pressed("ui_right"):
@@ -326,10 +341,12 @@ func play_spin_switch_sound() -> void:
 	switch_snd.finished.connect(switch_snd.queue_free)
 
 func kill() -> void:
+	dash_buffer_timer = 0.0
 	if not dead and not is_preview:
 		fsm.change_state(fsm.dead)
 
 func respawn() -> void:
+	dash_buffer_timer = 0.0
 	global_position = Global.start_pos
 	velocity = Vector2.ZERO
 	friction = 5.3
@@ -406,7 +423,7 @@ func update_ghost(delta):
 		spawn_ghost()
 
 func spawn_ghost():
-	if Global.current_style != "default":
+	if not Global.dash_trail_enabled or Global.current_style != "default":
 		return
 	var active_shape_name = shape_names[current_shape_index]
 	if not foreground_visuals.has_node(active_shape_name): return
@@ -453,6 +470,7 @@ func check_collisions():
 			if not is_jumping or fsm.current_state == fsm.bounced:
 				current_jump_pad = i
 				current_bounce_pad = null
+				dash_buffer_timer = 0.0
 				fsm.change_state(fsm.jumped)
 			return true
 		elif i.is_in_group("bounce_pad"):

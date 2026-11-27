@@ -84,6 +84,30 @@ func load_theme() -> void:
 	if err == OK:
 		current_theme_idx = config.get_value("theme", "theme_idx", 0)
 
+var dash_trail_enabled: bool = true
+signal dash_trail_changed(enabled: bool)
+
+func save_dash_trail() -> void:
+	var config = ConfigFile.new()
+	config.load(SAVE_PATH)
+	config.set_value("customization", "dash_trail", dash_trail_enabled)
+	config.save(SAVE_PATH)
+
+func load_dash_trail() -> bool:
+	var config = ConfigFile.new()
+	var err = config.load(SAVE_PATH)
+	if err == OK:
+		dash_trail_enabled = config.get_value("customization", "dash_trail", true)
+	else:
+		dash_trail_enabled = true
+	return dash_trail_enabled
+
+func toggle_dash_trail() -> bool:
+	dash_trail_enabled = !dash_trail_enabled
+	save_dash_trail()
+	dash_trail_changed.emit(dash_trail_enabled)
+	return dash_trail_enabled
+
 func save_lock() -> void:
 	var config = ConfigFile.new()
 	config.load(SAVE_PATH)
@@ -898,6 +922,7 @@ func _ready():
 	
 	load_tutorial()
 	load_last_played_level()
+	load_dash_trail()
 	
 	if not DisplayServer.is_touchscreen_available():
 		var mouse_scene = load("res://Scenes/UI/mouse.tscn")

@@ -150,9 +150,12 @@ func _get_computed_surface_color() -> Color:
 		return Color(0.15, 0.15, 0.14, 1.0)
 	var colors: Dictionary = global_node.current_theme_colors
 	var base: Color = colors.get(polygon_color_key, Color(0.15, 0.15, 0.14, 1.0))
-	if is_active_focus and not _is_paper_mode():
-		var caret: Color = colors.get("caret", Color.WHITE)
-		base = base.lerp(caret, 0.14)
+	if is_active_focus:
+		if _is_paper_mode():
+			base = base.darkened(0.15)
+		else:
+			var caret: Color = colors.get("caret", Color.WHITE)
+			base = base.lerp(caret, 0.14)
 	return base
 
 func _refresh_visual_colors() -> void:
@@ -198,13 +201,26 @@ func _update_theme_colors(_colors: Dictionary) -> void:
 
 func _set_font_color(color: Color) -> void:
 	var global_node = get_node_or_null("/root/Global")
-	var hover_col = color
-	var press_col = color
+	var surf_col = _get_computed_surface_color()
+	var normal_col = color
+	var surf_lum = surf_col.get_luminance()
+	var text_lum = normal_col.get_luminance()
+	var contrast_ratio = (max(surf_lum, text_lum) + 0.05) / (min(surf_lum, text_lum) + 0.05)
+	if contrast_ratio < 2.8:
+		if surf_lum > 0.45:
+			normal_col = Color(0.1, 0.1, 0.12, 1.0)
+		else:
+			normal_col = Color(0.95, 0.95, 0.96, 1.0)
+	var hover_col = normal_col
+	var press_col = normal_col
 	if is_instance_valid(global_node) and not global_node.current_theme_colors.is_empty():
-		if not _is_paper_mode():
-			hover_col = global_node.current_theme_colors.get("caret", color)
+		if _is_paper_mode():
+			hover_col = Color(0.85, 0.22, 0.18, 1.0)
+			press_col = Color(0.65, 0.15, 0.12, 1.0)
+		else:
+			hover_col = global_node.current_theme_colors.get("caret", normal_col)
 			press_col = global_node.current_theme_colors.get("main", hover_col)
-	add_theme_color_override("font_color", hover_col if is_active_focus else color)
+	add_theme_color_override("font_color", hover_col if is_active_focus else normal_col)
 	add_theme_color_override("font_hover_color", hover_col)
 	add_theme_color_override("font_focus_color", hover_col)
 	add_theme_color_override("font_pressed_color", press_col)

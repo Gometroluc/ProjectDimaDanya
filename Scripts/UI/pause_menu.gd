@@ -244,7 +244,10 @@ func toggle_pause(pause_only: bool = false) -> void:
 		
 		await menu_tween.finished
 		_is_transitioning = false
-		_clear_focus()
+		if is_instance_valid(btn_continue) and btn_continue.visible:
+			btn_continue.grab_focus()
+		else:
+			_clear_focus()
 	else:
 		get_tree().paused = false
 		_is_transitioning = true

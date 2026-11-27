@@ -58,6 +58,8 @@ func update_process(delta: float):
 	player.update_ghost(delta)
 
 func handle_input(event: InputEvent):
+	if is_instance_valid(player) and not player.dead and event.is_action_pressed("dash"):
+		player.dash_buffer_timer = player.DASH_BUFFER_DURATION
 	player.handle_rotation_input(event)
 
 func exit():

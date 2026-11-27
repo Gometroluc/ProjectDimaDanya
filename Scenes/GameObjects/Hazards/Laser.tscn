@@ -8,6 +8,9 @@ size = Vector2(80, 1.1666666)
 
 [node name="Laser" type="Node2D" unique_id=981247192]
 script = ExtResource("1_laser")
+max_vibration_amplitude = 4.5
+vibration_duration = 0.4
+vibration_frequency = 55.0
 
 [node name="RemoteTransform2D" type="RemoteTransform2D" parent="." unique_id=892347105]
 remote_path = NodePath("../LaserCanvas/Visuals")

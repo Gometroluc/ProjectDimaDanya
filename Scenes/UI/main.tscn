@@ -400,7 +400,7 @@ layout_mode = 2
 size_flags_horizontal = 4
 offset_transform_enabled = true
 focus_neighbor_top = NodePath("../Theme")
-focus_neighbor_bottom = NodePath("../BackOptions")
+focus_neighbor_bottom = NodePath("../Trail")
 theme_override_colors/font_color = Color(0.9384497, 0.9384497, 0.93844944, 1)
 theme_override_fonts/font = SubResource("FontVariation_28flt")
 theme_override_font_sizes/font_size = 16
@@ -419,13 +419,39 @@ position = Vector2(44, 8)
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)
 polygon = PackedVector2Array(-44, -8, 44, -8, 44, 8, -44, 8)
 
+[node name="Trail" type="Button" parent="MarginContainer/MenuContainer/ButtonsContainer/OptionsButtons" unique_id=741829480]
+texture_filter = 1
+custom_minimum_size = Vector2(84, 16)
+layout_mode = 2
+size_flags_horizontal = 4
+offset_transform_enabled = true
+focus_neighbor_top = NodePath("../Name")
+focus_neighbor_bottom = NodePath("../BackOptions")
+theme_override_colors/font_color = Color(0.9384497, 0.9384497, 0.93844944, 1)
+theme_override_fonts/font = SubResource("FontVariation_28flt")
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBoxFlat_iukft")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_28flt")
+theme_override_styles/hover = SubResource("StyleBoxFlat_48xlc")
+theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
+text = "trail: on"
+script = ExtResource("1_nardx")
+enable_slide = true
+spinning_edges = true
+
+[node name="Polygon" type="Polygon2D" parent="MarginContainer/MenuContainer/ButtonsContainer/OptionsButtons/Trail" unique_id=819284720]
+z_index = -1
+position = Vector2(42, 8)
+color = Color(0.15294118, 0.15686275, 0.13333334, 1)
+polygon = PackedVector2Array(-42, -8, 42, -8, 42, 8, -42, 8)
+
 [node name="BackOptions" type="Button" parent="MarginContainer/MenuContainer/ButtonsContainer/OptionsButtons" unique_id=1220142075]
 texture_filter = 1
 custom_minimum_size = Vector2(68, 16)
 layout_mode = 2
 size_flags_horizontal = 4
 offset_transform_enabled = true
-focus_neighbor_top = NodePath("../Name")
+focus_neighbor_top = NodePath("../Trail")
 focus_neighbor_bottom = NodePath("../Shape")
 theme_override_colors/font_color = Color(0.9384497, 0.9384497, 0.93844944, 1)
 theme_override_fonts/font = SubResource("FontVariation_28flt")

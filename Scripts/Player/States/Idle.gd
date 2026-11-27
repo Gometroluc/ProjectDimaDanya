@@ -8,6 +8,11 @@ func enter():
 	
 	if player.check_lava_death():
 		fsm.change_state(fsm.dead)
+		return
+	
+	if player.dash_buffer_timer > 0.0:
+		player.dash_buffer_timer = 0.0
+		fsm.change_state(fsm.dash)
 	
 func update_process(delta: float):
 	player.apply_spinning(delta)
