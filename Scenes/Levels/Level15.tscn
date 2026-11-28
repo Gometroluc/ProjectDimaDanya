@@ -90,7 +90,7 @@ rotation = -2.6179938
 
 [node name="Portal" parent="." unique_id=741098231 instance=ExtResource("12_fhart")]
 position = Vector2(-180, -60)
-next_level_path = "res://Scenes/Levels/Level7.tscn"
+next_level_path = "uid://c3lngr1p5alod"
 
 [node name="Player" parent="." unique_id=129384756 instance=ExtResource("13_5miye")]
 position = Vector2(-52, 38.999996)

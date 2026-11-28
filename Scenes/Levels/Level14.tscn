@@ -96,7 +96,7 @@ scale = Vector2(0.99999994, 0.99999994)
 
 [node name="Portal" parent="." unique_id=741098231 instance=ExtResource("13_s1fyt")]
 position = Vector2(-172.00002, 30)
-next_level_path = "res://Scenes/Levels/Level7.tscn"
+next_level_path = "uid://c666666666666"
 
 [node name="Player" parent="." unique_id=129384756 instance=ExtResource("14_cgwbj")]
 position = Vector2(-202.99998, -17.000002)

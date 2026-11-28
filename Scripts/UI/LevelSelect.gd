@@ -8,6 +8,7 @@ signal level_selected(level_data: Dictionary)
 
 @onready var bg_rect: ColorRect = $Background
 @onready var title_label: RichTextLabel = $TitleLabel
+@onready var carousel_node: Control = $Carousel
 @onready var left_arrow_btn: Control = $Carousel/LeftArrow
 @onready var left_arrow_poly: Polygon2D = $Carousel/LeftArrow/Polygon
 @onready var right_arrow_btn: Control = $Carousel/RightArrow
@@ -25,8 +26,18 @@ var current_idx: int = 0
 var is_active: bool = false
 var is_launching: bool = false
 
+var _is_left_hovered: bool = false
+var _is_right_hovered: bool = false
+var _bases_cached: bool = false
+var _left_arrow_base_x: float = 0.0
+var _right_arrow_base_x: float = 0.0
+var _carousel_base_y: float = 0.0
+var _title_base_y: float = 30.0
+var _back_base_y: float = 0.0
+
 var arrow_left_tween: Tween
 var arrow_right_tween: Tween
+var number_hover_tween: Tween
 var number_tween: Tween
 var title_tween: Tween
 var menu_tween: Tween
@@ -35,6 +46,9 @@ var color_bg: Color = Color("#111111")
 var color_text: Color = Color("#e2e2dc")
 var color_accent: Color = Color("#fae877")
 var color_caret: Color = Color("#66d9ef")
+
+const OPEN_DURATION: float = 0.38
+const CLOSE_DURATION: float = 0.28
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -45,6 +59,8 @@ func _ready() -> void:
 	incoming_label = number_label_alt
 
 	if is_instance_valid(left_arrow_btn):
+		left_arrow_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		left_arrow_btn.resized.connect(func(): left_arrow_btn.pivot_offset = left_arrow_btn.size * 0.5)
 		if not left_arrow_btn.gui_input.is_connected(_on_left_arrow_input):
 			left_arrow_btn.gui_input.connect(_on_left_arrow_input)
 		if not left_arrow_btn.mouse_entered.is_connected(_on_left_arrow_mouse_entered):
@@ -53,6 +69,8 @@ func _ready() -> void:
 			left_arrow_btn.mouse_exited.connect(_on_left_arrow_mouse_exited)
 
 	if is_instance_valid(right_arrow_btn):
+		right_arrow_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		right_arrow_btn.resized.connect(func(): right_arrow_btn.pivot_offset = right_arrow_btn.size * 0.5)
 		if not right_arrow_btn.gui_input.is_connected(_on_right_arrow_input):
 			right_arrow_btn.gui_input.connect(_on_right_arrow_input)
 		if not right_arrow_btn.mouse_entered.is_connected(_on_right_arrow_mouse_entered):
@@ -61,6 +79,8 @@ func _ready() -> void:
 			right_arrow_btn.mouse_exited.connect(_on_right_arrow_mouse_exited)
 
 	if is_instance_valid(number_container):
+		number_container.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		number_container.resized.connect(func(): number_container.pivot_offset = number_container.size * 0.5)
 		if not number_container.gui_input.is_connected(_on_number_input):
 			number_container.gui_input.connect(_on_number_input)
 		if not number_container.mouse_entered.is_connected(_on_number_mouse_entered):
@@ -73,25 +93,44 @@ func _ready() -> void:
 			back_button.pressed.connect(_on_back_clicked)
 		if not back_button.gui_input.is_connected(_on_back_button_gui_input):
 			back_button.gui_input.connect(_on_back_button_gui_input)
+		if not back_button.mouse_exited.is_connected(_on_back_button_mouse_exited):
+			back_button.mouse_exited.connect(_on_back_button_mouse_exited)
 
 	_setup_theme_colors()
 	_connect_theme_signal()
 	discover_levels()
 
-	var global_node = get_node_or_null("/root/Global")
+	var global_node: Node = get_node_or_null("/root/Global")
 	if is_instance_valid(global_node):
 		if global_node.has_signal("style_changed"):
 			global_node.style_changed.connect(_update_style)
 		if "current_style" in global_node:
 			_update_style(global_node.current_style)
 
+func _cache_layout_bases() -> void:
+	if is_instance_valid(left_arrow_btn):
+		left_arrow_btn.pivot_offset = left_arrow_btn.size * 0.5
+		_left_arrow_base_x = left_arrow_btn.position.x
+	if is_instance_valid(right_arrow_btn):
+		right_arrow_btn.pivot_offset = right_arrow_btn.size * 0.5
+		_right_arrow_base_x = right_arrow_btn.position.x
+	if is_instance_valid(number_container):
+		number_container.pivot_offset = number_container.size * 0.5
+	if is_instance_valid(carousel_node):
+		_carousel_base_y = carousel_node.position.y
+	if is_instance_valid(title_label):
+		_title_base_y = title_label.position.y if not is_zero_approx(title_label.position.y) else 30.0
+	if is_instance_valid(back_button):
+		_back_base_y = back_button.position.y
+	_bases_cached = true
+
 func _update_style(style: String) -> void:
-	var is_paper = (style == "paper")
-	var target_font = preload("res://Fonts/FirstTimeWriting.ttf") if is_paper else preload("res://Fonts/Desert 6.ttf")
-	var target_filter = CanvasItem.TEXTURE_FILTER_LINEAR if is_paper else CanvasItem.TEXTURE_FILTER_NEAREST
-	var text_mat = preload("res://Assets/Textures/Paper/mat_paper_text.tres") if is_paper else null
-	var surf_mat = preload("res://Assets/Textures/Paper/mat_paper_portal.tres") if is_paper else null
-	var target_font_size = 9 if is_paper else 16
+	var is_paper: bool = (style == "paper")
+	var target_font: Font = preload("res://Fonts/FirstTimeWriting.ttf") if is_paper else preload("res://Fonts/Desert 6.ttf")
+	var target_filter: CanvasItem.TextureFilter = CanvasItem.TEXTURE_FILTER_LINEAR if is_paper else CanvasItem.TEXTURE_FILTER_NEAREST
+	var text_mat: Material = preload("res://Assets/Textures/Paper/mat_paper_text.tres") if is_paper else null
+	var surf_mat: Material = preload("res://Assets/Textures/Paper/mat_paper_portal.tres") if is_paper else null
+	var target_font_size: int = 9 if is_paper else 16
 	texture_filter = target_filter
 	if is_instance_valid(title_label):
 		title_label.material = text_mat
@@ -131,9 +170,9 @@ func _update_style(style: String) -> void:
 func _setup_theme_colors() -> void:
 	if not is_inside_tree():
 		return
-	var global = get_node_or_null("/root/Global")
+	var global: Node = get_node_or_null("/root/Global")
 	if is_instance_valid(global) and "current_theme_colors" in global:
-		var colors = global.current_theme_colors
+		var colors: Dictionary = global.current_theme_colors
 		if colors.has("bg"):
 			color_bg = colors["bg"]
 		if colors.has("text"):
@@ -146,7 +185,7 @@ func _setup_theme_colors() -> void:
 func _connect_theme_signal() -> void:
 	if not is_inside_tree():
 		return
-	var global = get_node_or_null("/root/Global")
+	var global: Node = get_node_or_null("/root/Global")
 	if is_instance_valid(global) and global.has_signal("theme_color_changed"):
 		global.theme_color_changed.connect(_on_theme_color_changed)
 
@@ -163,26 +202,25 @@ func _on_theme_color_changed(key: String, color: Color) -> void:
 
 func _apply_colors() -> void:
 	_setup_theme_colors()
+
 	if is_instance_valid(bg_rect):
 		bg_rect.color = color_bg
 	if is_instance_valid(left_arrow_poly):
-		left_arrow_poly.color = color_text
+		left_arrow_poly.color = color_caret if _is_left_hovered else color_text
 	if is_instance_valid(right_arrow_poly):
-		right_arrow_poly.color = color_text
-	if is_instance_valid(active_label):
-		active_label.add_theme_color_override("font_color", color_text)
-		active_label.remove_theme_color_override("font_outline_color")
-		active_label.remove_theme_constant_override("outline_size")
-		active_label.remove_theme_color_override("font_shadow_color")
-		active_label.remove_theme_constant_override("shadow_offset_x")
-		active_label.remove_theme_constant_override("shadow_offset_y")
-	if is_instance_valid(incoming_label):
-		incoming_label.add_theme_color_override("font_color", color_text)
-		incoming_label.remove_theme_color_override("font_outline_color")
-		incoming_label.remove_theme_constant_override("outline_size")
-		incoming_label.remove_theme_color_override("font_shadow_color")
-		incoming_label.remove_theme_constant_override("shadow_offset_x")
-		incoming_label.remove_theme_constant_override("shadow_offset_y")
+		right_arrow_poly.color = color_caret if _is_right_hovered else color_text
+
+	for lbl in [active_label, incoming_label]:
+		if not is_instance_valid(lbl):
+			continue
+		lbl.add_theme_color_override("font_color", color_text)
+		lbl.remove_theme_color_override("font_outline_color")
+		lbl.remove_theme_constant_override("outline_size")
+		lbl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0))
+		lbl.add_theme_constant_override("shadow_offset_x", 0)
+		lbl.add_theme_constant_override("shadow_offset_y", 0)
+		lbl.add_theme_constant_override("shadow_outline_size", 0)
+
 	if is_instance_valid(title_label):
 		title_label.remove_theme_color_override("default_color")
 		title_label.remove_theme_color_override("font_outline_color")
@@ -194,7 +232,7 @@ func _apply_colors() -> void:
 
 func discover_levels() -> void:
 	levels.clear()
-	var known_titles = {
+	var known_titles: Dictionary = {
 		"res://Scenes/Levels/Level1.tscn": "easy goings",
 		"res://Scenes/Levels/Level2.tscn": "two hop",
 		"res://Scenes/Levels/Level3.tscn": "bouncy introduction",
@@ -208,22 +246,22 @@ func discover_levels() -> void:
 		"res://Scenes/Levels/Level11.tscn": "spin spin windmills"
 	}
 	var all_files: Array[String] = []
-	var dir = DirAccess.open(levels_dir)
-	var level_regex = RegEx.create_from_string("^Level\\d+\\.tscn$")
+	var dir: DirAccess = DirAccess.open(levels_dir)
+	var level_regex: RegEx = RegEx.create_from_string("^Level\\d+\\.tscn$")
 
 	if dir:
 		dir.list_dir_begin()
-		var file_name = dir.get_next()
+		var file_name: String = dir.get_next()
 
 		while file_name != "":
 			if not dir.current_is_dir():
-				var clean_name = file_name
+				var clean_name: String = file_name
 
 				if clean_name.ends_with(".remap"):
 					clean_name = clean_name.trim_suffix(".remap")
 
 				if level_regex.search(clean_name):
-					var full_path = levels_dir + clean_name
+					var full_path: String = levels_dir + clean_name
 
 					if not all_files.has(full_path):
 						all_files.append(full_path)
@@ -234,26 +272,26 @@ func discover_levels() -> void:
 
 	if all_files.is_empty():
 		for n in range(1, 30):
-			var candidate = levels_dir + "Level" + str(n) + ".tscn"
+			var candidate: String = levels_dir + "Level" + str(n) + ".tscn"
 			if ResourceLoader.exists(candidate) and not all_files.has(candidate):
 				all_files.append(candidate)
-		var test_scene = levels_dir + "Test.tscn"
+		var test_scene: String = levels_dir + "Test.tscn"
 		if ResourceLoader.exists(test_scene) and not all_files.has(test_scene):
 			all_files.append(test_scene)
 
-	var next_map = {}
-	var titles_from_file = {}
-	var regex_next = RegEx.create_from_string('next_level_path\\s*=\\s*"([^"]+)"')
-	var regex_title = RegEx.create_from_string('level_title\\s*=\\s*"([^"]+)"')
+	var next_map: Dictionary = {}
+	var titles_from_file: Dictionary = {}
+	var regex_next: RegEx = RegEx.create_from_string('next_level_path\\s*=\\s*"([^"]+)"')
+	var regex_title: RegEx = RegEx.create_from_string('level_title\\s*=\\s*"([^"]+)"')
 
 	for path in all_files:
-		var f = FileAccess.open(path, FileAccess.READ)
+		var f: FileAccess = FileAccess.open(path, FileAccess.READ)
 		if f:
-			var content = f.get_as_text()
-			var m_next = regex_next.search(content)
+			var content: String = f.get_as_text()
+			var m_next: RegExMatch = regex_next.search(content)
 			if m_next:
 				next_map[path] = m_next.get_string(1)
-			var m_title = regex_title.search(content)
+			var m_title: RegExMatch = regex_title.search(content)
 			if m_title:
 				titles_from_file[path] = m_title.get_string(1)
 
@@ -264,17 +302,17 @@ func discover_levels() -> void:
 
 	if next_map.is_empty():
 		for i in range(1, 15):
-			var from_p = levels_dir + "Level" + str(i) + ".tscn"
-			var to_p = levels_dir + "Level" + str(i + 1) + ".tscn"
+			var from_p: String = levels_dir + "Level" + str(i) + ".tscn"
+			var to_p: String = levels_dir + "Level" + str(i + 1) + ".tscn"
 			if all_files.has(from_p) and all_files.has(to_p):
 				next_map[from_p] = to_p
 
-	var pointed_to = {}
+	var pointed_to: Dictionary = {}
 	for from_path in next_map.keys():
-		var to_path = next_map[from_path]
+		var to_path: String = next_map[from_path]
 		pointed_to[to_path] = true
 
-	var start_level = ""
+	var start_level: String = ""
 	if all_files.has("res://Scenes/Levels/Level1.tscn"):
 		start_level = "res://Scenes/Levels/Level1.tscn"
 	else:
@@ -287,8 +325,8 @@ func discover_levels() -> void:
 		start_level = all_files[0]
 
 	var ordered_paths: Array[String] = []
-	var visited = {}
-	var curr = start_level
+	var visited: Dictionary = {}
+	var curr: String = start_level
 	while curr != "" and all_files.has(curr) and not visited.has(curr):
 		visited[curr] = true
 		ordered_paths.append(curr)
@@ -298,10 +336,10 @@ func discover_levels() -> void:
 	for p in all_files:
 		if not visited.has(p):
 			remaining.append(p)
-	var regex_num = RegEx.create_from_string("Level(\\d+)")
+	var regex_num: RegEx = RegEx.create_from_string("Level(\\d+)")
 	remaining.sort_custom(func(a: String, b: String) -> bool:
-		var ma = regex_num.search(a)
-		var mb = regex_num.search(b)
+		var ma: RegExMatch = regex_num.search(a)
+		var mb: RegExMatch = regex_num.search(b)
 		if ma and mb:
 			return int(ma.get_string(1)) < int(mb.get_string(1))
 		return a < b
@@ -309,9 +347,9 @@ func discover_levels() -> void:
 	ordered_paths.append_array(remaining)
 
 	for i in range(ordered_paths.size()):
-		var p = ordered_paths[i]
-		var lvl_num = i + 1
-		var title = titles_from_file.get(p, "").strip_edges()
+		var p: String = ordered_paths[i]
+		var lvl_num: int = i + 1
+		var title: String = str(titles_from_file.get(p, "")).strip_edges()
 		levels.append({
 			"number": lvl_num,
 			"display_number": "%02d" % lvl_num,
@@ -320,7 +358,7 @@ func discover_levels() -> void:
 		})
 
 	if is_inside_tree():
-		var global = get_node_or_null("/root/Global")
+		var global: Node = get_node_or_null("/root/Global")
 		if is_instance_valid(global) and "saved_level_path" in global:
 			for i in range(levels.size()):
 				if levels[i]["path"] == global.saved_level_path:
@@ -331,44 +369,108 @@ func open() -> void:
 	discover_levels()
 	is_active = true
 	is_launching = false
+	_is_left_hovered = false
+	_is_right_hovered = false
+
+	if menu_tween and menu_tween.is_valid():
+		menu_tween.kill()
+
+	modulate.a = 0.0
 	visible = true
 
-	var focus_owner = get_viewport().gui_get_focus_owner()
+	var focus_owner: Control = get_viewport().gui_get_focus_owner()
 	if is_instance_valid(focus_owner):
 		focus_owner.release_focus()
 
-	var global_node = get_node_or_null("/root/Global")
+	var global_node: Node = get_node_or_null("/root/Global")
 	if is_instance_valid(global_node) and "current_style" in global_node:
 		_update_style(global_node.current_style)
 	else:
 		_apply_colors()
 		_update_display(false)
 
-	if menu_tween and menu_tween.is_valid():
-		menu_tween.kill()
+	if not _bases_cached:
+		if is_instance_valid(title_label):
+			title_label.modulate.a = 0.0
+		if is_instance_valid(carousel_node):
+			carousel_node.modulate.a = 0.0
+		if is_instance_valid(back_button):
+			back_button.modulate.a = 0.0
+		await get_tree().process_frame
+		if not is_active:
+			return
+		_cache_layout_bases()
 
-	modulate.a = 0.0
+	if is_instance_valid(left_arrow_btn):
+		left_arrow_btn.position.x = _left_arrow_base_x
+		left_arrow_btn.scale = Vector2.ONE
+	if is_instance_valid(right_arrow_btn):
+		right_arrow_btn.position.x = _right_arrow_base_x
+		right_arrow_btn.scale = Vector2.ONE
+	if is_instance_valid(number_container):
+		number_container.scale = Vector2.ONE
 
-	menu_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	menu_tween.tween_property(self, "modulate:a", 1.0, 0.22)
+	menu_tween = create_tween()
+	menu_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	menu_tween.set_parallel(true).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+	menu_tween.tween_property(self, "modulate:a", 1.0, OPEN_DURATION)
 
 	if is_instance_valid(title_label) and title_label.visible:
-		title_label.position.y = 26.0
-		var tw = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		tw.tween_property(title_label, "position:y", 30.0, 0.22)
+		title_label.position.y = _title_base_y - 5.0
+		title_label.modulate.a = 0.0
+		menu_tween.tween_property(title_label, "position:y", _title_base_y, OPEN_DURATION)
+		menu_tween.tween_property(title_label, "modulate:a", 1.0, OPEN_DURATION)
+
+	if is_instance_valid(carousel_node):
+		carousel_node.position.y = _carousel_base_y + 5.0
+		carousel_node.modulate.a = 0.0
+		menu_tween.tween_property(carousel_node, "position:y", _carousel_base_y, OPEN_DURATION)
+		menu_tween.tween_property(carousel_node, "modulate:a", 1.0, OPEN_DURATION)
+
+	if is_instance_valid(back_button):
+		back_button.position.y = _back_base_y + 4.0
+		back_button.modulate.a = 0.0
+		menu_tween.tween_property(back_button, "position:y", _back_base_y, OPEN_DURATION)
+		menu_tween.tween_property(back_button, "modulate:a", 1.0, OPEN_DURATION)
 
 func close() -> void:
 	is_active = false
-	var focus_owner = get_viewport().gui_get_focus_owner()
+	_is_left_hovered = false
+	_is_right_hovered = false
+	var focus_owner: Control = get_viewport().gui_get_focus_owner()
 	if is_instance_valid(focus_owner):
 		focus_owner.release_focus()
 	if menu_tween and menu_tween.is_valid():
 		menu_tween.kill()
 
-	menu_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-	menu_tween.tween_property(self, "modulate:a", 0.0, 0.16)
+	menu_tween = create_tween()
+	menu_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	menu_tween.set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	menu_tween.tween_property(self, "modulate:a", 0.0, CLOSE_DURATION)
+	if _bases_cached and is_instance_valid(carousel_node):
+		menu_tween.tween_property(carousel_node, "position:y", _carousel_base_y + 4.0, CLOSE_DURATION)
 	await menu_tween.finished
-	visible = false
+	if not is_active:
+		visible = false
+		if _bases_cached:
+			if is_instance_valid(title_label):
+				title_label.position.y = _title_base_y
+				title_label.modulate.a = 1.0
+			if is_instance_valid(carousel_node):
+				carousel_node.position.y = _carousel_base_y
+				carousel_node.modulate.a = 1.0
+			if is_instance_valid(back_button):
+				back_button.position.y = _back_base_y
+				back_button.modulate.a = 1.0
+
+func _input(event: InputEvent) -> void:
+	if not is_active or is_launching:
+		return
+	if event is InputEventMouseMotion:
+		if is_instance_valid(back_button) and back_button.has_focus():
+			var local_mouse: Vector2 = back_button.get_local_mouse_position()
+			if not Rect2(Vector2.ZERO, back_button.size).has_point(local_mouse):
+				back_button.release_focus()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_active or is_launching:
@@ -406,11 +508,11 @@ func _cycle_level(dir: int) -> void:
 	_animate_number_transition(dir)
 	_animate_title_transition()
 
-func _update_display(animate: bool = true) -> void:
+func _update_display(_animate: bool = true) -> void:
 	if levels.is_empty():
 		return
 
-	var current_data = levels[current_idx]
+	var current_data: Dictionary = levels[current_idx]
 	if is_instance_valid(active_label):
 		active_label.text = current_data["display_number"]
 		active_label.position.x = 0.0
@@ -423,44 +525,70 @@ func _update_title_text() -> void:
 	if levels.is_empty() or not is_instance_valid(title_label):
 		return
 
-	var raw_title: String = levels[current_idx]["title"].strip_edges()
+	var raw_title: String = str(levels[current_idx]["title"]).strip_edges()
 	if raw_title.is_empty():
 		title_label.text = ""
 		title_label.visible = false
 		return
 
 	title_label.visible = true
-	var hex_text = color_text.to_html(false)
-	var hex_accent = color_accent.to_html(false)
+	var hex_text: String = color_text.to_html(false)
+	var hex_accent: String = color_accent.to_html(false)
 
 	if "[" in raw_title and "]" in raw_title:
 		title_label.text = "[center]" + raw_title + "[/center]"
 		return
 
-	var words = raw_title.split(" ", false)
+	var words: PackedStringArray = raw_title.split(" ", false)
 	if words.size() <= 1:
 		title_label.text = "[center][color=#%s]%s[/color][/center]" % [hex_text, raw_title]
 	else:
-		var last_word = words[-1]
-		var first_words = " ".join(words.slice(0, words.size() - 1))
+		var last_word: String = words[-1]
+		var first_words: String = " ".join(words.slice(0, words.size() - 1))
 		title_label.text = "[center][color=#%s]%s[/color] [color=#%s]%s[/color][/center]" % [hex_text, first_words, hex_accent, last_word]
 
 func _animate_arrow_punch(dir: int) -> void:
-	var arrow = right_arrow_btn if dir > 0 else left_arrow_btn
-	var poly = right_arrow_poly if dir > 0 else left_arrow_poly
+	var is_right: bool = dir > 0
+	var arrow: Control = right_arrow_btn if is_right else left_arrow_btn
+	var poly: Polygon2D = right_arrow_poly if is_right else left_arrow_poly
 	if not is_instance_valid(arrow) or not is_instance_valid(poly):
 		return
 
-	var shift_x = 2.0 if dir > 0 else -2.0
+	if not _bases_cached:
+		_cache_layout_bases()
+	arrow.pivot_offset = arrow.size * 0.5
+
+	var base_x: float = _right_arrow_base_x if is_right else _left_arrow_base_x
+	var hovered: bool = _is_right_hovered if is_right else _is_left_hovered
+	var rest_x: float = base_x + ((2.0 if is_right else -2.0) if hovered else 0.0)
+	var rest_scale: Vector2 = Vector2(1.12, 1.12) if hovered else Vector2.ONE
+	var rest_color: Color = color_caret if hovered else color_text
+	var punch_x: float = base_x + (3.5 if is_right else -3.5)
+
+	if is_right:
+		if arrow_right_tween and arrow_right_tween.is_valid():
+			arrow_right_tween.kill()
+	else:
+		if arrow_left_tween and arrow_left_tween.is_valid():
+			arrow_left_tween.kill()
+
 	poly.color = color_accent
 
-	var tw = arrow.create_tween()
+	var tw: Tween = create_tween()
+	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	tw.set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_property(arrow, "position:x", arrow.position.x + shift_x, 0.08)
+	tw.tween_property(arrow, "position:x", punch_x, 0.08)
+	tw.tween_property(arrow, "scale", Vector2(1.22, 1.22), 0.08)
 
 	tw.chain().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_property(arrow, "position:x", arrow.position.x, 0.14)
-	tw.tween_property(poly, "color", color_text, 0.14)
+	tw.tween_property(arrow, "position:x", rest_x, 0.16)
+	tw.tween_property(arrow, "scale", rest_scale, 0.16)
+	tw.tween_property(poly, "color", rest_color, 0.16)
+
+	if is_right:
+		arrow_right_tween = tw
+	else:
+		arrow_left_tween = tw
 
 func _animate_number_transition(dir: int) -> void:
 	if not is_instance_valid(active_label) or not is_instance_valid(incoming_label):
@@ -470,19 +598,21 @@ func _animate_number_transition(dir: int) -> void:
 		number_tween.kill()
 
 	incoming_label.text = levels[current_idx]["display_number"]
-	var slide_dist = 14.0
+	var slide_dist: float = 14.0
 	incoming_label.position.x = dir * slide_dist
 	incoming_label.modulate.a = 0.0
 
-	number_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	
-	number_tween.tween_property(active_label, "position:x", -dir * slide_dist, 0.20)
-	number_tween.tween_property(active_label, "modulate:a", 0.0, 0.16)
+	number_tween = create_tween()
+	number_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	number_tween.set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
-	number_tween.tween_property(incoming_label, "position:x", 0.0, 0.20)
-	number_tween.tween_property(incoming_label, "modulate:a", 1.0, 0.18)
+	number_tween.tween_property(active_label, "position:x", -dir * slide_dist, 0.22)
+	number_tween.tween_property(active_label, "modulate:a", 0.0, 0.18)
 
-	var temp = active_label
+	number_tween.tween_property(incoming_label, "position:x", 0.0, 0.22)
+	number_tween.tween_property(incoming_label, "modulate:a", 1.0, 0.20)
+
+	var temp: Label = active_label
 	active_label = incoming_label
 	incoming_label = temp
 
@@ -498,24 +628,29 @@ func _animate_title_transition() -> void:
 		return
 
 	title_label.modulate.a = 0.2
-	title_label.position.y = 28.0
+	title_label.position.y = _title_base_y - 2.0
 
-	title_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	title_tween.tween_property(title_label, "modulate:a", 1.0, 0.20)
-	title_tween.tween_property(title_label, "position:y", 30.0, 0.20)
+	title_tween = create_tween()
+	title_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	title_tween.set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	title_tween.tween_property(title_label, "modulate:a", 1.0, 0.22)
+	title_tween.tween_property(title_label, "position:y", _title_base_y, 0.22)
 
 func _launch_level() -> void:
 	if levels.is_empty() or is_launching:
 		return
 
 	is_launching = true
-	var current_data = levels[current_idx]
+	var current_data: Dictionary = levels[current_idx]
 	var path: String = current_data["path"]
 
 	_play_confirm_sound()
 
 	if is_instance_valid(number_container):
-		var tw = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		number_container.pivot_offset = number_container.size * 0.5
+		var tw: Tween = create_tween()
+		tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		tw.set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		tw.tween_property(number_container, "scale", Vector2(1.2, 1.2), 0.1)
 		tw.tween_property(active_label, "modulate", color_accent, 0.1)
 		tw.chain().tween_property(number_container, "scale", Vector2.ONE, 0.14)
@@ -523,7 +658,7 @@ func _launch_level() -> void:
 
 	level_selected.emit(current_data)
 
-	var global = get_node_or_null("/root/Global")
+	var global: Node = get_node_or_null("/root/Global")
 	if is_instance_valid(global):
 		global.saved_level_path = path
 		if global.has_method("change_scene_smooth"):
@@ -536,6 +671,10 @@ func _on_back_clicked() -> void:
 	if is_launching:
 		return
 	back_pressed.emit()
+
+func _on_back_button_mouse_exited() -> void:
+	if is_instance_valid(back_button) and back_button.has_focus():
+		back_button.release_focus()
 
 func _on_back_button_gui_input(event: InputEvent) -> void:
 	if not is_active or is_launching:
@@ -575,55 +714,90 @@ func _on_number_input(event: InputEvent) -> void:
 		_launch_level()
 		get_viewport().set_input_as_handled()
 
-func _on_left_arrow_mouse_entered() -> void:
-	if not is_instance_valid(left_arrow_btn) or is_launching:
+func _animate_arrow_hover(is_right: bool, hovered: bool) -> void:
+	var arrow: Control = right_arrow_btn if is_right else left_arrow_btn
+	var poly: Polygon2D = right_arrow_poly if is_right else left_arrow_poly
+	if not is_instance_valid(arrow) or not is_instance_valid(poly):
 		return
-	var tw = left_arrow_btn.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_property(left_arrow_btn, "scale", Vector2.ONE, 0.12)
-	if is_instance_valid(left_arrow_poly):
-		left_arrow_poly.color = color_accent
+
+	if not _bases_cached:
+		_cache_layout_bases()
+	arrow.pivot_offset = arrow.size * 0.5
+
+	var base_x: float = _right_arrow_base_x if is_right else _left_arrow_base_x
+	var target_x: float = base_x + ((2.0 if is_right else -2.0) if hovered else 0.0)
+	var target_scale: Vector2 = Vector2(1.12, 1.12) if hovered else Vector2.ONE
+	var target_color: Color = color_caret if hovered else color_text
+
+	if is_right:
+		if arrow_right_tween and arrow_right_tween.is_valid():
+			arrow_right_tween.kill()
+	else:
+		if arrow_left_tween and arrow_left_tween.is_valid():
+			arrow_left_tween.kill()
+
+	var tw: Tween = create_tween()
+	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tw.set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(arrow, "position:x", target_x, 0.14)
+	tw.tween_property(arrow, "scale", target_scale, 0.14)
+	tw.tween_property(poly, "color", target_color, 0.14)
+
+	if is_right:
+		arrow_right_tween = tw
+	else:
+		arrow_left_tween = tw
+
+func _on_left_arrow_mouse_entered() -> void:
+	if is_launching:
+		return
+	_is_left_hovered = true
+	_animate_arrow_hover(false, true)
 
 func _on_left_arrow_mouse_exited() -> void:
-	if not is_instance_valid(left_arrow_btn):
-		return
-	var tw = left_arrow_btn.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_property(left_arrow_btn, "scale", Vector2.ONE, 0.12)
-	if is_instance_valid(left_arrow_poly):
-		left_arrow_poly.color = color_text
+	_is_left_hovered = false
+	_animate_arrow_hover(false, false)
 
 func _on_right_arrow_mouse_entered() -> void:
-	if not is_instance_valid(right_arrow_btn) or is_launching:
+	if is_launching:
 		return
-	var tw = right_arrow_btn.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_property(right_arrow_btn, "scale", Vector2.ONE, 0.12)
-	if is_instance_valid(right_arrow_poly):
-		right_arrow_poly.color = color_accent
+	_is_right_hovered = true
+	_animate_arrow_hover(true, true)
 
 func _on_right_arrow_mouse_exited() -> void:
-	if not is_instance_valid(right_arrow_btn):
-		return
-	var tw = right_arrow_btn.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_property(right_arrow_btn, "scale", Vector2.ONE, 0.12)
-	if is_instance_valid(right_arrow_poly):
-		right_arrow_poly.color = color_text
+	_is_right_hovered = false
+	_animate_arrow_hover(true, false)
 
 func _on_number_mouse_entered() -> void:
 	if not is_instance_valid(number_container) or is_launching:
 		return
-	var tw = number_container.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_property(number_container, "scale", Vector2.ONE, 0.12)
+	number_container.pivot_offset = number_container.size * 0.5
+	if number_hover_tween and number_hover_tween.is_valid():
+		number_hover_tween.kill()
+	number_hover_tween = create_tween()
+	number_hover_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	number_hover_tween.set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	number_hover_tween.tween_property(number_container, "scale", Vector2(1.08, 1.08), 0.14)
+	if is_instance_valid(active_label):
+		number_hover_tween.tween_property(active_label, "modulate", Color(1.1, 1.1, 1.1, 1.0), 0.14)
 
 func _on_number_mouse_exited() -> void:
 	if not is_instance_valid(number_container):
 		return
-	var tw = number_container.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_property(number_container, "scale", Vector2.ONE, 0.12)
+	if number_hover_tween and number_hover_tween.is_valid():
+		number_hover_tween.kill()
+	number_hover_tween = create_tween()
+	number_hover_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	number_hover_tween.set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	number_hover_tween.tween_property(number_container, "scale", Vector2.ONE, 0.14)
+	if is_instance_valid(active_label):
+		number_hover_tween.tween_property(active_label, "modulate", Color.WHITE, 0.14)
 
 func _play_switch_sound(dir: int) -> void:
-	var audio_stream = load("res://Assets/Sounds/dash.wav")
+	var audio_stream: AudioStream = load("res://Assets/Sounds/dash.wav") as AudioStream
 	if not audio_stream:
 		return
-	var sound = AudioStreamPlayer.new()
+	var sound: AudioStreamPlayer = AudioStreamPlayer.new()
 	sound.stream = audio_stream
 	sound.bus = &"Master"
 	sound.volume_db = -16.0
@@ -634,10 +808,10 @@ func _play_switch_sound(dir: int) -> void:
 	sound.finished.connect(sound.queue_free)
 
 func _play_confirm_sound() -> void:
-	var audio_stream = load("res://Assets/Sounds/dash.wav")
+	var audio_stream: AudioStream = load("res://Assets/Sounds/dash.wav") as AudioStream
 	if not audio_stream:
 		return
-	var sound = AudioStreamPlayer.new()
+	var sound: AudioStreamPlayer = AudioStreamPlayer.new()
 	sound.stream = audio_stream
 	sound.bus = &"Master"
 	sound.volume_db = -7.0
@@ -646,6 +820,6 @@ func _play_confirm_sound() -> void:
 	get_tree().root.add_child(sound)
 	sound.play()
 
-	var tw = sound.create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	var tw: Tween = sound.create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	tw.tween_property(sound, "pitch_scale", 1.3, 0.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	sound.finished.connect(sound.queue_free)

@@ -73,7 +73,7 @@ position = Vector2(-157, 31)
 
 [node name="Portal" parent="." unique_id=741098231 instance=ExtResource("12_5jpfg")]
 position = Vector2(-98, -29)
-next_level_path = "res://Scenes/Levels/Level7.tscn"
+next_level_path = "uid://lmctgmoa7yy3"
 
 [node name="Player" parent="." unique_id=129384756 instance=ExtResource("13_lj0sl")]
 position = Vector2(-158, -39.000004)

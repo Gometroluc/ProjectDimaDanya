@@ -36,7 +36,6 @@ mouse_filter = 2
 script = ExtResource("5_pause")
 
 [node name="Background" type="Panel" parent="." unique_id=1455462818]
-modulate = Color(1, 1, 1, 1)
 z_index = -10
 layout_mode = 1
 anchors_preset = 15
@@ -169,7 +168,7 @@ position = Vector2(30, 8)
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)
 polygon = PackedVector2Array(-30, -8, 30, -8, 30, 8, -30, 8)
 
-[node name="Customize" type="Button" parent="CenterContainer/Interface/MarginContainer/VBoxContainer/Buttons" unique_id=349281741]
+[node name="Levels" type="Button" parent="CenterContainer/Interface/MarginContainer/VBoxContainer/Buttons" unique_id=349281741]
 texture_filter = 1
 custom_minimum_size = Vector2(60, 16)
 layout_mode = 2
@@ -182,10 +181,10 @@ theme_override_styles/normal = SubResource("StyleBoxFlat_iukft")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_28flt")
 theme_override_styles/hover = SubResource("StyleBoxFlat_48xlc")
 theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
-text = "customize"
+text = "Levels"
 script = ExtResource("1_558m1")
 
-[node name="Polygon" type="Polygon2D" parent="CenterContainer/Interface/MarginContainer/VBoxContainer/Buttons/Customize" unique_id=983412745]
+[node name="Polygon" type="Polygon2D" parent="CenterContainer/Interface/MarginContainer/VBoxContainer/Buttons/Levels" unique_id=983412745]
 z_index = -1
 position = Vector2(30, 8)
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)

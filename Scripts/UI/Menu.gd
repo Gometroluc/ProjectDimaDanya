@@ -28,7 +28,6 @@ func _get_or_create_title_hatch_mat() -> ShaderMaterial:
 @onready var btn_levels: Button = main_control.find_child("Levels", true, false) if is_instance_valid(main_control) else null
 @onready var btn_back_play: Button = main_control.find_child("BackPlay", true, false) if is_instance_valid(main_control) else null
 
-@onready var level_select: LevelSelect = main_control.find_child("LevelSelect", true, false) if is_instance_valid(main_control) else null
 @onready var selection_indicator: Control = main_control.find_child("Selection", true, false) if is_instance_valid(main_control) else null
 
 @onready var options_buttons_container: Control = main_control.find_child("OptionsButtons", true, false) if is_instance_valid(main_control) else null
@@ -44,6 +43,7 @@ func _get_or_create_title_hatch_mat() -> ShaderMaterial:
 @onready var btn_lock: Button = main_control.find_child("LockTheme", true, false) if is_instance_valid(main_control) else null
 @onready var btn_back_theme: Button = main_control.find_child("BackTheme", true, false) if is_instance_valid(main_control) else null
 
+var level_select: Control = null
 var player_preview: Node2D = null
 var name_modal: NameEntryModal = null
 var leaderboard_browser: LevelCompleteUI = null
@@ -75,12 +75,30 @@ var _idle_dir_shadow_angle_diff: float = 0.0
 var is_touch_screen: bool = false
 
 var magnification_tween: Tween
+var _title_base_y: float = 0.0
+var _title_base_y_set: bool = false
+var _title_pos_tween: Tween
 
 func _get_screen_center_y() -> float:
 	var cam := get_viewport().get_camera_2d()
 	if is_instance_valid(cam):
 		return cam.get_screen_center_position().y
 	return 0.0
+
+func _find_level_select_node() -> Control:
+	if not is_instance_valid(main_control):
+		return null
+	var candidate := main_control.find_child("LevelSelect", true, false)
+	if is_instance_valid(candidate):
+		if candidate is LevelSelect or candidate.has_method("open"):
+			return candidate as Control
+		for child in candidate.find_children("*", "Control", true, false):
+			if child is LevelSelect or child.has_method("open"):
+				return child as Control
+	for child in main_control.find_children("*", "Control", true, false):
+		if child is LevelSelect or child.has_method("open"):
+			return child as Control
+	return candidate as Control
 
 func _ready() -> void:
 	is_touch_screen = DisplayServer.is_touchscreen_available()
@@ -92,7 +110,7 @@ func _ready() -> void:
 	if not is_instance_valid(main_control):
 		main_control = find_child("Main", true, false)
 	if is_instance_valid(main_control):
-		level_select = main_control.find_child("LevelSelect", true, false)
+		level_select = _find_level_select_node()
 		selection_indicator = main_control.find_child("Selection", true, false)
 		bg = main_control.get_node_or_null("Background")
 		title = main_control.find_child("Title", true, false)
@@ -154,6 +172,11 @@ func _ready() -> void:
 		RenderingServer.frame_pre_draw.connect(_on_pre_draw)
 		
 	await get_tree().process_frame
+	var title_node := _get_title_move_target()
+	if is_instance_valid(title_node):
+		_title_base_y = title_node.position.y
+		_title_base_y_set = true
+
 	if is_instance_valid(btn_play):
 		btn_play.pressed.connect(_on_play_pressed)
 	if is_instance_valid(btn_leaderboard):
@@ -169,8 +192,9 @@ func _ready() -> void:
 	if is_instance_valid(btn_back_play):
 		btn_back_play.pressed.connect(_on_back_play)
 		
-	if is_instance_valid(level_select):
-		level_select.back_pressed.connect(_on_back_to_main)
+	if is_instance_valid(level_select) and level_select.has_signal("back_pressed"):
+		if not level_select.back_pressed.is_connected(_on_back_from_levels):
+			level_select.back_pressed.connect(_on_back_from_levels)
 		
 	if is_instance_valid(btn_shape):
 		btn_shape.pressed.connect(_on_shape_pressed)
@@ -221,9 +245,51 @@ func _ready() -> void:
 
 	_clear_focus()
 	call_deferred("_check_first_time_name")
+	call_deferred("_update_title_position")
 	
-	if not is_touch_screen:
+	if not is_touch_screen and is_instance_valid(btn_play):
 		btn_play.call_deferred("grab_focus")
+
+func _get_title_move_target() -> Control:
+	return title_container if is_instance_valid(title_container) else title
+
+func _update_title_position() -> void:
+	var target := _get_title_move_target()
+	if not is_instance_valid(target):
+		return
+	if not _title_base_y_set:
+		_title_base_y = target.position.y
+		_title_base_y_set = true
+
+	var active_buttons: Control = null
+	for container in [main_buttons_container, play_buttons_container, options_buttons_container, theme_buttons_container]:
+		if is_instance_valid(container) and container.visible:
+			active_buttons = container
+			break
+
+	var desired_y := _title_base_y
+	if is_instance_valid(active_buttons):
+		var title_rect_node: Control = title if is_instance_valid(title) else target
+		var current_shift := target.position.y - _title_base_y
+		var rest_title_rect := title_rect_node.get_global_rect()
+		rest_title_rect.position.y -= current_shift
+
+		var min_gap := 6.0
+		var buttons_top := active_buttons.get_global_rect().position.y
+		var overlap := (rest_title_rect.end.y + min_gap) - buttons_top
+		if overlap > 0.0:
+			var min_top := main_control.get_global_rect().position.y + 4.0 if is_instance_valid(main_control) else 4.0
+			var max_upward_shift := maxf(0.0, rest_title_rect.position.y - min_top)
+			desired_y = _title_base_y - minf(overlap, max_upward_shift)
+
+	if is_equal_approx(target.position.y, desired_y):
+		return
+
+	if _title_pos_tween and _title_pos_tween.is_valid():
+		_title_pos_tween.kill()
+	_title_pos_tween = create_tween()
+	_title_pos_tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_title_pos_tween.tween_property(target, "position:y", desired_y, 0.15)
 
 func _exit_tree() -> void:
 	if RenderingServer.frame_pre_draw.is_connected(_on_pre_draw):
@@ -253,7 +319,6 @@ func _on_pre_draw() -> void:
 	if not is_instance_valid(dir_triangle) or not is_instance_valid(dir_shadow):
 		return
 
-	# Measure current shadow displacement relative to the main player shadow in Player's local space
 	var parent_2d := dir_shadow.get_parent() as Node2D
 	var body_shadow_in_parent: Vector2
 	if is_instance_valid(parent_2d):
@@ -390,6 +455,8 @@ func _update_style_visuals(style: String) -> void:
 			title_shadow.offset_right = 3.0
 			title_shadow.offset_bottom = 3.0
 
+	call_deferred("_update_title_position")
+
 func _setup_paper_background() -> void:
 	if has_node("PaperBackgroundCanvas"):
 		return
@@ -472,7 +539,7 @@ func _process(delta: float) -> void:
 func _update_simulated_player_input(delta: float) -> void:
 	if not is_instance_valid(player_preview) or not is_instance_valid(player_preview.fsm) or not player_preview.visible or is_transitioning:
 		return
-	if is_instance_valid(level_select) and level_select.is_active:
+	if is_instance_valid(level_select) and bool(level_select.get("is_active")):
 		return
 	if is_instance_valid(leaderboard_browser) and leaderboard_browser.visible:
 		return
@@ -582,7 +649,7 @@ func _on_shape_pressed() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if is_instance_valid(leaderboard_browser) and leaderboard_browser.visible:
 		return
-	if is_instance_valid(level_select) and level_select.is_active:
+	if is_instance_valid(level_select) and bool(level_select.get("is_active")):
 		return
 
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -705,8 +772,9 @@ func _on_theme_pressed() -> void:
 		theme_buttons_container.show()
 	_update_style_button_text()
 	_clear_focus()
+	call_deferred("_update_title_position")
 	
-	if not is_touch_screen:
+	if not is_touch_screen and is_instance_valid(btn_palette):
 		btn_palette.grab_focus()
 
 func _on_palette_pressed() -> void:
@@ -736,8 +804,9 @@ func _on_back_theme() -> void:
 	if is_instance_valid(options_buttons_container):
 		options_buttons_container.show()
 	_clear_focus()
+	call_deferred("_update_title_position")
 	
-	if not is_touch_screen:
+	if not is_touch_screen and is_instance_valid(btn_theme):
 		btn_theme.grab_focus()
 
 func _on_lock_pressed() -> void:
@@ -753,7 +822,8 @@ func _on_play_pressed() -> void:
 	if is_instance_valid(play_buttons_container):
 		play_buttons_container.show()
 	_clear_focus()
-	if not is_touch_screen:
+	call_deferred("_update_title_position")
+	if not is_touch_screen and is_instance_valid(btn_regular):
 		btn_regular.grab_focus()
 
 func _on_back_play() -> void:
@@ -763,7 +833,8 @@ func _on_back_play() -> void:
 	if is_instance_valid(main_buttons_container):
 		main_buttons_container.show()
 	_clear_focus()
-	if not is_touch_screen:
+	call_deferred("_update_title_position")
+	if not is_touch_screen and is_instance_valid(btn_play):
 		btn_play.grab_focus()
 
 func _on_regular_pressed() -> void:
@@ -815,9 +886,41 @@ func _on_levels_pressed() -> void:
 		var player_shadow_canvas = player_preview.get_node_or_null("PlayerShadowCanvas")
 		if is_instance_valid(player_shadow_canvas):
 			player_shadow_canvas.visible = false
-	if is_instance_valid(level_select):
+	if is_instance_valid(level_select) and level_select.has_method("open"):
 		level_select.open()
 	_clear_focus()
+
+func _on_back_from_levels() -> void:
+	is_customizing = false
+	is_in_theme_menu = false
+	is_in_play_menu = true
+	is_btn_shape_hovered = false
+	is_btn_shape_focused = false
+	is_mouse_over_player = false
+	is_shape_active = false
+	set_magnified(false)
+
+	if is_instance_valid(level_select) and level_select.has_method("close"):
+		level_select.close()
+	if is_instance_valid(theme_buttons_container):
+		theme_buttons_container.hide()
+	if is_instance_valid(options_buttons_container):
+		options_buttons_container.hide()
+	if is_instance_valid(main_buttons_container):
+		main_buttons_container.hide()
+	if is_instance_valid(play_buttons_container):
+		play_buttons_container.show()
+	if is_instance_valid(title):
+		title.show()
+	if is_instance_valid(selection_indicator):
+		selection_indicator.show()
+	_clear_focus()
+	call_deferred("_update_title_position")
+
+	_exit_customization_view()
+
+	if not is_touch_screen and is_instance_valid(btn_levels):
+		btn_levels.grab_focus()
 
 func _on_leaderboard_pressed() -> void:
 	if is_instance_valid(main_buttons_container):
@@ -867,10 +970,9 @@ func _on_back_from_leaderboard() -> void:
 			player_shadow_canvas.visible = true
 	if is_instance_valid(main_buttons_container):
 		main_buttons_container.show()
-	if is_instance_valid(btn_leaderboard):
-		btn_leaderboard.grab_focus()
 	_clear_focus()
-	if not is_touch_screen:
+	call_deferred("_update_title_position")
+	if not is_touch_screen and is_instance_valid(btn_play):
 		btn_play.grab_focus()
 
 func _on_options_pressed() -> void:
@@ -882,7 +984,7 @@ func _on_options_pressed() -> void:
 		main_buttons_container.hide()
 	if is_instance_valid(play_buttons_container):
 		play_buttons_container.hide()
-	if is_instance_valid(level_select):
+	if is_instance_valid(level_select) and level_select.has_method("close"):
 		level_select.close()
 	if is_instance_valid(theme_buttons_container):
 		theme_buttons_container.hide()
@@ -895,8 +997,9 @@ func _on_options_pressed() -> void:
 
 	_enter_customization_view()
 	_clear_focus()
+	call_deferred("_update_title_position")
 	
-	if not is_touch_screen:
+	if not is_touch_screen and is_instance_valid(btn_theme):
 		btn_theme.grab_focus()
 
 func _enter_customization_view() -> void:
@@ -934,7 +1037,7 @@ func _on_back_to_main() -> void:
 	is_shape_active = false
 	set_magnified(false)
 
-	if is_instance_valid(level_select):
+	if is_instance_valid(level_select) and level_select.has_method("close"):
 		level_select.close()
 	if is_instance_valid(theme_buttons_container):
 		theme_buttons_container.hide()
@@ -949,10 +1052,11 @@ func _on_back_to_main() -> void:
 	if is_instance_valid(main_buttons_container):
 		main_buttons_container.show()
 	_clear_focus()
+	call_deferred("_update_title_position")
 
 	_exit_customization_view()
 	
-	if not is_touch_screen:
+	if not is_touch_screen and is_instance_valid(btn_play):
 		btn_play.grab_focus()
 
 func _exit_customization_view() -> void:
