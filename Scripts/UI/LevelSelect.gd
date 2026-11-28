@@ -5,6 +5,8 @@ signal back_pressed
 signal level_selected(level_data: Dictionary)
 
 @export var levels_dir: String = "res://Scenes/Levels/"
+@export var final_level_index: int = 0
+@export var title_placeholder: bool = false
 
 @onready var bg_rect: ColorRect = $Background
 @onready var title_label: RichTextLabel = $TitleLabel
@@ -346,7 +348,9 @@ func discover_levels() -> void:
 	)
 	ordered_paths.append_array(remaining)
 
-	for i in range(ordered_paths.size()):
+	var levels_num = clamp(ordered_paths.size(), 0, final_level_index)
+		
+	for i in levels_num:
 		var p: String = ordered_paths[i]
 		var lvl_num: int = i + 1
 		var title: String = str(titles_from_file.get(p, "")).strip_edges()
@@ -540,12 +544,17 @@ func _update_title_text() -> void:
 		return
 
 	var words: PackedStringArray = raw_title.split(" ", false)
-	if words.size() <= 1:
-		title_label.text = "[center][color=#%s]%s[/color][/center]" % [hex_text, raw_title]
-	else:
+	if words.size() > 1 or title_placeholder:
 		var last_word: String = words[-1]
 		var first_words: String = " ".join(words.slice(0, words.size() - 1))
+		
+		if title_placeholder:
+			last_word = "placeholder"
+			first_words = "title"
+		
 		title_label.text = "[center][color=#%s]%s[/color] [color=#%s]%s[/color][/center]" % [hex_text, first_words, hex_accent, last_word]
+	else:
+		title_label.text = "[center][color=#%s]%s[/color][/center]" % [hex_text, raw_title]
 
 func _animate_arrow_punch(dir: int) -> void:
 	var is_right: bool = dir > 0
