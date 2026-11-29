@@ -18,7 +18,7 @@ boot_splash/bg_color=Color(0.078431375, 0.078431375, 0.08627451, 1)
 boot_splash/stretch_mode=0
 boot_splash/use_filter=false
 boot_splash/image="res://Assets/UI and Tilemap/boot_splash.png"
-config/icon="uid://ch1g3x3xfvy2e"
+config/icon="uid://ite8vwmusixk"
 
 [audio]
 
