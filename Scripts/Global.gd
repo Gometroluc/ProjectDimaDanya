@@ -19,6 +19,8 @@ var current_shape_index: int = 0:
 var tutorial_played: bool = false
 var last_played_level_path: String = "res://Scenes/Levels/Level1.tscn"
 
+var title_placeholder: bool = true
+
 func save_last_played_level() -> void:
 	var config = ConfigFile.new()
 	config.load(SAVE_PATH)
@@ -1219,12 +1221,15 @@ func change_scene_smooth(target_path: String, duration: float = 0.35, use_cache:
 				var hex_sub = sub_color.to_html(false)
 				var raw_title = lvl_title.strip_edges().to_lower()
 				var words = raw_title.split(" ", false)
-				if words.size() <= 1:
-					title_lbl.text = "[center][color=#%s]%s[/color][/center]" % [hex_text, raw_title]
-				else:
+				if words.size() > 1 or title_placeholder:
 					var last_word = words[-1]
 					var first_words = " ".join(words.slice(0, words.size() - 1))
+					if title_placeholder:
+						last_word = "placeholder"
+						first_words = "title"
 					title_lbl.text = "[center][color=#%s]%s[/color] [color=#%s]%s[/color][/center]" % [hex_text, first_words, hex_sub, last_word]
+				else:
+					title_lbl.text = "[center][color=#%s]%s[/color][/center]" % [hex_text, raw_title]
 				container.add_child(title_lbl)
 				
 			canvas.add_child(container)

@@ -18,6 +18,7 @@
 
 [node name="Level" type="Node2D" unique_id=987123987]
 script = ExtResource("1_1i5ui")
+is_final_level = true
 level_title = "dont trip on the lasers"
 
 [node name="ScreenOverlay" parent="." unique_id=535913 instance=ExtResource("2_llry8")]
@@ -96,7 +97,7 @@ scale = Vector2(0.99999994, 0.99999994)
 
 [node name="Portal" parent="." unique_id=741098231 instance=ExtResource("13_k8kvb")]
 position = Vector2(-25, 49)
-next_level_path = "res://Scenes/Levels/Level7.tscn"
+next_level_path = ""
 
 [node name="Player" parent="." unique_id=129384756 instance=ExtResource("14_dojfk")]
 position = Vector2(-223, -43)
