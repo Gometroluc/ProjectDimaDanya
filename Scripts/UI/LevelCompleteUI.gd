@@ -52,10 +52,6 @@ var btn_next_board: Button = null
 var _touch_start_pos: Vector2 = Vector2.ZERO
 var _touch_tracking: bool = false
 
-var _button_borders: Dictionary = {}
-var _wave_phase: float = 0.0
-var _btn_focus_color: Color = Color("#66d9ef")
-
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 150
@@ -78,8 +74,6 @@ func _ready() -> void:
 		if is_instance_valid(btn) and "enable_slide" in btn:
 			btn.enable_slide = true
 
-	_setup_button_borders()
-
 	if is_instance_valid(btn_next):
 		btn_next.pressed.connect(_on_next_pressed)
 	if is_instance_valid(btn_retry):
@@ -98,112 +92,13 @@ func _ready() -> void:
 
 	_apply_theme_colors()
 
-func _process(delta: float) -> void:
-	if not visible:
-		return
-	_wave_phase += 2.6 * delta
-	if _wave_phase > TAU:
-		_wave_phase -= TAU
-	_sync_button_borders()
-
-func _generate_wavy_rect(hw: float, hh: float, r: float, amp: float, wave_len: float, phase: float) -> PackedVector2Array:
-	r = clampf(r, 0.0, minf(hw, hh))
-	var straight_w: float = 2.0 * (hw - r)
-	var straight_h: float = 2.0 * (hh - r)
-	var corner_arc: float = 0.5 * PI * r
-	var perimeter: float = 2.0 * straight_w + 2.0 * straight_h + 4.0 * corner_arc
-	var num_waves: int = maxi(4, roundi(perimeter / wave_len))
-	var total_samples: int = num_waves * 8
+func _generate_star_polygon(outer_r: float, inner_r: float) -> PackedVector2Array:
 	var pts: PackedVector2Array = PackedVector2Array()
-	for i in range(total_samples):
-		var t: float = float(i) / float(total_samples)
-		var s: float = t * perimeter
-		var wave_val: float = amp * sin(t * float(num_waves) * TAU + phase)
-		var p: Vector2 = Vector2.ZERO
-		var n: Vector2 = Vector2.ZERO
-		if s < straight_w:
-			p = Vector2(-hw + r + s, -hh)
-			n = Vector2(0, -1)
-		elif s < straight_w + corner_arc:
-			var cs: float = s - straight_w
-			var ang: float = -PI * 0.5 + (cs / corner_arc) * (PI * 0.5)
-			n = Vector2(cos(ang), sin(ang))
-			p = Vector2(hw - r, -hh + r) + n * r
-		elif s < straight_w + corner_arc + straight_h:
-			var ss: float = s - (straight_w + corner_arc)
-			p = Vector2(hw, -hh + r + ss)
-			n = Vector2(1, 0)
-		elif s < straight_w + 2.0 * corner_arc + straight_h:
-			var cs: float = s - (straight_w + corner_arc + straight_h)
-			var ang: float = (cs / corner_arc) * (PI * 0.5)
-			n = Vector2(cos(ang), sin(ang))
-			p = Vector2(hw - r, hh - r) + n * r
-		elif s < 2.0 * straight_w + 2.0 * corner_arc + straight_h:
-			var ss: float = s - (straight_w + 2.0 * corner_arc + straight_h)
-			p = Vector2(hw - r - ss, hh)
-			n = Vector2(0, 1)
-		elif s < 2.0 * straight_w + 3.0 * corner_arc + straight_h:
-			var cs: float = s - (2.0 * straight_w + 2.0 * corner_arc + straight_h)
-			var ang: float = PI * 0.5 + (cs / corner_arc) * (PI * 0.5)
-			n = Vector2(cos(ang), sin(ang))
-			p = Vector2(-hw + r, hh - r) + n * r
-		elif s < 2.0 * straight_w + 3.0 * corner_arc + 2.0 * straight_h:
-			var ss: float = s - (2.0 * straight_w + 3.0 * corner_arc + straight_h)
-			p = Vector2(-hw, hh - r - ss)
-			n = Vector2(-1, 0)
-		else:
-			var cs: float = s - (2.0 * straight_w + 3.0 * corner_arc + 2.0 * straight_h)
-			var ang: float = PI + (cs / corner_arc) * (PI * 0.5)
-			n = Vector2(cos(ang), sin(ang))
-			p = Vector2(-hw + r, -hh + r) + n * r
-		pts.append(p + n * wave_val)
+	for i in range(10):
+		var angle: float = -PI * 0.5 + float(i) * (PI / 5.0)
+		var r: float = outer_r if (i % 2 == 0) else inner_r
+		pts.append(Vector2(cos(angle), sin(angle)) * r)
 	return pts
-
-func _setup_button_borders() -> void:
-	var all_btns: Array[Button] = [btn_next, btn_retry, btn_menu, btn_back]
-	for btn in all_btns:
-		if not is_instance_valid(btn):
-			continue
-		if "spinning_edges" in btn:
-			btn.spinning_edges = true
-		if btn.has_method("_update_polygon_size"):
-			btn._update_polygon_size()
-		var line: Line2D = _button_borders.get(btn) as Line2D
-		if not is_instance_valid(line):
-			line = Line2D.new()
-			line.name = "ButtonBorder"
-			line.closed = true
-			line.width = 1.0
-			line.joint_mode = Line2D.LINE_JOINT_ROUND
-			line.z_index = 2
-			btn.add_child(line)
-			_button_borders[btn] = line
-	_sync_button_borders()
-
-func _sync_button_borders() -> void:
-	var global: Node = get_node_or_null("/root/Global")
-	var is_paper: bool = is_instance_valid(global) and ("current_style" in global) and global.current_style == "paper"
-	for btn in _button_borders.keys():
-		if not is_instance_valid(btn):
-			continue
-		var line: Line2D = _button_borders[btn] as Line2D
-		if not is_instance_valid(line):
-			continue
-		var focused: bool = btn.has_focus() or btn.is_hovered()
-		line.visible = btn.visible and focused
-		if not line.visible:
-			continue
-		line.antialiased = is_paper
-		line.default_color = _btn_focus_color
-		var poly: Polygon2D = btn.get_node_or_null("Polygon") as Polygon2D
-		if is_instance_valid(poly) and poly.polygon.size() > 0:
-			line.position = poly.position
-			line.points = poly.polygon
-		else:
-			var hw: float = maxf(btn.size.x, btn.custom_minimum_size.x) * 0.5
-			var hh: float = maxf(btn.size.y, btn.custom_minimum_size.y) * 0.5
-			line.position = Vector2(hw, hh)
-			line.points = _generate_wavy_rect(hw, hh, 4.0, 1.4, 7.5, _wave_phase)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
@@ -344,7 +239,6 @@ func _apply_theme_colors() -> void:
 		c_text = Color(0.88, 0.86, 0.90, 1.0)
 		c_sub = Color(0.72, 0.70, 0.76, 1.0)
 		c_box_border = Color(0.65, 0.62, 0.72, 0.55)
-		_btn_focus_color = c_accent
 	else:
 		if is_instance_valid(global) and "current_theme_colors" in global:
 			c_accent = global.current_theme_colors.get("caret", Color("#66d9ef"))
@@ -357,7 +251,6 @@ func _apply_theme_colors() -> void:
 			if c_sub.get_luminance() < 0.42:
 				c_sub = Color("#a4a8b8")
 			c_box_border = Color(c_accent.r, c_accent.g, c_accent.b, 0.3)
-		_btn_focus_color = c_accent
 
 	for btn in [btn_next, btn_retry, btn_menu, btn_back]:
 		if is_instance_valid(btn):
@@ -365,7 +258,6 @@ func _apply_theme_colors() -> void:
 				btn.spinning_edges = true
 			if btn.has_method("_update_style") and is_instance_valid(global) and "current_style" in global:
 				btn._update_style(global.current_style)
-	_sync_button_borders()
 
 	var labels = [title_label, subtitle_label, time_header, time_label, status_label, leaderboard_header, hdr_rank, hdr_name, hdr_time]
 	for lbl in labels:
@@ -454,7 +346,6 @@ func _animate_entrance(focus_target: Control) -> void:
 		margin_container.position.y = 6.0
 
 	visible = true
-	_sync_button_borders()
 
 	anim_tween = create_tween()
 	anim_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
@@ -590,7 +481,6 @@ func show_complete(level_name: String, time_sec: float, l_key: String, next_path
 	if is_instance_valid(btn_back):
 		btn_back.visible = false
 
-	_sync_button_borders()
 	var primary_btn = btn_next if (is_instance_valid(btn_next) and btn_next.visible) else btn_retry
 
 	_clear_rows()
@@ -668,7 +558,6 @@ func show_infinite_complete(points: int) -> void:
 	if is_instance_valid(btn_back):
 		btn_back.visible = false
 
-	_sync_button_borders()
 	_clear_rows()
 	_animate_entrance(btn_retry)
 
@@ -740,7 +629,6 @@ func show_total_leaderboard() -> void:
 	if is_instance_valid(btn_back):
 		btn_back.visible = false
 
-	_sync_button_borders()
 	_clear_rows()
 	_create_message_row("loading total leaderboard...")
 
@@ -849,7 +737,6 @@ func show_view_only(level_name: String, l_key: String, on_close: Callable = Call
 	if is_instance_valid(btn_back):
 		btn_back.visible = true
 
-	_sync_button_borders()
 	_clear_rows()
 	_animate_entrance(btn_back)
 	_load_leaderboard()
@@ -881,7 +768,6 @@ func show_leaderboards_browser(initial_index: int = 0, on_close: Callable = Call
 	if is_instance_valid(btn_back):
 		btn_back.visible = true
 
-	_sync_button_borders()
 	_show_current_board()
 	_animate_entrance(btn_back)
 
@@ -1298,7 +1184,7 @@ func _create_row(rank: int, p_name: String, score_ms: int, is_me: bool) -> void:
 	var c_rank = Color("#666666")
 	var c_name = Color("#e2e2dc")
 	var c_time = Color("#aaaaaa")
-	
+
 	if rank == 1:
 		c_name = Color("f5dc62ff")
 		c_time = Color("d3c07aff")
@@ -1331,16 +1217,23 @@ func _create_row(rank: int, p_name: String, score_ms: int, is_me: bool) -> void:
 	rank_lbl.add_theme_color_override("font_color", c_rank)
 	row.add_child(rank_lbl)
 
-	var star_lbl = Label.new()
-	star_lbl.text = "★" if rank == 1 else ""
-	star_lbl.custom_minimum_size = Vector2(6, 0)
-	star_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	star_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	star_lbl.texture_filter = filter
-	star_lbl.add_theme_font_override("font", font)
-	star_lbl.add_theme_font_size_override("font_size", 6 if is_paper else 7)
-	star_lbl.add_theme_color_override("font_color", Color("f5dc62ff"))
-	row.add_child(star_lbl)
+	var star_slot: Control = Control.new()
+	star_slot.custom_minimum_size = Vector2(8, 0)
+	star_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if rank == 1:
+		var star_poly: Polygon2D = Polygon2D.new()
+		star_poly.name = "StarPolygon"
+		star_poly.polygon = _generate_star_polygon(3.5, 1.5)
+		star_poly.color = Color("f5dc62ff")
+		star_poly.antialiased = is_paper
+		star_poly.texture_filter = filter
+		star_poly.position = Vector2(4.0, float(font_size) * 0.5)
+		star_slot.add_child(star_poly)
+		star_slot.resized.connect(func():
+			if is_instance_valid(star_poly):
+				star_poly.position = star_slot.size * 0.5
+		)
+	row.add_child(star_slot)
 
 	var name_lbl = Label.new()
 	name_lbl.text = p_name

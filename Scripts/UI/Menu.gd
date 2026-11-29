@@ -79,6 +79,19 @@ var _title_base_y: float = 0.0
 var _title_base_y_set: bool = false
 var _title_pos_tween: Tween
 
+var _title_letters_root: Control = null
+var _title_letter_labels: Array[Label] = []
+var _title_letter_shadows: Array[Label] = []
+var _title_letter_base_positions: Array[Vector2] = []
+var _title_letter_tweens: Array[Tween] = []
+var _is_mouse_over_title: bool = false
+var _title_ripple_cooldown: float = 0.0
+var _is_title_playing_entrance: bool = false
+var _last_title_text: String = ""
+var _last_title_font: Font = null
+var _last_title_font_size: int = -1
+var _last_title_size: Vector2 = Vector2(-1.0, -1.0)
+
 func _get_screen_center_y() -> float:
 	var cam := get_viewport().get_camera_2d()
 	if is_instance_valid(cam):
@@ -116,10 +129,9 @@ func _ready() -> void:
 		title = main_control.find_child("Title", true, false)
 		title_shadow = main_control.find_child("TitleShadow", true, false)
 		title_container = main_control.find_child("TitleContainer", true, false)
-		if is_instance_valid(title) and is_instance_valid(title_shadow):
-			title.visibility_changed.connect(func():
-				title_shadow.visible = title.visible
-			)
+		if is_instance_valid(title):
+			title.visibility_changed.connect(_on_title_visibility_changed)
+			title.resized.connect(_on_title_resized)
 		main_buttons_container = main_control.find_child("Buttons", true, false)
 		btn_play = main_control.find_child("Play", true, false)
 		btn_leaderboard = main_control.find_child("Leaderboard", true, false)
@@ -237,11 +249,15 @@ func _ready() -> void:
 			_update_lock_text(global_node.theme_locked)
 		if "current_style" in global_node:
 			_update_style_visuals(global_node.current_style)
+		else:
+			_setup_animated_title(true)
 		_update_theme_button_text()
 		_update_style_button_text()
 		_update_name_button_text()
 		_update_trail_button_text()
 		_update_title_contrast()
+	else:
+		_setup_animated_title(true)
 
 	_clear_focus()
 	call_deferred("_check_first_time_name")
@@ -252,6 +268,337 @@ func _ready() -> void:
 
 func _get_title_move_target() -> Control:
 	return title_container if is_instance_valid(title_container) else title
+
+func _is_paper_style_active() -> bool:
+	var global_node = get_node_or_null("/root/Global")
+	return is_instance_valid(global_node) and str(global_node.get("current_style")) == "paper"
+
+func _on_title_visibility_changed() -> void:
+	if not is_instance_valid(title):
+		return
+	if is_instance_valid(title_shadow):
+		title_shadow.visible = title.visible
+	var is_paper := _is_paper_style_active()
+	if is_instance_valid(_title_letters_root):
+		_title_letters_root.visible = title.visible and not is_paper
+	if title.visible and not is_paper:
+		_play_title_entrance()
+
+func _on_title_resized() -> void:
+	if not is_instance_valid(title) or _is_paper_style_active():
+		return
+	if is_instance_valid(_title_letters_root) and not title.size.is_equal_approx(_last_title_size):
+		_setup_animated_title(_is_title_playing_entrance)
+
+func _kill_title_letter_tweens() -> void:
+	for tw in _title_letter_tweens:
+		if tw and tw.is_valid():
+			tw.kill()
+	_title_letter_tweens.clear()
+	_is_title_playing_entrance = false
+
+func _get_title_shadow_offset() -> Vector2:
+	if is_instance_valid(title_shadow):
+		return Vector2(title_shadow.offset_left, title_shadow.offset_top)
+	return Vector2(3.0, 3.0)
+
+func _get_title_shadow_alpha() -> float:
+	if is_instance_valid(title_shadow):
+		return title_shadow.modulate.a
+	return 0.35
+
+func _set_static_paper_title_mode() -> void:
+	_kill_title_letter_tweens()
+	if is_instance_valid(_title_letters_root):
+		_title_letters_root.visible = false
+	if is_instance_valid(title):
+		title.self_modulate.a = 1.0
+	if is_instance_valid(title_shadow):
+		title_shadow.self_modulate.a = 1.0
+
+func _setup_animated_title(play_entrance: bool = true) -> void:
+	if not is_instance_valid(title):
+		return
+
+	if _is_paper_style_active():
+		_set_static_paper_title_mode()
+		return
+
+	var font: Font = title.get_theme_font("font")
+	var font_size: int = title.get_theme_font_size("font_size")
+	var text_str: String = title.text
+	if text_str.is_empty():
+		return
+
+	var needs_rebuild := (
+		not is_instance_valid(_title_letters_root)
+		or _title_letter_labels.size() != text_str.length()
+		or _last_title_text != text_str
+		or _last_title_font != font
+		or _last_title_font_size != font_size
+		or not title.size.is_equal_approx(_last_title_size)
+	)
+
+	if not is_instance_valid(_title_letters_root):
+		_title_letters_root = Control.new()
+		_title_letters_root.name = "AnimatedTitleLetters"
+		_title_letters_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_title_letters_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+		title.add_child(_title_letters_root)
+
+	_title_letters_root.visible = title.visible
+	title.self_modulate.a = 0.0
+	if is_instance_valid(title_shadow):
+		title_shadow.self_modulate.a = 0.0
+
+	if needs_rebuild:
+		_kill_title_letter_tweens()
+		for child in _title_letters_root.get_children():
+			_title_letters_root.remove_child(child)
+			child.queue_free()
+		_title_letter_labels.clear()
+		_title_letter_shadows.clear()
+		_title_letter_base_positions.clear()
+
+		_last_title_text = text_str
+		_last_title_font = font
+		_last_title_font_size = font_size
+		_last_title_size = title.size
+
+		var total_size: Vector2 = font.get_string_size(text_str, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size) if font else Vector2.ZERO
+		var start_x := 0.0
+		match title.horizontal_alignment:
+			HORIZONTAL_ALIGNMENT_CENTER:
+				start_x = (title.size.x - total_size.x) * 0.5
+			HORIZONTAL_ALIGNMENT_RIGHT:
+				start_x = title.size.x - total_size.x
+
+		var start_y := 0.0
+		match title.vertical_alignment:
+			VERTICAL_ALIGNMENT_CENTER:
+				start_y = (title.size.y - total_size.y) * 0.5
+			VERTICAL_ALIGNMENT_BOTTOM:
+				start_y = title.size.y - total_size.y
+
+		var shadow_offset := _get_title_shadow_offset()
+
+		for i in range(text_str.length()):
+			var ch := text_str.substr(i, 1)
+			var prefix := text_str.substr(0, i)
+			var prefix_x := font.get_string_size(prefix, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x if font else float(i * font_size)
+			var char_size := font.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size) if font else Vector2(font_size, font_size)
+			var base_pos := Vector2(start_x + prefix_x, start_y)
+
+			var sh_lbl := Label.new()
+			sh_lbl.name = "CharShadow_%d" % i
+			sh_lbl.text = ch
+			sh_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			sh_lbl.size = char_size
+			sh_lbl.pivot_offset = char_size * 0.5
+			sh_lbl.position = base_pos + shadow_offset
+			_title_letters_root.add_child(sh_lbl)
+
+			var ch_lbl := Label.new()
+			ch_lbl.name = "Char_%d" % i
+			ch_lbl.text = ch
+			ch_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			ch_lbl.size = char_size
+			ch_lbl.pivot_offset = char_size * 0.5
+			ch_lbl.position = base_pos
+			_title_letters_root.add_child(ch_lbl)
+
+			_title_letter_shadows.append(sh_lbl)
+			_title_letter_labels.append(ch_lbl)
+			_title_letter_base_positions.append(base_pos)
+
+		_title_letter_tweens.resize(text_str.length())
+
+	_sync_title_letters_style()
+
+	if play_entrance:
+		_play_title_entrance()
+	else:
+		_kill_title_letter_tweens()
+		_title_letter_tweens.resize(_title_letter_labels.size())
+		var shadow_offset := _get_title_shadow_offset()
+		for i in range(_title_letter_labels.size()):
+			var base_pos := _title_letter_base_positions[i]
+			_title_letter_labels[i].position = base_pos
+			_title_letter_labels[i].scale = Vector2.ONE
+			_title_letter_labels[i].rotation = 0.0
+			_title_letter_labels[i].modulate.a = 1.0
+			_title_letter_shadows[i].position = base_pos + shadow_offset
+			_title_letter_shadows[i].scale = Vector2.ONE
+			_title_letter_shadows[i].rotation = 0.0
+			_title_letter_shadows[i].modulate.a = _get_title_shadow_alpha()
+			if i == 0:
+				_start_letter_idle_loop(i)
+			else:
+				var stagger_tw := create_tween()
+				_title_letter_tweens[i] = stagger_tw
+				stagger_tw.tween_interval(i * 0.055)
+				stagger_tw.tween_callback(_start_letter_idle_loop.bind(i))
+
+func _sync_title_letters_style() -> void:
+	if not is_instance_valid(title) or _title_letter_labels.is_empty():
+		return
+
+	var font: Font = title.get_theme_font("font")
+	var font_size: int = title.get_theme_font_size("font_size")
+	var has_color := title.has_theme_color_override("font_color")
+	var font_color := title.get_theme_color("font_color") if has_color else Color.WHITE
+	var has_outline := title.has_theme_constant_override("outline_size")
+	var outline_size := title.get_theme_constant("outline_size") if has_outline else 0
+	var has_outline_color := title.has_theme_color_override("font_outline_color")
+	var outline_color := title.get_theme_color("font_outline_color") if has_outline_color else Color.BLACK
+
+	var sh_font: Font = title_shadow.get_theme_font("font") if is_instance_valid(title_shadow) else font
+	var sh_font_size: int = title_shadow.get_theme_font_size("font_size") if is_instance_valid(title_shadow) else font_size
+	var sh_color: Color = title_shadow.get_theme_color("font_color") if is_instance_valid(title_shadow) and title_shadow.has_theme_color_override("font_color") else Color.BLACK
+	var sh_mod: Color = title_shadow.modulate if is_instance_valid(title_shadow) else Color(0, 0, 0, 0.35)
+	var sh_mat: Material = title_shadow.material if is_instance_valid(title_shadow) else null
+	var sh_filter: CanvasItem.TextureFilter = title_shadow.texture_filter if is_instance_valid(title_shadow) else title.texture_filter
+
+	for i in range(_title_letter_labels.size()):
+		var lbl := _title_letter_labels[i]
+		if is_instance_valid(lbl):
+			lbl.material = title.material
+			lbl.texture_filter = title.texture_filter
+			if font:
+				lbl.add_theme_font_override("font", font)
+			lbl.add_theme_font_size_override("font_size", font_size)
+			if has_color:
+				lbl.add_theme_color_override("font_color", font_color)
+			else:
+				lbl.remove_theme_color_override("font_color")
+			if has_outline and outline_size > 0:
+				lbl.add_theme_constant_override("outline_size", outline_size)
+			else:
+				lbl.remove_theme_constant_override("outline_size")
+			if has_outline_color:
+				lbl.add_theme_color_override("font_outline_color", outline_color)
+			else:
+				lbl.remove_theme_color_override("font_outline_color")
+
+		var sh := _title_letter_shadows[i]
+		if is_instance_valid(sh):
+			sh.material = sh_mat
+			sh.texture_filter = sh_filter
+			if sh_font:
+				sh.add_theme_font_override("font", sh_font)
+			sh.add_theme_font_size_override("font_size", sh_font_size)
+			sh.add_theme_color_override("font_color", sh_color)
+			var current_alpha := sh.modulate.a if _is_title_playing_entrance else sh_mod.a
+			sh.modulate = Color(sh_mod.r, sh_mod.g, sh_mod.b, current_alpha)
+
+func _play_title_entrance() -> void:
+	if _title_letter_labels.is_empty() or _is_paper_style_active():
+		return
+	_kill_title_letter_tweens()
+	_title_letter_tweens.resize(_title_letter_labels.size())
+	_is_title_playing_entrance = true
+
+	var shadow_offset := _get_title_shadow_offset()
+	var shadow_alpha := _get_title_shadow_alpha()
+	var last_idx := _title_letter_labels.size() - 1
+
+	for i in range(_title_letter_labels.size()):
+		var lbl := _title_letter_labels[i]
+		var sh := _title_letter_shadows[i]
+		var base_pos := _title_letter_base_positions[i]
+		if not is_instance_valid(lbl) or not is_instance_valid(sh):
+			continue
+
+		var start_rot := (-0.18 if i % 2 == 0 else 0.18)
+		lbl.position = base_pos + Vector2(0.0, 9.0)
+		lbl.scale = Vector2(0.4, 0.4)
+		lbl.rotation = start_rot
+		lbl.modulate.a = 0.0
+
+		sh.position = base_pos + shadow_offset + Vector2(0.0, 9.0)
+		sh.scale = Vector2(0.4, 0.4)
+		sh.rotation = start_rot
+		sh.modulate.a = 0.0
+
+		var tw := create_tween()
+		_title_letter_tweens[i] = tw
+		tw.tween_interval(i * 0.055)
+		tw.tween_property(lbl, "modulate:a", 1.0, 0.18)
+		tw.parallel().tween_property(lbl, "position", base_pos, 0.36).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(lbl, "scale", Vector2.ONE, 0.36).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(lbl, "rotation", 0.0, 0.34).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(sh, "modulate:a", shadow_alpha, 0.18)
+		tw.parallel().tween_property(sh, "position", base_pos + shadow_offset, 0.36).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(sh, "scale", Vector2.ONE, 0.36).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(sh, "rotation", 0.0, 0.34).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		if i == last_idx:
+			tw.tween_callback(func():
+				_is_title_playing_entrance = false
+				_start_letter_idle_loop(i)
+			)
+		else:
+			tw.tween_callback(_start_letter_idle_loop.bind(i))
+
+func _start_letter_idle_loop(index: int) -> void:
+	if index < 0 or index >= _title_letter_labels.size() or _is_paper_style_active():
+		return
+	var lbl := _title_letter_labels[index]
+	var sh := _title_letter_shadows[index]
+	if not is_instance_valid(lbl) or not is_instance_valid(sh):
+		return
+
+	if index < _title_letter_tweens.size() and _title_letter_tweens[index] and _title_letter_tweens[index].is_valid():
+		_title_letter_tweens[index].kill()
+
+	var base_pos := _title_letter_base_positions[index]
+	var shadow_offset := _get_title_shadow_offset()
+	var tilt := 0.048 if index % 2 == 0 else -0.048
+
+	var tw := create_tween().set_loops()
+	_title_letter_tweens[index] = tw
+
+	tw.tween_property(lbl, "position:y", base_pos.y - 3.2, 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.parallel().tween_property(lbl, "scale", Vector2(1.06, 1.06), 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.parallel().tween_property(lbl, "rotation", tilt, 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.parallel().tween_property(sh, "position", base_pos + shadow_offset + Vector2(1.2, 1.5), 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.parallel().tween_property(sh, "scale", Vector2(0.94, 0.94), 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.parallel().tween_property(sh, "rotation", tilt, 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+	tw.tween_property(lbl, "position:y", base_pos.y + 2.1, 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.parallel().tween_property(lbl, "scale", Vector2(0.96, 0.96), 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.parallel().tween_property(lbl, "rotation", -tilt, 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.parallel().tween_property(sh, "position", base_pos + shadow_offset, 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.parallel().tween_property(sh, "scale", Vector2.ONE, 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.parallel().tween_property(sh, "rotation", -tilt, 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+func _trigger_title_ripple() -> void:
+	if _title_letter_labels.is_empty() or _is_paper_style_active():
+		return
+	_title_ripple_cooldown = 0.8
+	_kill_title_letter_tweens()
+	_title_letter_tweens.resize(_title_letter_labels.size())
+
+	var shadow_offset := _get_title_shadow_offset()
+
+	for i in range(_title_letter_labels.size()):
+		var lbl := _title_letter_labels[i]
+		var sh := _title_letter_shadows[i]
+		var base_pos := _title_letter_base_positions[i]
+		if not is_instance_valid(lbl) or not is_instance_valid(sh):
+			continue
+
+		var tw := create_tween()
+		_title_letter_tweens[i] = tw
+		tw.tween_interval(i * 0.045)
+		tw.tween_property(lbl, "position:y", base_pos.y - 6.2, 0.17).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(lbl, "scale", Vector2(1.16, 0.88), 0.17).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(sh, "position", base_pos + shadow_offset + Vector2(2.2, 2.5), 0.17).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_property(lbl, "position:y", base_pos.y, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(lbl, "scale", Vector2.ONE, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(lbl, "rotation", 0.0, 0.28).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(sh, "position", base_pos + shadow_offset, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(sh, "scale", Vector2.ONE, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_callback(_start_letter_idle_loop.bind(i))
 
 func _update_title_position() -> void:
 	var target := _get_title_move_target()
@@ -292,6 +639,7 @@ func _update_title_position() -> void:
 	_title_pos_tween.tween_property(target, "position:y", desired_y, 0.15)
 
 func _exit_tree() -> void:
+	_kill_title_letter_tweens()
 	if RenderingServer.frame_pre_draw.is_connected(_on_pre_draw):
 		RenderingServer.frame_pre_draw.disconnect(_on_pre_draw)
 
@@ -455,6 +803,10 @@ func _update_style_visuals(style: String) -> void:
 			title_shadow.offset_right = 3.0
 			title_shadow.offset_bottom = 3.0
 
+	if is_paper:
+		_set_static_paper_title_mode()
+	else:
+		_setup_animated_title(true)
 	call_deferred("_update_title_position")
 
 func _setup_paper_background() -> void:
@@ -482,6 +834,7 @@ func _update_title_contrast() -> void:
 	if not is_instance_valid(global_node) or global_node.current_theme_colors.is_empty():
 		return
 	if global_node.current_style != "paper":
+		_sync_title_letters_style()
 		return
 	var caret_color: Color = global_node.current_theme_colors.get("caret", Color.WHITE)
 	var text_color: Color = global_node.current_theme_colors.get("text", Color.WHITE)
@@ -509,6 +862,17 @@ func _update_lock_text(is_locked: bool) -> void:
 		btn_lock.text = "lock: on" if is_locked else "lock: off"
 
 func _process(delta: float) -> void:
+	if _title_ripple_cooldown > 0.0:
+		_title_ripple_cooldown = maxf(0.0, _title_ripple_cooldown - delta)
+
+	if is_instance_valid(title) and title.is_visible_in_tree() and not _is_paper_style_active():
+		var over_title := title.get_global_rect().has_point(get_global_mouse_position())
+		if over_title and not _is_mouse_over_title and _title_ripple_cooldown <= 0.0:
+			_trigger_title_ripple()
+		_is_mouse_over_title = over_title
+	else:
+		_is_mouse_over_title = false
+
 	if not is_instance_valid(player_preview) or not player_preview.visible:
 		return
 
@@ -710,6 +1074,9 @@ func _unhandled_input(event: InputEvent) -> void:
 						return
 
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		if is_instance_valid(title) and title.is_visible_in_tree() and not _is_paper_style_active():
+			if title.get_global_rect().has_point(get_global_mouse_position()):
+				_trigger_title_ripple()
 		if is_instance_valid(player_preview) and is_customizing:
 			var global_mouse = get_global_mouse_position()
 			var hit_dist = 42.0 if is_magnified else 24.0
@@ -749,7 +1116,7 @@ func _update_theme_button_text() -> void:
 	if is_instance_valid(btn_theme):
 		btn_theme.text = "theme"
 	if is_instance_valid(btn_palette):
-		btn_palette.text = "palette"
+		btn_palette.text = "change palette"
 		btn_palette.disabled = false
 
 func _update_style_button_text() -> void:

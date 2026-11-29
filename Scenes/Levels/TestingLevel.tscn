@@ -12,6 +12,7 @@
 [ext_resource type="PackedScene" uid="uid://cdj34qbaf502a" path="res://Scenes/GameObjects/Player.tscn" id="10_fq8x8"]
 [ext_resource type="PackedScene" uid="uid://dq77tuq3jx0am" path="res://Scenes/GameObjects/Hazards/Laser.tscn" id="11_14sfw"]
 [ext_resource type="PackedScene" uid="uid://c63ecdnan4b04" path="res://Scenes/UI/LevelSizeReference.tscn" id="12_gn207"]
+[ext_resource type="PackedScene" uid="uid://bff65i64y6ycf" path="res://Scenes/GameObjects/Pads/BouncePad.tscn" id="13_n0tjj"]
 
 [node name="Level" type="Node2D" unique_id=621164305]
 script = ExtResource("1_nuaow")
@@ -69,9 +70,79 @@ tile_map_data = PackedByteArray("AAAzABMAAAACAAAAAAAzABQAAAACAAAAAAAzABUAAAACAAA
 position = Vector2(-245, -34)
 
 [node name="Laser" parent="." unique_id=981247192 instance=ExtResource("11_14sfw")]
-position = Vector2(-190, -70)
+position = Vector2(-183, -7.0000076)
 rotation = 0.6464139
 point_a = Vector2(-7, 89)
 point_b = Vector2(4, 58)
 
 [node name="LevelSizeReference" parent="." unique_id=658150203 instance=ExtResource("12_gn207")]
+
+[node name="BouncePad2" parent="." unique_id=1980426092 instance=ExtResource("13_n0tjj")]
+position = Vector2(-162, -71)
+rotation = 0.35265467
+pad_length = 32.0
+_base_poly = PackedVector2Array(16, 0, 16, -2, -16, -2, -16, 0)
+_base_arrow = PackedVector2Array()
+_base_shapes = {
+"Shape": {
+"position": Vector2(0, -1),
+"scale": Vector2(1, 1)
+}
+}
+_base_captured = true
+
+[node name="BouncePad4" parent="." unique_id=136547111 instance=ExtResource("13_n0tjj")]
+position = Vector2(-131, -48.000008)
+rotation = 0.9512054
+pad_length = 32.0
+_base_poly = PackedVector2Array(16, 0, 16, -2, -16, -2, -16, 0)
+_base_arrow = PackedVector2Array()
+_base_shapes = {
+"Shape": {
+"position": Vector2(0, -1),
+"scale": Vector2(1, 1)
+}
+}
+_base_captured = true
+
+[node name="BouncePad4" parent="BouncePad4" unique_id=1316621330 instance=ExtResource("13_n0tjj")]
+position = Vector2(31.169827, 23.461502)
+rotation = -0.22186945
+pad_length = 32.0
+_base_poly = PackedVector2Array(16, 0, 16, -2, -16, -2, -16, 0)
+_base_arrow = PackedVector2Array()
+_base_shapes = {
+"Shape": {
+"position": Vector2(0, -1),
+"scale": Vector2(1, 1)
+}
+}
+_base_captured = true
+
+[node name="BouncePad4" parent="BouncePad4/BouncePad4" unique_id=1141956523 instance=ExtResource("13_n0tjj")]
+position = Vector2(9.231945, -25.68602)
+rotation = -0.22186945
+pad_length = 32.0
+_base_poly = PackedVector2Array(16, 0, 16, -2, -16, -2, -16, 0)
+_base_arrow = PackedVector2Array()
+_base_shapes = {
+"Shape": {
+"position": Vector2(0, -1),
+"scale": Vector2(1, 1)
+}
+}
+_base_captured = true
+
+[node name="BouncePad3" parent="." unique_id=115199963 instance=ExtResource("13_n0tjj")]
+position = Vector2(-162, -47.000015)
+rotation = 0.5607581
+pad_length = 32.0
+_base_poly = PackedVector2Array(16, 0, 16, -2, -16, -2, -16, 0)
+_base_arrow = PackedVector2Array()
+_base_shapes = {
+"Shape": {
+"position": Vector2(0, -1),
+"scale": Vector2(1, 1)
+}
+}
+_base_captured = true
