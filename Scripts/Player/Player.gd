@@ -40,11 +40,22 @@ var ghost_opacity: float = 0.15
 var ghost_timer: float = 0.0
 var ghost_delay: float = 1.0 / 30.0
 
+var is_kickflipping: bool = false
+var kickflip_elapsed: float = 0.0
+var kickflip_duration: float = 0.72
+var kickflip_along_x: bool = true
+var shape_base_transforms: Dictionary = {}
+
 @export var wall_bounce_multiplier: float = 0.45
 @export var is_preview: bool = false
 
 func _ready() -> void:
 	add_to_group("player")
+	if is_instance_valid(foreground_visuals):
+		for shape in shape_names:
+			if foreground_visuals.has_node(shape):
+				shape_base_transforms[shape] = (foreground_visuals.get_node(shape) as Node2D).transform
+
 	Global.start_pos = global_position
 	Global.theme_color_changed.connect(_on_theme_color_changed)
 	if Global.has_signal("hatch_theme_changed"):
@@ -151,6 +162,7 @@ func _process(delta: float) -> void:
 	move_and_slide()
 	_handle_wall_bounce(pre_velocity)
 	
+	_update_kickflip(delta)
 	shadows.update_shadows(shadows_offset, delta)
 
 func _handle_wall_bounce(pre_velocity: Vector2) -> void:
@@ -171,11 +183,71 @@ func _handle_wall_bounce(pre_velocity: Vector2) -> void:
 			velocity = pre_velocity.bounce(normal).normalized() * bounce_speed
 			play_wall_bounce_effect(normal)
 
+func play_kickflip_sound() -> void:
+	if not is_instance_valid(dash_sound):
+		return
+	var flip_snd: AudioStreamPlayer = dash_sound.duplicate()
+	add_child(flip_snd)
+	flip_snd.volume_db = -7.0
+	var base_pitch := randf_range(1.2, 1.32)
+	flip_snd.pitch_scale = base_pitch
+	flip_snd.play()
+	
+	var tw := flip_snd.create_tween()
+	tw.tween_property(flip_snd, "pitch_scale", base_pitch * 1.24, kickflip_duration * 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_property(flip_snd, "pitch_scale", base_pitch * 0.94, kickflip_duration * 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	flip_snd.finished.connect(flip_snd.queue_free)
+
+func try_kickflip(chance: float = 0.5) -> void:
+	if dead or is_preview or randf() > chance:
+		return
+
+	_reset_kickflip()
+
+	# 50% flip along local forward axis, 50% flip 90 degrees perpendicular (zero skew)
+	kickflip_along_x = randf() < 0.5
+	kickflip_elapsed = 0.0
+	is_kickflipping = true
+	play_kickflip_sound()
+
+func _update_kickflip(delta: float) -> void:
+	if not is_kickflipping:
+		return
+
+	kickflip_elapsed += delta
+	var t := clampf(kickflip_elapsed / kickflip_duration, 0.0, 1.0)
+	if t >= 1.0:
+		_reset_kickflip()
+		return
+
+	var flip_scale := maxf(0.06, absf(cos(t * PI)))
+	var perp_scale := 1.0 + 0.1 * sin(t * PI)
+
+	var active_shape_name: String = shape_names[current_shape_index]
+	if is_instance_valid(foreground_visuals) and foreground_visuals.has_node(active_shape_name):
+		var active_shape := foreground_visuals.get_node(active_shape_name) as Node2D
+		var base_xform: Transform2D = shape_base_transforms.get(active_shape_name, Transform2D.IDENTITY)
+		var local_scale := Vector2(flip_scale, perp_scale) if kickflip_along_x else Vector2(perp_scale, flip_scale)
+		active_shape.scale = base_xform.get_scale() * local_scale
+
+func _reset_kickflip() -> void:
+	if not is_kickflipping:
+		return
+	is_kickflipping = false
+	kickflip_elapsed = 0.0
+	if is_instance_valid(foreground_visuals):
+		for shape in shape_names:
+			if foreground_visuals.has_node(shape):
+				var s := foreground_visuals.get_node(shape) as Node2D
+				var base_xform: Transform2D = shape_base_transforms.get(shape, Transform2D.IDENTITY)
+				s.scale = base_xform.get_scale()
+
 var landing_tween: Tween = null
 
 func play_landing_effect() -> void:
 	if dead:
 		return
+	_reset_kickflip()
 	if is_instance_valid(visuals):
 		if landing_tween and landing_tween.is_valid():
 			landing_tween.kill()
@@ -345,6 +417,7 @@ func kill() -> void:
 
 func respawn() -> void:
 	dash_buffer_timer = 0.0
+	_reset_kickflip()
 	global_position = Global.start_pos
 	velocity = Vector2.ZERO
 	friction = 5.3
@@ -386,6 +459,7 @@ func respawn() -> void:
 	fsm.change_state(fsm.idle)
 
 func set_shape(shape_name: String, skip_tween: bool = false) -> void:
+	_reset_kickflip()
 	var active_shape = null
 	
 	for shape in shape_names:
@@ -470,6 +544,7 @@ func check_collisions():
 				current_bounce_pad = null
 				dash_buffer_timer = 0.0
 				fsm.change_state(fsm.jumped)
+				try_kickflip(0.5)
 			return true
 		elif i.is_in_group("bounce_pad"):
 			if i != current_bounce_pad:

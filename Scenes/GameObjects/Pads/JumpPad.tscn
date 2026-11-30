@@ -10,6 +10,16 @@ radius = 12.0
 collision_layer = 4
 script = ExtResource("2_pad_script")
 spin_speed = 0.8
+pad_length = 26.0
+_base_poly = PackedVector2Array(9.47, 2.54, 11, 6, 6.93, 6.93, 6, 11, 2.54, 9.47, 0, 13, -2.54, 9.47, -6, 11, -6.93, 6.93, -11, 6, -9.47, 2.54, -13, 0, -9.47, -2.54, -11, -6, -6.93, -6.93, -6, -11, -2.54, -9.47, 0, -13, 2.54, -9.47, 6, -11, 6.93, -6.93, 11, -6, 9.47, -2.54, 13, 0)
+_base_arrow = PackedVector2Array()
+_base_shapes = {
+"Shape": {
+"position": Vector2(0, 0),
+"scale": Vector2(1, 1)
+}
+}
+_base_captured = true
 
 [node name="Shape" type="CollisionShape2D" parent="." unique_id=1484307838]
 visible = false
@@ -27,6 +37,7 @@ follow_viewport_enabled = true
 [node name="Visuals" type="Node2D" parent="PadCanvas" unique_id=1355540508]
 
 [node name="Polygon" type="Polygon2D" parent="PadCanvas/Visuals" unique_id=960360878]
+visible = false
 z_index = 20
 color = Color(0.4, 0.8509804, 0.9372549, 1)
 polygon = PackedVector2Array(9.47, 2.54, 11, 6, 6.93, 6.93, 6, 11, 2.54, 9.47, 0, 13, -2.54, 9.47, -6, 11, -6.93, 6.93, -11, 6, -9.47, 2.54, -13, 0, -9.47, -2.54, -11, -6, -6.93, -6.93, -6, -11, -2.54, -9.47, 0, -13, 2.54, -9.47, 6, -11, 6.93, -6.93, 11, -6, 9.47, -2.54, 13, 0)

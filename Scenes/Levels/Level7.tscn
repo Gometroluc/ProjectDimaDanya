@@ -17,6 +17,9 @@
 [node name="Level" type="Node2D" unique_id=987123987]
 script = ExtResource("1_level")
 level_title = "hot complication"
+star_3_time = 6.0
+star_2_time = 9.0
+star_1_time = 13.0
 
 [node name="ScreenOverlay" parent="." unique_id=535913 instance=ExtResource("2_613b2")]
 

@@ -6,6 +6,8 @@ signal retry_pressed
 signal menu_pressed
 signal view_closed
 
+const STARS_SAVE_PATH := "user://level_stars.cfg"
+
 @onready var background: Panel = $Background
 @onready var title_label: Label = $MarginContainer/MainLayout/LeftCol/TitleLabel
 @onready var subtitle_label: Label = $MarginContainer/MainLayout/LeftCol/SubTitleLabel
@@ -52,11 +54,20 @@ var btn_next_board: Button = null
 var _touch_start_pos: Vector2 = Vector2.ZERO
 var _touch_tracking: bool = false
 
+var stars_row: HBoxContainer = null
+var _star_slots: Array[Control] = []
+var _star_spin_dirs: Array[float] = [1.0, -1.0, 1.0]
+var _star_spin_speeds: Array[float] = [0.42, 0.68, 0.93]
+var _current_stars: int = -1
+var _star_tween: Tween = null
+var _hatch_mat: ShaderMaterial = null
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 150
 	visible = false
 	_setup_nav_header()
+	_setup_stars_ui()
 	if is_instance_valid(background):
 		background.modulate.a = 0.0
 	if is_instance_valid(margin_container):
@@ -87,10 +98,68 @@ func _ready() -> void:
 	if is_instance_valid(global):
 		if global.has_signal("theme_color_changed"):
 			global.theme_color_changed.connect(_on_theme_color_changed)
+		if global.has_signal("hatch_theme_changed"):
+			global.hatch_theme_changed.connect(_on_hatch_theme_changed)
 		if global.has_signal("style_changed"):
 			global.style_changed.connect(_on_style_changed)
 
 	_apply_theme_colors()
+
+func _process(delta: float) -> void:
+	if not visible or not is_instance_valid(stars_row) or not stars_row.visible or _current_stars < 0:
+		return
+	for i in range(_star_slots.size()):
+		var slot: Control = _star_slots[i]
+		if not is_instance_valid(slot):
+			continue
+		var pad_poly: Polygon2D = slot.get_node_or_null("PadPoly") as Polygon2D
+		if is_instance_valid(pad_poly):
+			var dir: float = _star_spin_dirs[i] if i < _star_spin_dirs.size() else 1.0
+			var speed: float = _star_spin_speeds[i] if i < _star_spin_speeds.size() else 0.65
+
+			pad_poly.rotation += speed * dir * delta
+
+func _get_or_create_hatch_mat() -> ShaderMaterial:
+	if _hatch_mat == null:
+		_hatch_mat = ShaderMaterial.new()
+		_hatch_mat.shader = preload("res://Shaders/hatch_pattern.gdshader")
+		_hatch_mat.set_shader_parameter("direction", 3)
+		_hatch_mat.set_shader_parameter("stripe_interval", 2)
+		_hatch_mat.set_shader_parameter("transparent_bg", true)
+	return _hatch_mat
+
+func _on_hatch_theme_changed(_is_hatch: bool) -> void:
+	_update_stars_visuals()
+
+func _save_level_stars(l_key: String, stars: int) -> void:
+	if l_key.is_empty() or stars < 0:
+		return
+	var clamped: int = clampi(stars, 0, 3)
+	var prev_best: int = _get_saved_level_stars(l_key)
+	var best_stars: int = maxi(prev_best, clamped)
+
+	var global: Node = get_node_or_null("/root/Global")
+	if is_instance_valid(global) and global.has_method("record_level_stars"):
+		global.record_level_stars(l_key, best_stars)
+
+	var cfg := ConfigFile.new()
+	cfg.load(STARS_SAVE_PATH)
+	cfg.set_value("stars", l_key, best_stars)
+	cfg.save(STARS_SAVE_PATH)
+
+func _get_saved_level_stars(l_key: String) -> int:
+	if l_key.is_empty():
+		return 0
+	var best: int = 0
+	var global: Node = get_node_or_null("/root/Global")
+	if is_instance_valid(global) and global.has_method("get_level_stars"):
+		best = maxi(best, int(global.get_level_stars(l_key)))
+
+	var cfg := ConfigFile.new()
+	if cfg.load(STARS_SAVE_PATH) == OK:
+		best = maxi(best, int(cfg.get_value("stars", l_key, 0)))
+
+	return clampi(best, 0, 3)
 
 func _generate_star_polygon(outer_r: float, inner_r: float) -> PackedVector2Array:
 	var pts: PackedVector2Array = PackedVector2Array()
@@ -99,6 +168,159 @@ func _generate_star_polygon(outer_r: float, inner_r: float) -> PackedVector2Arra
 		var r: float = outer_r if (i % 2 == 0) else inner_r
 		pts.append(Vector2(cos(angle), sin(angle)) * r)
 	return pts
+
+func _generate_jump_pad_polygon(variant: int, scale_ratio: float = 0.68) -> PackedVector2Array:
+	var pts: PackedVector2Array = PackedVector2Array()
+	match variant % 4:
+		0:
+			for i in range(36):
+				var a: float = i * TAU / 36.0
+				var r: float = (11.0 + 1.5 * cos(3.0 * a)) * scale_ratio
+				pts.append(Vector2(cos(a) * r, sin(a) * r))
+		1:
+			for i in range(40):
+				var a: float = i * TAU / 40.0
+				var r: float = (11.2 + 1.4 * cos(4.0 * a)) * scale_ratio
+				pts.append(Vector2(cos(a) * r, sin(a) * r))
+		2:
+			for i in range(40):
+				var a: float = i * TAU / 40.0
+				var r: float = (11.3 + 1.3 * cos(5.0 * a)) * scale_ratio
+				pts.append(Vector2(cos(a) * r, sin(a) * r))
+		3:
+			for i in range(48):
+				var a: float = i * TAU / 48.0
+				var r: float = (11.4 + 1.2 * cos(6.0 * a)) * scale_ratio
+				pts.append(Vector2(cos(a) * r, sin(a) * r))
+	return pts
+
+func _setup_stars_ui() -> void:
+	if is_instance_valid(stars_row):
+		return
+	if not is_instance_valid(status_label):
+		return
+	var left_col: Node = status_label.get_parent()
+	if not is_instance_valid(left_col):
+		return
+
+	stars_row = HBoxContainer.new()
+	stars_row.name = "StarsRow"
+	stars_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stars_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stars_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	stars_row.custom_minimum_size = Vector2(0, 20)
+	stars_row.add_theme_constant_override("separation", 6)
+	stars_row.visible = false
+
+	_star_slots.clear()
+	_star_spin_dirs = [1.0, -1.0, 1.0]
+	for i in range(3):
+		var slot: Control = Control.new()
+		slot.name = "JumpPadSlot" + str(i + 1)
+		slot.custom_minimum_size = Vector2(18, 18)
+		slot.pivot_offset = Vector2(9.0, 9.0)
+		slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+		var pad_poly: Polygon2D = Polygon2D.new()
+		pad_poly.name = "PadPoly"
+		pad_poly.polygon = _generate_jump_pad_polygon(i + 1, 0.68)
+		pad_poly.position = Vector2(9.0, 9.0)
+		slot.add_child(pad_poly)
+
+		stars_row.add_child(slot)
+		_star_slots.append(slot)
+
+	left_col.add_child(stars_row)
+	left_col.move_child(stars_row, status_label.get_index() + 1)
+
+func _update_stars_visuals() -> void:
+	if not is_instance_valid(stars_row):
+		return
+	if _current_stars < 0:
+		stars_row.visible = false
+		return
+
+	stars_row.visible = true
+
+	var global: Node = get_node_or_null("/root/Global")
+	var is_paper: bool = is_instance_valid(global) and ("current_style" in global) and global.current_style == "paper"
+	var is_hatch: bool = is_instance_valid(global) and global.has_method("is_hatch_theme") and global.is_hatch_theme()
+	var target_filter: CanvasItem.TextureFilter = CanvasItem.TEXTURE_FILTER_LINEAR if is_paper else CanvasItem.TEXTURE_FILTER_NEAREST
+
+	var pad_color: Color = Color("#66d9ef")
+	var c_sub: Color = Color("#9e9eb0")
+	if is_paper:
+		pad_color = Color(0.18, 0.35, 0.72, 1.0)
+		c_sub = Color(0.55, 0.53, 0.60, 1.0)
+	elif is_instance_valid(global) and ("current_theme_colors" in global):
+		pad_color = global.current_theme_colors.get("caret", Color("#66d9ef"))
+		var raw_sub: Color = global.current_theme_colors.get("sub", Color("#9e9eb0"))
+		c_sub = raw_sub.lerp(Color.WHITE, 0.55) if raw_sub.get_luminance() < 0.45 else raw_sub
+		if c_sub.get_luminance() < 0.42:
+			c_sub = Color("#a4a8b8")
+
+	var empty_color: Color = Color(c_sub.r, c_sub.g, c_sub.b, 0.55)
+	var active_mat: Material = null
+	if is_paper:
+		active_mat = preload("res://Assets/Textures/Paper/mat_paper_pads.tres")
+	elif is_hatch:
+		active_mat = _get_or_create_hatch_mat()
+
+	for i in range(_star_slots.size()):
+		var slot: Control = _star_slots[i]
+		if not is_instance_valid(slot):
+			continue
+		var earned: bool = (i < _current_stars)
+		var pad_poly: Polygon2D = slot.get_node_or_null("PadPoly") as Polygon2D
+		if is_instance_valid(pad_poly):
+			pad_poly.visible = true
+			pad_poly.antialiased = is_paper
+			pad_poly.texture_filter = target_filter
+			pad_poly.material = active_mat
+			pad_poly.color = pad_color if earned else empty_color
+
+func _animate_stars() -> void:
+	if _star_tween and _star_tween.is_valid():
+		_star_tween.kill()
+	if not is_instance_valid(stars_row) or not stars_row.visible:
+		return
+
+	for i in range(_star_slots.size()):
+		var slot: Control = _star_slots[i]
+		if not is_instance_valid(slot):
+			continue
+		slot.scale = Vector2.ZERO if (i < _current_stars) else Vector2.ONE
+		var pad_poly: Polygon2D = slot.get_node_or_null("PadPoly") as Polygon2D
+		if is_instance_valid(pad_poly):
+			pad_poly.polygon = _generate_jump_pad_polygon(randi() % 4, 0.68)
+		_star_spin_dirs[i] = 1.0 if randf() > 0.5 else -1.0
+
+		if is_instance_valid(pad_poly):
+			pad_poly.rotation = randf_range(0.0, TAU)
+
+	if _current_stars <= 0:
+		return
+
+	_star_tween = create_tween()
+	_star_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_star_tween.tween_interval(0.22)
+
+	var pitches: Array[float] = [1.55, 1.80, 2.10]
+	for i in range(mini(_current_stars, _star_slots.size())):
+		var slot: Control = _star_slots[i]
+		var pitch: float = pitches[i]
+		_star_tween.tween_callback(func():
+			var snd: AudioStreamPlayer = AudioStreamPlayer.new()
+			snd.stream = preload("res://Assets/Sounds/dash.wav")
+			snd.pitch_scale = pitch
+			snd.volume_db = -16.0
+			snd.process_mode = Node.PROCESS_MODE_ALWAYS
+			add_child(snd)
+			snd.play()
+			snd.finished.connect(snd.queue_free)
+		)
+		_star_tween.tween_property(slot, "scale", Vector2(1.18, 1.18), 0.10).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_star_tween.tween_property(slot, "scale", Vector2.ONE, 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
@@ -137,7 +359,7 @@ func _unhandled_input(event: InputEvent) -> void:
 						get_viewport().set_input_as_handled()
 						return
 
-	elif event.is_action_pressed("ui_up") or event.is_action_pressed("ui_down") or event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right") or (event is InputEventJoypadMotion and abs(event.axis_value) > 0.45):
+	if not is_browsing and (event.is_action_pressed("ui_up") or event.is_action_pressed("ui_down") or event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right") or (event is InputEventJoypadMotion and abs(event.axis_value) > 0.45)):
 		_ensure_button_focus()
 	elif event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_2:
@@ -156,7 +378,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			close_view()
 			get_viewport().set_input_as_handled()
 			return
-		elif event.keycode == KEY_W or event.keycode == KEY_S or event.keycode == KEY_UP or event.keycode == KEY_DOWN or event.keycode == KEY_TAB:
+		elif not is_browsing and (event.keycode == KEY_W or event.keycode == KEY_S or event.keycode == KEY_UP or event.keycode == KEY_DOWN or event.keycode == KEY_TAB):
 			_ensure_button_focus()
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_MIDDLE:
 		var global = get_node_or_null("/root/Global")
@@ -183,9 +405,11 @@ func _ensure_button_focus() -> void:
 func _on_theme_color_changed(_key: String, _color: Color) -> void:
 	_apply_theme_colors()
 	_update_rows_colors()
+	_update_stars_visuals.call_deferred()
 
 func _on_style_changed(_new_style: String) -> void:
 	_apply_theme_colors()
+	_update_stars_visuals.call_deferred()
 	if not visible:
 		return
 	if is_instance_valid(rows_container):
@@ -325,6 +549,8 @@ func _apply_theme_colors() -> void:
 			sb.border_color = c_box_border
 		leaderboard_box.add_theme_stylebox_override("panel", sb)
 
+	_update_stars_visuals()
+
 func _animate_entrance(focus_target: Control) -> void:
 	if anim_tween and anim_tween.is_valid():
 		anim_tween.kill()
@@ -420,8 +646,11 @@ func _setup_nav_header() -> void:
 	btn_prev_board.visible = false
 	btn_next_board.visible = false
 
-func show_complete(level_name: String, time_sec: float, l_key: String, next_path: String = "", is_final: bool = false, lvl_title: String = "") -> void:
+func show_complete(level_name: String, time_sec: float, l_key: String, next_path: String = "", is_final: bool = false, lvl_title: String = "", earned_stars: int = -1, _star_targets: Array[float] = []) -> void:
 	_setup_nav_header()
+	_setup_stars_ui()
+	if _star_tween and _star_tween.is_valid():
+		_star_tween.kill()
 	is_browsing = false
 	is_points_board = false
 	if is_instance_valid(btn_prev_board):
@@ -437,11 +666,14 @@ func show_complete(level_name: String, time_sec: float, l_key: String, next_path
 	current_leaderboard_key = l_key
 	next_scene_path = next_path
 	current_time_ms = int(time_sec * 1000.0)
+	_current_stars = earned_stars
 
+	var global = get_node_or_null("/root/Global")
 	if current_time_ms > 0:
-		var global = get_node_or_null("/root/Global")
 		if is_instance_valid(global) and global.has_method("record_level_time"):
 			global.record_level_time(current_leaderboard_key, current_time_ms)
+	if earned_stars >= 0:
+		_save_level_stars(current_leaderboard_key, earned_stars)
 
 	_apply_theme_colors()
 
@@ -485,6 +717,7 @@ func show_complete(level_name: String, time_sec: float, l_key: String, next_path
 
 	_clear_rows()
 	_animate_entrance(primary_btn)
+	_animate_stars()
 
 	if current_time_ms <= 0:
 		if is_instance_valid(status_label):
@@ -511,6 +744,9 @@ func _on_score_submitted_for_complete(success: bool, rank: int) -> void:
 
 func show_infinite_complete(points: int) -> void:
 	_setup_nav_header()
+	if _star_tween and _star_tween.is_valid():
+		_star_tween.kill()
+	_current_stars = -1
 	is_browsing = false
 	is_points_board = true
 	if is_instance_valid(btn_prev_board):
@@ -593,6 +829,9 @@ func _get_level_number(key: String) -> int:
 
 func show_total_leaderboard() -> void:
 	_setup_nav_header()
+	if _star_tween and _star_tween.is_valid():
+		_star_tween.kill()
+	_current_stars = -1
 	is_browsing = false
 	is_points_board = false
 	if is_instance_valid(btn_prev_board):
@@ -694,6 +933,10 @@ func _on_total_leaderboard_loaded(success: bool, items: Array) -> void:
 
 func show_view_only(level_name: String, l_key: String, on_close: Callable = Callable()) -> void:
 	_setup_nav_header()
+	_setup_stars_ui()
+	if _star_tween and _star_tween.is_valid():
+		_star_tween.kill()
+	_current_stars = _get_saved_level_stars(l_key) if l_key.begins_with("level_") else -1
 	is_browsing = false
 	is_points_board = (l_key == "infinite")
 	if is_instance_valid(btn_prev_board):
@@ -743,6 +986,10 @@ func show_view_only(level_name: String, l_key: String, on_close: Callable = Call
 
 func show_leaderboards_browser(initial_index: int = 0, on_close: Callable = Callable()) -> void:
 	_setup_nav_header()
+	_setup_stars_ui()
+	if _star_tween and _star_tween.is_valid():
+		_star_tween.kill()
+	_current_stars = -1
 	is_transitioning_out = false
 	is_view_only = true
 	is_browsing = true
@@ -831,6 +1078,12 @@ func _show_current_board() -> void:
 
 	var b_type = b.get("type", "")
 	is_points_board = (b_type == "infinite")
+
+	if b_type == "level":
+		var lvl_key: String = b.get("key", "level_1")
+		_current_stars = _get_saved_level_stars(lvl_key)
+	else:
+		_current_stars = -1
 
 	_apply_theme_colors()
 
@@ -1184,7 +1437,7 @@ func _create_row(rank: int, p_name: String, score_ms: int, is_me: bool) -> void:
 	var c_rank = Color("#666666")
 	var c_name = Color("#e2e2dc")
 	var c_time = Color("#aaaaaa")
-
+	
 	if rank == 1:
 		c_name = Color("f5dc62ff")
 		c_time = Color("d3c07aff")
@@ -1263,6 +1516,9 @@ func _transition_to_scene(target_path: String, use_cache: bool = true, is_reload
 	if is_transitioning_out:
 		return
 	is_transitioning_out = true
+
+	if _star_tween and _star_tween.is_valid():
+		_star_tween.kill()
 
 	if is_instance_valid(selection):
 		selection.visible = false

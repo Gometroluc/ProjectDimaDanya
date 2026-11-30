@@ -63,10 +63,30 @@ next_level_path = "uid://do836q2demof2"
 [node name="BouncePad" parent="Pads" unique_id=136547111 instance=ExtResource("11_8a5r2")]
 position = Vector2(-184, 11)
 rotation = -0.13296896
+pad_length = 32.0
+_base_poly = PackedVector2Array(16, 0, 16, -2, -16, -2, -16, 0)
+_base_arrow = PackedVector2Array()
+_base_shapes = {
+"Shape": {
+"position": Vector2(0, -1),
+"scale": Vector2(1, 1)
+}
+}
+_base_captured = true
 
 [node name="BouncePad2" parent="Pads" unique_id=887456811 instance=ExtResource("11_8a5r2")]
 position = Vector2(-163.00002, -16)
 rotation = 3.0086236
+pad_length = 32.0
+_base_poly = PackedVector2Array(16, 0, 16, -2, -16, -2, -16, 0)
+_base_arrow = PackedVector2Array()
+_base_shapes = {
+"Shape": {
+"position": Vector2(0, -1),
+"scale": Vector2(1, 1)
+}
+}
+_base_captured = true
 
 [node name="Hazards" type="Node2D" parent="." unique_id=1021270476]
 

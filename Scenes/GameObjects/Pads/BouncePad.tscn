@@ -9,6 +9,16 @@ size = Vector2(32, 2)
 [node name="BouncePad" type="Area2D" unique_id=136547111 groups=["bounce_pad"]]
 collision_layer = 4
 script = ExtResource("2_pad_script")
+pad_length = 32.0
+_base_poly = PackedVector2Array(16, 0, 16, -2, -16, -2, -16, 0)
+_base_arrow = PackedVector2Array()
+_base_shapes = {
+"Shape": {
+"position": Vector2(0, -1),
+"scale": Vector2(1, 1)
+}
+}
+_base_captured = true
 
 [node name="Shape" type="CollisionShape2D" parent="." unique_id=872158711]
 z_index = -1

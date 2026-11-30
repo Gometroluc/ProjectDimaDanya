@@ -16,7 +16,8 @@
 
 [node name="Level" type="Node2D" unique_id=987123986]
 script = ExtResource("1_level")
-level_title = "bouncy introduction"
+level_title = "stick the landing"
+star_3_time = 7.0
 
 [node name="ScreenOverlay" parent="." unique_id=535913 instance=ExtResource("2_ksrqp")]
 

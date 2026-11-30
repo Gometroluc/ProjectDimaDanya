@@ -4,7 +4,6 @@
 
 [sub_resource type="GDScript" id="GDScript_nmx34"]
 script/source = "@tool
-class_name CurvedBouncePad
 extends Area2D
 
 @export var color_key: String = \"caret\":

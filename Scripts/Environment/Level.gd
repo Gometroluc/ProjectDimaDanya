@@ -4,6 +4,11 @@ class_name Level extends Node2D
 @export var is_final_level: bool = false
 @export var level_title: String = ""
 
+@export_group("Star Time Thresholds (sec)")
+@export var star_3_time: float = 5.0
+@export var star_2_time: float = 10.0
+@export var star_1_time: float = 15.0
+
 var death_marker_scene = preload("res://Scenes/GameObjects/Environment/death_marker.tscn")
 var touch_manager_path = preload("res://Scenes/UI/TouchManager.tscn")
 var tutorial_path = preload("res://Scenes/UI/TouchScreenTutorial.tscn")
@@ -180,6 +185,17 @@ func reset_timer() -> void:
 	if is_instance_valid(timer_hud):
 		timer_hud.set_time(0.0)
 
+func calculate_stars(time_sec: float) -> int:
+	if time_sec <= 0.0:
+		return 0
+	if star_3_time > 0.0 and time_sec <= star_3_time:
+		return 3
+	if star_2_time > 0.0 and time_sec <= star_2_time:
+		return 2
+	if star_1_time > 0.0 and time_sec <= star_1_time:
+		return 1
+	return 0
+
 func get_leaderboard_key() -> String:
 	var path = scene_file_path
 	var regex = RegEx.create_from_string("Level(\\d+)")
@@ -204,7 +220,9 @@ func complete_level(next_level_path: String) -> void:
 	is_level_completed = true
 	is_timer_running = false
 	if is_instance_valid(complete_ui):
-		complete_ui.show_complete(get_level_display_name(), level_time, get_leaderboard_key(), next_level_path, is_final_level, level_title)
+		var earned_stars: int = calculate_stars(level_time)
+		var star_targets: Array[float] = [star_3_time, star_2_time, star_1_time]
+		complete_ui.show_complete(get_level_display_name(), level_time, get_leaderboard_key(), next_level_path, is_final_level, level_title, earned_stars, star_targets)
 
 func open_leaderboard_view(on_close_cb: Callable = Callable()) -> void:
 	_setup_timer_and_ui()

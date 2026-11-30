@@ -19,8 +19,6 @@ var current_shape_index: int = 0:
 var tutorial_played: bool = false
 var last_played_level_path: String = "res://Scenes/Levels/Level1.tscn"
 
-var title_placeholder: bool = true
-
 func save_last_played_level() -> void:
 	var config = ConfigFile.new()
 	config.load(SAVE_PATH)
@@ -141,6 +139,32 @@ func get_level_best_time(level_key: String) -> int:
 	if err == OK:
 		return config.get_value("best_times", level_key, 0)
 	return 0
+
+func record_level_stars(level_key: String, stars: int) -> void:
+	var clamped_stars: int = clampi(stars, 0, 3)
+	var config = ConfigFile.new()
+	config.load(SAVE_PATH)
+	var prev: int = int(config.get_value("best_stars", level_key, 0))
+	if clamped_stars > prev:
+		config.set_value("best_stars", level_key, clamped_stars)
+		config.save(SAVE_PATH)
+
+func get_level_stars(level_key: String) -> int:
+	var config = ConfigFile.new()
+	var err = config.load(SAVE_PATH)
+	if err == OK:
+		return int(config.get_value("best_stars", level_key, 0))
+	return 0
+
+func get_total_stars() -> int:
+	var config = ConfigFile.new()
+	var err = config.load(SAVE_PATH)
+	if err != OK or not config.has_section("best_stars"):
+		return 0
+	var total: int = 0
+	for key in config.get_section_keys("best_stars"):
+		total += int(config.get_value("best_stars", key, 0))
+	return total
 
 func record_infinite_score(points: int) -> void:
 	if points <= 0:
@@ -1114,7 +1138,7 @@ func is_campaign_level_path(path: String) -> bool:
 		return true
 	return false
 
-func change_scene_smooth(target_path: String, duration: float = 0.35, use_cache: bool = true, is_reload: bool = false) -> void:
+func change_scene_smooth(target_path: String, duration: float = 0.45, use_cache: bool = true, is_reload: bool = false) -> void:
 	if is_scene_transitioning:
 		return
 	is_scene_transitioning = true
@@ -1221,15 +1245,12 @@ func change_scene_smooth(target_path: String, duration: float = 0.35, use_cache:
 				var hex_sub = sub_color.to_html(false)
 				var raw_title = lvl_title.strip_edges().to_lower()
 				var words = raw_title.split(" ", false)
-				if words.size() > 1 or title_placeholder:
+				if words.size() <= 1:
+					title_lbl.text = "[center][color=#%s]%s[/color][/center]" % [hex_text, raw_title]
+				else:
 					var last_word = words[-1]
 					var first_words = " ".join(words.slice(0, words.size() - 1))
-					if title_placeholder:
-						last_word = "placeholder"
-						first_words = "title"
 					title_lbl.text = "[center][color=#%s]%s[/color] [color=#%s]%s[/color][/center]" % [hex_text, first_words, hex_sub, last_word]
-				else:
-					title_lbl.text = "[center][color=#%s]%s[/color][/center]" % [hex_text, raw_title]
 				container.add_child(title_lbl)
 				
 			canvas.add_child(container)
@@ -1277,7 +1298,7 @@ func change_scene_smooth(target_path: String, duration: float = 0.35, use_cache:
 	canvas.queue_free()
 	is_scene_transitioning = false
 
-func reload_scene_smooth(duration: float = 0.30) -> void:
+func reload_scene_smooth(duration: float = 0.40) -> void:
 	var curr_scene = get_tree().current_scene
 	var curr_path = curr_scene.scene_file_path if is_instance_valid(curr_scene) else level_path
 	if not curr_path.is_empty():
@@ -1321,7 +1342,7 @@ func reload_scene_smooth(duration: float = 0.30) -> void:
 	canvas.queue_free()
 	is_scene_transitioning = false
 
-func play_level_start_transition(duration: float = 0.35) -> void:
+func play_level_start_transition(duration: float = 0.45) -> void:
 	if is_scene_transitioning:
 		return
 	is_scene_transitioning = true
@@ -1363,12 +1384,12 @@ func get_level_info(path: String) -> Dictionary:
 
 	var title_str = ""
 	var known_titles = {
-		"res://Scenes/Levels/Level1.tscn": "easy goings",
-		"res://Scenes/Levels/Level2.tscn": "two hop",
-		"res://Scenes/Levels/Level3.tscn": "bouncy introduction",
-		"res://Scenes/Levels/Level4.tscn": "hot complication",
-		"res://Scenes/Levels/Level5.tscn": "bouncy boingy",
-		"res://Scenes/Levels/Level6.tscn": "dont trip on the lasers",
+		"res://Scenes/Levels/Level1.tscn": "intro",
+		"res://Scenes/Levels/Level2.tscn": "baby hops",
+		"res://Scenes/Levels/Level3.tscn": "three jump",
+		"res://Scenes/Levels/Level4.tscn": "bounce",
+		"res://Scenes/Levels/Level5.tscn": "harder bounce!",
+		"res://Scenes/Levels/Level6.tscn": "stick the landing",
 		"res://Scenes/Levels/Level7.tscn": "teleportation",
 		"res://Scenes/Levels/Level8.tscn": "put it all together",
 		"res://Scenes/Levels/Level9.tscn": "ball of fire",
