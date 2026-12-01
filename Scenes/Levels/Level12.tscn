@@ -70,6 +70,7 @@ beam_width = 1.5
 
 [node name="JumpPad" parent="Pads" unique_id=134614378 instance=ExtResource("10_1pmhd")]
 position = Vector2(-157, 31)
+vanish_on_use = false
 
 [node name="Portal" parent="." unique_id=741098231 instance=ExtResource("12_5jpfg")]
 position = Vector2(-98, -29)

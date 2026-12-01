@@ -14,44 +14,52 @@ enum LengthAxis { X, Y }
 
 @export var spin_speed: float = 0.0
 
+@export_group("Behavior")
+@export var vanish_on_use: bool = false
+
 @export_group("Length")
-## Which local axis the pad is stretched along.
 @export var length_axis: LengthAxis = LengthAxis.X:
 	set(val):
 		length_axis = val
 		if is_node_ready() and _base_captured:
-			# Reset to the pad's original size along the new axis
 			pad_length = _get_extent(_base_poly, _axis_index())
 		else:
 			_apply_length()
-## Total length of the pad in pixels along the chosen axis. Changes the visual and the collision.
 @export_range(0.0, 500.0, 0.5, "or_greater", "suffix:px") var pad_length: float = 0.0:
 	set(val):
 		pad_length = maxf(val, 0.0)
 		_apply_length()
-## If true, the arrow is stretched along with the pad. If false it keeps its original size and stays centered.
 @export var stretch_arrow: bool = false:
 	set(val):
 		stretch_arrow = val
 		_apply_length()
-## Tick this in the editor if you changed the pad's polygon or collision by hand and want the new
-## shape to become the "original" that pad_length stretches from.
 @export var recapture_base: bool = false:
 	set(val):
 		if val and is_node_ready() and Engine.is_editor_hint():
 			_recapture_base()
 		recapture_base = false
 
-# Original (unstretched) geometry, saved with the scene so stretching is always
-# calculated from the original shape and never compounds.
 @export_storage var _base_poly: PackedVector2Array = PackedVector2Array()
 @export_storage var _base_arrow: PackedVector2Array = PackedVector2Array()
 @export_storage var _base_shapes: Dictionary = {}
 @export_storage var _base_captured: bool = false
 
-# Runtime-only: the polygon that actually gets stretched (differs from _base_poly
-# for jump pads, whose shape is randomized when the level starts).
 var _runtime_poly: PackedVector2Array = PackedVector2Array()
+var _shape_variant: int = -1
+var _is_vanishing: bool = false
+var _is_vanished: bool = false
+var _waiting_for_respawn: bool = false
+var _vanish_spin_speed: float = 0.0
+var _active_tween: Tween = null
+var _player_ref: Node2D = null
+var _last_player_pos: Vector2 = Vector2.ZERO
+var _has_last_player_pos: bool = false
+
+var _init_poly_scale: Vector2 = Vector2.ONE
+var _init_arrow_scale: Vector2 = Vector2.ONE
+var _init_shadow_scale: Vector2 = Vector2.ONE
+var _init_poly_rotation: float = 0.0
+var _init_arrow_rotation: float = 0.0
 
 @onready var poly = $PadCanvas/Visuals/Polygon
 @onready var shadow_generator: Node = $ShadowGenerator
@@ -61,6 +69,7 @@ func _ready():
 	_capture_base()
 
 	if not Engine.is_editor_hint():
+		add_to_group("vanish_pads")
 		spin_dir = 1.0 if randf() > 0.5 else -1.0
 		if is_in_group("jump_pad"):
 			_randomize_jump_pad_shape()
@@ -69,10 +78,27 @@ func _ready():
 		_apply_length()
 		if poly:
 			poly.visible = true
+			_init_poly_scale = poly.scale
+			_init_poly_rotation = poly.rotation
 			shadow_generator.set_poly(poly)
 		if arrow:
 			arrow.visible = true
-			
+			_init_arrow_scale = arrow.scale
+			_init_arrow_rotation = arrow.rotation
+		if is_instance_valid(shadow_generator) and shadow_generator is Node2D:
+			_init_shadow_scale = shadow_generator.scale
+
+		if vanish_on_use and not body_entered.is_connected(_on_body_entered):
+			body_entered.connect(_on_body_entered)
+
+		call_deferred("_cache_player")
+
+		_connect_death_signals(Global)
+		if get_tree() and get_tree().current_scene:
+			_connect_death_signals(get_tree().current_scene)
+		if owner:
+			_connect_death_signals(owner)
+
 		Global.theme_color_changed.connect(_on_theme_color_changed)
 		if Global.has_signal("hatch_theme_changed"):
 			Global.hatch_theme_changed.connect(_on_hatch_theme_changed)
@@ -90,9 +116,221 @@ func _ready():
 		if arrow:
 			arrow.visible = false
 
-# ---------------------------------------------------------------------------
-# Length handling
-# ---------------------------------------------------------------------------
+func _cache_player() -> void:
+	if not is_instance_valid(_player_ref) and get_tree():
+		var found = get_tree().get_first_node_in_group("player")
+		if found is Node2D:
+			_player_ref = found
+			_last_player_pos = found.global_position
+			_has_last_player_pos = true
+			_connect_death_signals(found)
+
+func _is_player_dead() -> bool:
+	_cache_player()
+	if not is_instance_valid(_player_ref):
+		return false
+	return ("dead" in _player_ref and _player_ref.dead == true) or ("is_dead" in _player_ref and _player_ref.is_dead == true)
+
+func is_available() -> bool:
+	return not _is_vanishing and not _is_vanished and not _waiting_for_respawn and not _is_player_dead()
+
+func _set_colliders_disabled(disabled: bool) -> void:
+	for child in get_children():
+		if child is CollisionShape2D or child is CollisionPolygon2D:
+			child.set_deferred("disabled", disabled)
+
+func _connect_death_signals(target: Object) -> void:
+	if not is_instance_valid(target):
+		return
+	for sig_name in ["player_died", "died", "respawned", "player_respawned", "level_reset", "reset_level"]:
+		if target.has_signal(sig_name) and not target.is_connected(sig_name, _on_player_death_or_reset):
+			target.connect(sig_name, _on_player_death_or_reset)
+
+func _on_player_death_or_reset(_arg1 = null, _arg2 = null) -> void:
+	if _is_player_dead():
+		_hold_vanished_until_respawn()
+	else:
+		reappear()
+
+func _on_body_entered(body: Node2D) -> void:
+	if not vanish_on_use or not is_available():
+		return
+	if ("dead" in body and body.dead == true) or ("is_dead" in body and body.is_dead == true):
+		return
+	if body.is_in_group("player") or body is CharacterBody2D:
+		_player_ref = body
+		_connect_death_signals(body)
+		use_pad()
+
+func use_pad() -> void:
+	if not vanish_on_use or not is_available():
+		return
+	_cache_player()
+
+	_is_vanishing = true
+	_vanish_spin_speed = spin_speed
+
+	set_deferred("monitoring", false)
+	set_deferred("monitorable", false)
+	_set_colliders_disabled(true)
+
+	if is_instance_valid(_active_tween):
+		_active_tween.kill()
+
+	_active_tween = create_tween()
+
+	_active_tween.set_parallel(true)
+	_active_tween.tween_property(self, "_vanish_spin_speed", -4.5, 0.11)\
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if is_instance_valid(poly):
+		_active_tween.tween_property(poly, "scale", Vector2(_init_poly_scale.x * 1.42, _init_poly_scale.y * 0.62), 0.11)\
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if is_instance_valid(arrow):
+		_active_tween.tween_property(arrow, "scale", Vector2(_init_arrow_scale.x * 1.42, _init_arrow_scale.y * 0.62), 0.11)\
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if is_instance_valid(shadow_generator) and shadow_generator is Node2D:
+		_active_tween.tween_property(shadow_generator, "scale", Vector2(_init_shadow_scale.x * 1.42, _init_shadow_scale.y * 0.62), 0.11)\
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+	_active_tween.chain().set_parallel(true)
+	_active_tween.tween_property(self, "_vanish_spin_speed", 9.0, 0.14)\
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	if is_instance_valid(poly):
+		_active_tween.tween_property(poly, "scale", Vector2(_init_poly_scale.x * 0.8, _init_poly_scale.y * 1.35), 0.14)\
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if is_instance_valid(arrow):
+		_active_tween.tween_property(arrow, "scale", Vector2(_init_arrow_scale.x * 0.8, _init_arrow_scale.y * 1.35), 0.14)\
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if is_instance_valid(shadow_generator) and shadow_generator is Node2D:
+		_active_tween.tween_property(shadow_generator, "scale", Vector2(_init_shadow_scale.x * 0.8, _init_shadow_scale.y * 1.35), 0.14)\
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+	_active_tween.chain().set_parallel(true)
+	_active_tween.tween_property(self, "_vanish_spin_speed", 18.0, 0.14)\
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	if is_instance_valid(poly):
+		_active_tween.tween_property(poly, "scale", _init_poly_scale * 1.12, 0.14)\
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if is_instance_valid(arrow):
+		_active_tween.tween_property(arrow, "scale", _init_arrow_scale * 1.12, 0.14)\
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if is_instance_valid(shadow_generator) and shadow_generator is Node2D:
+		_active_tween.tween_property(shadow_generator, "scale", _init_shadow_scale * 1.12, 0.14)\
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+	_active_tween.chain().set_parallel(true)
+	_active_tween.tween_property(self, "_vanish_spin_speed", 42.0, 0.33)\
+		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	if is_instance_valid(poly):
+		_active_tween.tween_property(poly, "scale", Vector2.ZERO, 0.33)\
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	if is_instance_valid(arrow):
+		_active_tween.tween_property(arrow, "scale", Vector2.ZERO, 0.33)\
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	if is_instance_valid(shadow_generator) and shadow_generator is Node2D:
+		_active_tween.tween_property(shadow_generator, "scale", Vector2.ZERO, 0.33)\
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+
+	_active_tween.chain().tween_callback(_finish_vanish)
+
+func _finish_vanish() -> void:
+	_is_vanishing = false
+	_is_vanished = true
+	_vanish_spin_speed = 0.0
+	if is_instance_valid(poly):
+		poly.visible = false
+		poly.scale = Vector2.ZERO
+	if is_instance_valid(arrow):
+		arrow.visible = false
+		arrow.scale = Vector2.ZERO
+	if is_instance_valid(shadow_generator):
+		if shadow_generator is CanvasItem:
+			shadow_generator.visible = false
+		if shadow_generator is Node2D:
+			shadow_generator.scale = Vector2.ZERO
+
+func _hold_vanished_until_respawn() -> void:
+	if not _is_vanishing and not _is_vanished and not _waiting_for_respawn:
+		return
+
+	if is_instance_valid(_active_tween):
+		_active_tween.kill()
+
+	_is_vanishing = false
+	_is_vanished = true
+	_waiting_for_respawn = true
+	_vanish_spin_speed = 0.0
+
+	set_deferred("monitoring", false)
+	set_deferred("monitorable", false)
+	_set_colliders_disabled(true)
+
+	if is_instance_valid(poly):
+		poly.visible = false
+		poly.scale = Vector2.ZERO
+	if is_instance_valid(arrow):
+		arrow.visible = false
+		arrow.scale = Vector2.ZERO
+	if is_instance_valid(shadow_generator):
+		if shadow_generator is CanvasItem:
+			shadow_generator.visible = false
+		if shadow_generator is Node2D:
+			shadow_generator.scale = Vector2.ZERO
+
+func reappear() -> void:
+	if _is_player_dead():
+		_hold_vanished_until_respawn()
+		return
+
+	if not _is_vanishing and not _is_vanished and not _waiting_for_respawn:
+		return
+
+	if is_instance_valid(_active_tween):
+		_active_tween.kill()
+
+	_is_vanishing = false
+	_is_vanished = false
+	_waiting_for_respawn = false
+	_vanish_spin_speed = 0.0
+
+	if is_in_group("jump_pad"):
+		_randomize_jump_pad_shape()
+		if is_instance_valid(poly):
+			_runtime_poly = poly.polygon
+		_apply_length()
+		if is_instance_valid(shadow_generator) and is_instance_valid(poly):
+			shadow_generator.set_poly(poly)
+
+	if is_instance_valid(poly):
+		poly.visible = true
+		poly.scale = Vector2.ZERO
+		if spin_speed == 0.0:
+			poly.rotation = _init_poly_rotation
+	if is_instance_valid(arrow):
+		arrow.visible = true
+		arrow.scale = Vector2.ZERO
+		arrow.rotation = _init_arrow_rotation
+	if is_instance_valid(shadow_generator):
+		if shadow_generator is CanvasItem:
+			shadow_generator.visible = true
+		if shadow_generator is Node2D:
+			shadow_generator.scale = Vector2.ZERO
+
+	set_deferred("monitoring", true)
+	set_deferred("monitorable", true)
+	_set_colliders_disabled(false)
+
+	_active_tween = create_tween()
+	_active_tween.set_parallel(true)
+	if is_instance_valid(poly):
+		_active_tween.tween_property(poly, "scale", _init_poly_scale, 0.28)\
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if is_instance_valid(arrow):
+		_active_tween.tween_property(arrow, "scale", _init_arrow_scale, 0.28)\
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if is_instance_valid(shadow_generator) and shadow_generator is Node2D:
+		_active_tween.tween_property(shadow_generator, "scale", _init_shadow_scale, 0.28)\
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func _axis_index() -> int:
 	return 0 if length_axis == LengthAxis.X else 1
@@ -138,7 +376,6 @@ func _capture_base() -> void:
 			_base_shapes[str(child.name)] = {"scale": child.scale, "position": child.position}
 	_base_captured = true
 	if pad_length <= 0.0:
-		# Show the pad's real current length in the inspector
 		pad_length = _get_extent(_base_poly, _axis_index())
 
 func _restore_base() -> void:
@@ -174,7 +411,6 @@ func _apply_length() -> void:
 	var factor: float = maxf(target / base_extent, 0.02)
 	var center: float = _get_center(_base_poly, ax)
 
-	# Visual
 	var source_poly: PackedVector2Array = _runtime_poly if not _runtime_poly.is_empty() else _base_poly
 	poly.polygon = _stretch_points(source_poly, factor, ax, center)
 
@@ -184,7 +420,6 @@ func _apply_length() -> void:
 		else:
 			arrow.polygon = _base_arrow
 
-	# Collision (scaled along the same axis so any shape type works)
 	for child in get_children():
 		if child is CollisionShape2D and _base_shapes.has(str(child.name)):
 			var b: Dictionary = _base_shapes[str(child.name)]
@@ -197,14 +432,16 @@ func _apply_length() -> void:
 
 	queue_redraw()
 
-# ---------------------------------------------------------------------------
-
 func _randomize_jump_pad_shape() -> void:
 	if not is_instance_valid(poly):
 		return
-	var shape_variant = randi() % 10
+	var next_variant = randi() % 10
+	while next_variant == _shape_variant:
+		next_variant = randi() % 10
+	_shape_variant = next_variant
+
 	var pts = PackedVector2Array()
-	match shape_variant:
+	match _shape_variant:
 		0:
 			var n = 3
 			for i in range(36):
@@ -303,7 +540,32 @@ func _update_style(style: String) -> void:
 func _process(delta):
 	if Engine.is_editor_hint():
 		queue_redraw()
-	else:
+		return
+
+	_cache_player()
+	var dead_now := _is_player_dead()
+	var teleported := false
+	if is_instance_valid(_player_ref):
+		if _has_last_player_pos and _player_ref.global_position.distance_squared_to(_last_player_pos) > 1600.0:
+			teleported = true
+		_last_player_pos = _player_ref.global_position
+		_has_last_player_pos = true
+
+	if _waiting_for_respawn:
+		if not dead_now:
+			reappear()
+	elif _is_vanishing or _is_vanished:
+		if dead_now:
+			_hold_vanished_until_respawn()
+		elif teleported:
+			reappear()
+
+	if _is_vanishing:
+		if is_instance_valid(poly):
+			poly.rotation += _vanish_spin_speed * spin_dir * delta
+		if is_instance_valid(arrow):
+			arrow.rotation += _vanish_spin_speed * spin_dir * delta
+	elif not _is_vanished and not _waiting_for_respawn:
 		if spin_speed != 0.0 and is_instance_valid(poly):
 			poly.rotation += spin_speed * spin_dir * delta
 

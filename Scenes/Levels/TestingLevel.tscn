@@ -68,7 +68,7 @@ position = Vector2(7, -66)
 position = Vector2(-135, 11)
 
 [node name="Player" parent="." unique_id=154515993 instance=ExtResource("10_fq8x8")]
-position = Vector2(-245, -34)
+position = Vector2(-246, -34)
 
 [node name="Laser" parent="." unique_id=981247192 instance=ExtResource("11_14sfw")]
 position = Vector2(-165, 61)
@@ -81,108 +81,28 @@ point_b = Vector2(4, 58)
 [node name="BouncePad2" parent="." unique_id=1980426092 instance=ExtResource("13_n0tjj")]
 position = Vector2(-162, -71)
 rotation = 0.35265467
-pad_length = 32.0
-_base_poly = PackedVector2Array(16, 0, 16, -2, -16, -2, -16, 0)
-_base_arrow = PackedVector2Array()
-_base_shapes = {
-"Shape": {
-"position": Vector2(0, -1),
-"scale": Vector2(1, 1)
-}
-}
-_base_captured = true
 
 [node name="BouncePad4" parent="." unique_id=136547111 instance=ExtResource("13_n0tjj")]
 position = Vector2(-131, -48.000008)
 rotation = 0.9512054
-pad_length = 32.0
-_base_poly = PackedVector2Array(16, 0, 16, -2, -16, -2, -16, 0)
-_base_arrow = PackedVector2Array()
-_base_shapes = {
-"Shape": {
-"position": Vector2(0, -1),
-"scale": Vector2(1, 1)
-}
-}
-_base_captured = true
 
 [node name="BouncePad4" parent="BouncePad4" unique_id=1316621330 instance=ExtResource("13_n0tjj")]
 position = Vector2(31.169827, 23.461502)
 rotation = -0.22186945
-pad_length = 32.0
-_base_poly = PackedVector2Array(16, 0, 16, -2, -16, -2, -16, 0)
-_base_arrow = PackedVector2Array()
-_base_shapes = {
-"Shape": {
-"position": Vector2(0, -1),
-"scale": Vector2(1, 1)
-}
-}
-_base_captured = true
 
 [node name="BouncePad4" parent="BouncePad4/BouncePad4" unique_id=1141956523 instance=ExtResource("13_n0tjj")]
 position = Vector2(9.231945, -25.68602)
 rotation = -0.22186945
-pad_length = 32.0
-_base_poly = PackedVector2Array(16, 0, 16, -2, -16, -2, -16, 0)
-_base_arrow = PackedVector2Array()
-_base_shapes = {
-"Shape": {
-"position": Vector2(0, -1),
-"scale": Vector2(1, 1)
-}
-}
-_base_captured = true
 
 [node name="BouncePad3" parent="." unique_id=115199963 instance=ExtResource("13_n0tjj")]
 position = Vector2(-162, -47.000015)
 rotation = 0.5607581
-pad_length = 32.0
-_base_poly = PackedVector2Array(16, 0, 16, -2, -16, -2, -16, 0)
-_base_arrow = PackedVector2Array()
-_base_shapes = {
-"Shape": {
-"position": Vector2(0, -1),
-"scale": Vector2(1, 1)
-}
-}
-_base_captured = true
 
 [node name="JumpPad" parent="." unique_id=134614378 instance=ExtResource("14_kw7an")]
 position = Vector2(-221, 6)
-pad_length = 26.0
-_base_poly = PackedVector2Array(9.47, 2.54, 11, 6, 6.93, 6.93, 6, 11, 2.54, 9.47, 0, 13, -2.54, 9.47, -6, 11, -6.93, 6.93, -11, 6, -9.47, 2.54, -13, 0, -9.47, -2.54, -11, -6, -6.93, -6.93, -6, -11, -2.54, -9.47, 0, -13, 2.54, -9.47, 6, -11, 6.93, -6.93, 11, -6, 9.47, -2.54, 13, 0)
-_base_arrow = PackedVector2Array()
-_base_shapes = {
-"Shape": {
-"position": Vector2(0, 0),
-"scale": Vector2(1, 1)
-}
-}
-_base_captured = true
 
 [node name="JumpPad2" parent="." unique_id=1092104508 instance=ExtResource("14_kw7an")]
 position = Vector2(-158, 48)
-pad_length = 26.0
-_base_poly = PackedVector2Array(9.47, 2.54, 11, 6, 6.93, 6.93, 6, 11, 2.54, 9.47, 0, 13, -2.54, 9.47, -6, 11, -6.93, 6.93, -11, 6, -9.47, 2.54, -13, 0, -9.47, -2.54, -11, -6, -6.93, -6.93, -6, -11, -2.54, -9.47, 0, -13, 2.54, -9.47, 6, -11, 6.93, -6.93, 11, -6, 9.47, -2.54, 13, 0)
-_base_arrow = PackedVector2Array()
-_base_shapes = {
-"Shape": {
-"position": Vector2(0, 0),
-"scale": Vector2(1, 1)
-}
-}
-_base_captured = true
 
 [node name="JumpPad3" parent="." unique_id=2001291967 instance=ExtResource("14_kw7an")]
 position = Vector2(-97, 12)
-pad_length = 26.0
-_base_poly = PackedVector2Array(9.47, 2.54, 11, 6, 6.93, 6.93, 6, 11, 2.54, 9.47, 0, 13, -2.54, 9.47, -6, 11, -6.93, 6.93, -11, 6, -9.47, 2.54, -13, 0, -9.47, -2.54, -11, -6, -6.93, -6.93, -6, -11, -2.54, -9.47, 0, -13, 2.54, -9.47, 6, -11, 6.93, -6.93, 11, -6, 9.47, -2.54, 13, 0)
-_base_arrow = PackedVector2Array()
-_base_shapes = {
-"Shape": {
-"position": Vector2(0, 0),
-"scale": Vector2(1, 1)
-}
-}
-_base_captured = true

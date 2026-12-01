@@ -65,6 +65,7 @@ next_level_path = "uid://bfaukahkick3r"
 
 [node name="JumpPad" parent="Pads" unique_id=134614378 instance=ExtResource("9_bvsh1")]
 position = Vector2(-114, 12)
+vanish_on_use = false
 
 [node name="Hazards" type="Node2D" parent="." unique_id=1021270476]
 

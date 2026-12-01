@@ -1,0 +1,16 @@
+[gd_scene format=3 uid="uid://tx6n1pcatedh"]
+
+[ext_resource type="Script" uid="uid://3rq8qf5x4h8f" path="res://Scripts/Environment/portal_key.gd" id="1_r8a6q"]
+[ext_resource type="Script" uid="uid://yvlgfgpo386j" path="res://Scripts/Environment/ShadowGenerator.gd" id="2_j1csc"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_hwb8s"]
+radius = 6.0
+
+[node name="Portal_Key" type="Area2D" unique_id=721750055]
+script = ExtResource("1_r8a6q")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1250830921]
+shape = SubResource("CircleShape2D_hwb8s")
+
+[node name="ShadowGenerator" type="Node" parent="." unique_id=1873167779]
+script = ExtResource("2_j1csc")
