@@ -18,7 +18,6 @@
 
 [node name="Level" type="Node2D" unique_id=987123987]
 script = ExtResource("1_1i5ui")
-is_final_level = true
 level_title = "dont trip on the lasers"
 
 [node name="ScreenOverlay" parent="." unique_id=535913 instance=ExtResource("2_llry8")]

@@ -3,6 +3,49 @@ extends Node
 var current_theme_idx: int = 0
 const SAVE_PATH: String = "user://settings.cfg"
 
+const MUSIC_VOLUME_DB: float = -9.5
+const MUSIC_PAUSED_VOLUME_DB: float = -15.5
+const MUSIC_LAUNCH_START_DB: float = -38.0
+const MUSIC_LAUNCH_FADE_DURATION: float = 3.2
+const MUSIC_CUTOFF_NORMAL_HZ: float = 20500.0
+const MUSIC_CUTOFF_PAUSED_HZ: float = 650.0
+const SFX_BOOST_DB: float = 3.0
+
+# ~36 Hz uniform update cadence during 1.5s color fades (54 smooth steps; ~60-70% fewer mobile GPU uploads)
+const THEME_TRANSITION_DURATION: float = 1.5
+const THEME_STEP_INTERVAL_MS: int = 28
+
+const FONT_PAPER = preload("res://Fonts/FirstTimeWriting.ttf")
+const FONT_PIXEL = preload("res://Fonts/Desert 6.ttf")
+const SHADER_STYLE_TRANSITION = preload("res://Shaders/style_transition.gdshader")
+const SFX_DASH = preload("res://Assets/Sounds/dash.wav")
+
+const BASE_SHADER_PARAMS: Dictionary = {
+	"bg": &"base_bg",
+	"main": &"base_main",
+	"caret": &"base_caret",
+	"sub": &"base_sub",
+	"subAlt": &"base_subAlt",
+	"text": &"base_text",
+	"error": &"base_error",
+	"errorExtra": &"base_errorExtra",
+	"colorfulError": &"base_colorfulError",
+	"colorfulErrorExtra": &"base_colorfulErrorExtra"
+}
+
+const NEW_SHADER_PARAMS: Dictionary = {
+	"bg": &"new_bg",
+	"main": &"new_main",
+	"caret": &"new_caret",
+	"sub": &"new_sub",
+	"subAlt": &"new_subAlt",
+	"text": &"new_text",
+	"error": &"new_error",
+	"errorExtra": &"new_errorExtra",
+	"colorfulError": &"new_colorfulError",
+	"colorfulErrorExtra": &"new_colorfulErrorExtra"
+}
+
 var has_seen_intro: bool = false
 
 var current_style: String = "default"
@@ -82,7 +125,7 @@ func load_theme() -> void:
 	var config = ConfigFile.new()
 	var err = config.load(SAVE_PATH)
 	if err == OK:
-		current_theme_idx = config.get_value("theme", "theme_idx", 0)
+		current_theme_idx = clampi(config.get_value("theme", "theme_idx", 0), 0, themes.size() - 1)
 
 var dash_trail_enabled: bool = true
 signal dash_trail_changed(enabled: bool)
@@ -194,14 +237,16 @@ func pick_next_shape_for_level(scene_path: String = "") -> void:
 	current_shape_index = (current_shape_index + 1 + (randi() % 3)) % 4
 
 func get_theme_for_style(theme: Dictionary, _style: String) -> Dictionary:
+	if _style == "default":
+		return theme
 	var copy = theme.duplicate()
 	if _style == "hatched":
 		var theme_name = copy.get("name", "")
 		if theme_name == "camping":
-			copy["bg"] = Color("#171d17")
-			copy["subAlt"] = Color("#10150f")
-			copy["text"] = Color("#faf1e4")
-			copy["sub"] = Color("#6c7d68")
+			copy["bg"] = Color("#121a15")
+			copy["subAlt"] = Color("#0b120e")
+			copy["text"] = Color("#f5ede0")
+			copy["sub"] = Color("#5c7a67")
 		elif theme_name == "bingsu":
 			copy["bg"] = Color("#1a1518")
 			copy["subAlt"] = Color("#120d10")
@@ -274,7 +319,7 @@ func set_style(new_style: String, smooth: bool = true) -> void:
 	rect.process_mode = Node.PROCESS_MODE_ALWAYS
 
 	var mat = ShaderMaterial.new()
-	mat.shader = preload("res://Shaders/style_transition.gdshader")
+	mat.shader = SHADER_STYLE_TRANSITION
 
 	var target_theme = get_theme_for_style(themes[current_theme_idx], new_style)
 	var w_col = Color(0.12, 0.12, 0.12, 1.0)
@@ -289,27 +334,28 @@ func set_style(new_style: String, smooth: bool = true) -> void:
 		w_col = target_theme.get("bg", Color(0.15, 0.15, 0.15, 1.0))
 		e_col = target_theme.get("caret", Color(0.4, 0.85, 0.94, 1.0))
 
-	mat.set_shader_parameter("wipe_color", w_col)
-	mat.set_shader_parameter("edge_color", e_col)
-	mat.set_shader_parameter("progress", 0.0)
+	mat.set_shader_parameter(&"wipe_color", w_col)
+	mat.set_shader_parameter(&"edge_color", e_col)
+	mat.set_shader_parameter(&"progress", 0.0)
 	rect.material = mat
 	canvas.add_child(rect)
 	add_child(canvas)
 
 	var swoosh = AudioStreamPlayer.new()
-	swoosh.stream = preload("res://Assets/Sounds/dash.wav")
+	swoosh.stream = SFX_DASH
 	swoosh.pitch_scale = randf_range(1.3, 1.5)
-	swoosh.volume_db = -8.0
+	swoosh.volume_db = -5.0
+	swoosh.set_meta("_sfx_boosted", true)
 	add_child(swoosh)
 	swoosh.play()
 	swoosh.finished.connect(swoosh.queue_free)
 
 	var tw = create_tween()
 	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	tw.tween_method(func(val: float): mat.set_shader_parameter("progress", val), 0.0, 0.5, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tw.tween_method(func(val: float): mat.set_shader_parameter(&"progress", val), 0.0, 0.5, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func(): _apply_style_immediate(new_style))
 	tw.tween_interval(0.02)
-	tw.tween_method(func(val: float): mat.set_shader_parameter("progress", val), 0.5, 1.0, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_method(func(val: float): mat.set_shader_parameter(&"progress", val), 0.5, 1.0, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	await tw.finished
 
 	canvas.queue_free()
@@ -322,17 +368,239 @@ func _apply_style_immediate(new_style: String) -> void:
 	_apply_display_settings()
 	if is_instance_valid(palette_shader):
 		var do_hatch = is_hatch_theme()
-		palette_shader.set_shader_parameter("hatch_theme", do_hatch)
-		palette_shader.set_shader_parameter("hatch_lava", do_hatch)
+		palette_shader.set_shader_parameter(&"hatch_theme", do_hatch)
+		palette_shader.set_shader_parameter(&"hatch_lava", do_hatch)
 		hatch_theme_changed.emit(do_hatch)
 	style_changed.emit(current_style)
 	pixelated_changed.emit(pixelated)
 	apply_theme(themes[current_theme_idx])
 
+var palette_overlay_canvas: CanvasLayer
+var palette_overlay_panel: PanelContainer
+var palette_overlay_panel_style: StyleBoxFlat
+var palette_overlay_title: Label
+var palette_overlay_meta: Label
+var palette_overlay_grid: GridContainer
+var palette_overlay_swatches: Dictionary = {}
+var palette_overlay_labels: Array[Label] = []
+var palette_overlay_tween: Tween
+var is_palette_overlay_visible: bool = false
+
+const OVERLAY_SWATCH_KEYS = [
+	{"key": "bg", "label": "bg"},
+	{"key": "subAlt", "label": "alt"},
+	{"key": "sub", "label": "sub"},
+	{"key": "text", "label": "txt"},
+	{"key": "main", "label": "main"},
+	{"key": "caret", "label": "crt"},
+	{"key": "error", "label": "err"},
+	{"key": "errorExtra", "label": "ext"}
+]
+
+func toggle_palette_overlay() -> void:
+	if is_palette_overlay_visible:
+		hide_palette_overlay()
+	else:
+		show_palette_overlay()
+
+func show_palette_overlay() -> void:
+	if not is_instance_valid(palette_overlay_canvas):
+		_build_palette_overlay()
+	_update_palette_overlay()
+	is_palette_overlay_visible = true
+	palette_overlay_canvas.visible = true
+
+	if palette_overlay_tween and palette_overlay_tween.is_running():
+		palette_overlay_tween.kill()
+
+	palette_overlay_panel.modulate.a = 0.0
+	palette_overlay_panel.position.y = 4.0
+	palette_overlay_tween = create_tween()
+	palette_overlay_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	palette_overlay_tween.set_parallel(true)
+	palette_overlay_tween.set_trans(Tween.TRANS_CUBIC)
+	palette_overlay_tween.set_ease(Tween.EASE_OUT)
+	palette_overlay_tween.tween_property(palette_overlay_panel, "modulate:a", 1.0, 0.16)
+	palette_overlay_tween.tween_property(palette_overlay_panel, "position:y", 8.0, 0.16)
+
+func hide_palette_overlay() -> void:
+	is_palette_overlay_visible = false
+	if not is_instance_valid(palette_overlay_canvas) or not is_instance_valid(palette_overlay_panel):
+		return
+
+	if palette_overlay_tween and palette_overlay_tween.is_running():
+		palette_overlay_tween.kill()
+
+	palette_overlay_tween = create_tween()
+	palette_overlay_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	palette_overlay_tween.set_parallel(true)
+	palette_overlay_tween.set_trans(Tween.TRANS_CUBIC)
+	palette_overlay_tween.set_ease(Tween.EASE_IN)
+	palette_overlay_tween.tween_property(palette_overlay_panel, "modulate:a", 0.0, 0.12)
+	palette_overlay_tween.tween_property(palette_overlay_panel, "position:y", 4.0, 0.12)
+	await palette_overlay_tween.finished
+	if not is_palette_overlay_visible and is_instance_valid(palette_overlay_canvas):
+		palette_overlay_canvas.visible = false
+
+func _build_palette_overlay() -> void:
+	palette_overlay_canvas = CanvasLayer.new()
+	palette_overlay_canvas.layer = 200
+	palette_overlay_canvas.process_mode = Node.PROCESS_MODE_ALWAYS
+	palette_overlay_canvas.visible = false
+
+	palette_overlay_panel = PanelContainer.new()
+	palette_overlay_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	palette_overlay_panel.anchors_preset = Control.PRESET_CENTER_TOP
+	palette_overlay_panel.anchor_left = 0.5
+	palette_overlay_panel.anchor_right = 0.5
+	palette_overlay_panel.offset_left = -116.0
+	palette_overlay_panel.offset_right = 116.0
+	palette_overlay_panel.offset_top = 8.0
+
+	palette_overlay_panel_style = StyleBoxFlat.new()
+	palette_overlay_panel_style.set_border_width_all(1)
+	palette_overlay_panel.add_theme_stylebox_override("panel", palette_overlay_panel_style)
+
+	var margin = MarginContainer.new()
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_theme_constant_override("margin_left", 6)
+	margin.add_theme_constant_override("margin_right", 6)
+	margin.add_theme_constant_override("margin_top", 4)
+	margin.add_theme_constant_override("margin_bottom", 5)
+
+	var vbox = VBoxContainer.new()
+	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vbox.add_theme_constant_override("separation", 2)
+
+	var header = HBoxContainer.new()
+	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	header.add_theme_constant_override("separation", 4)
+
+	palette_overlay_title = Label.new()
+	palette_overlay_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	palette_overlay_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	palette_overlay_title.clip_text = true
+	header.add_child(palette_overlay_title)
+
+	palette_overlay_meta = Label.new()
+	palette_overlay_meta.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	palette_overlay_meta.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	header.add_child(palette_overlay_meta)
+
+	vbox.add_child(header)
+
+	palette_overlay_grid = GridContainer.new()
+	palette_overlay_grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	palette_overlay_grid.columns = 4
+	palette_overlay_grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	palette_overlay_grid.add_theme_constant_override("h_separation", 6)
+	palette_overlay_grid.add_theme_constant_override("v_separation", 2)
+
+	palette_overlay_swatches.clear()
+	palette_overlay_labels.clear()
+
+	for item in OVERLAY_SWATCH_KEYS:
+		var slot = HBoxContainer.new()
+		slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		slot.alignment = BoxContainer.ALIGNMENT_BEGIN
+		slot.add_theme_constant_override("separation", 3)
+
+		var swatch_box = PanelContainer.new()
+		swatch_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		swatch_box.custom_minimum_size = Vector2(10, 10)
+		swatch_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+		var sb = StyleBoxFlat.new()
+		sb.set_border_width_all(1)
+		swatch_box.add_theme_stylebox_override("panel", sb)
+
+		var lbl = Label.new()
+		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		lbl.text = item["label"]
+
+		slot.add_child(swatch_box)
+		slot.add_child(lbl)
+		palette_overlay_grid.add_child(slot)
+
+		palette_overlay_swatches[item["key"]] = {
+			"stylebox": sb,
+			"box": swatch_box
+		}
+		palette_overlay_labels.append(lbl)
+
+	vbox.add_child(palette_overlay_grid)
+	margin.add_child(vbox)
+	palette_overlay_panel.add_child(margin)
+	palette_overlay_canvas.add_child(palette_overlay_panel)
+	add_child(palette_overlay_canvas)
+
+func _update_palette_overlay() -> void:
+	if not is_instance_valid(palette_overlay_panel):
+		return
+
+	var base_theme: Dictionary = themes[current_theme_idx]
+	var active_theme: Dictionary = get_theme_for_style(base_theme, current_style)
+	var is_paper: bool = (current_style == "paper")
+	var font = FONT_PAPER if is_paper else FONT_PIXEL
+	var tex_filter = Control.TEXTURE_FILTER_LINEAR if is_paper else Control.TEXTURE_FILTER_NEAREST
+	var pixel_font_size: int = 16
+
+	palette_overlay_panel.texture_filter = tex_filter
+
+	var card_bg: Color = active_theme.get("subAlt", Color("#1b1f27"))
+	var border_col: Color = active_theme.get("sub", Color("#8b97a8"))
+	var text_col: Color = active_theme.get("text", Color("#edf0f5"))
+	var accent_col: Color = active_theme.get("main", Color("#a6e22e"))
+
+	if is_paper:
+		card_bg = Color(0.95, 0.94, 0.91, 0.96)
+		border_col = Color(0.28, 0.27, 0.25, 1.0)
+		text_col = Color(0.14, 0.14, 0.14, 1.0)
+		accent_col = active_theme.get("caret", Color(0.2, 0.2, 0.2, 1.0))
+	else:
+		card_bg.a = 0.96
+
+	palette_overlay_panel_style.bg_color = card_bg
+	palette_overlay_panel_style.border_color = border_col
+	palette_overlay_panel_style.set_corner_radius_all(0 if pixelated else 4)
+
+	var display_name: String = base_theme.get("name", "unknown").replace("_", " ").to_lower()
+	palette_overlay_title.text = display_name
+	palette_overlay_title.texture_filter = tex_filter
+	palette_overlay_title.add_theme_font_override("font", font)
+	palette_overlay_title.add_theme_font_size_override("font_size", 13 if is_paper else pixel_font_size)
+	palette_overlay_title.add_theme_color_override("font_color", accent_col)
+
+	var lock_tag: String = "*" if theme_locked else ""
+	palette_overlay_meta.text = "%d/%d%s" % [current_theme_idx + 1, themes.size(), lock_tag]
+	palette_overlay_meta.texture_filter = tex_filter
+	palette_overlay_meta.add_theme_font_override("font", font)
+	palette_overlay_meta.add_theme_font_size_override("font_size", 11 if is_paper else pixel_font_size)
+	palette_overlay_meta.add_theme_color_override("font_color", text_col)
+
+	var swatch_dim: Vector2 = Vector2(14, 14) if is_paper else Vector2(10, 10)
+	for key in palette_overlay_swatches.keys():
+		var entry: Dictionary = palette_overlay_swatches[key]
+		var sb: StyleBoxFlat = entry["stylebox"]
+		var box: PanelContainer = entry["box"]
+		box.custom_minimum_size = swatch_dim
+		var swatch_col: Color = active_theme.get(key, Color.MAGENTA)
+		sb.bg_color = swatch_col
+		sb.border_color = Color(1.0, 1.0, 1.0, 0.45) if swatch_col.get_luminance() < 0.45 else Color(0.0, 0.0, 0.0, 0.45)
+
+	for lbl in palette_overlay_labels:
+		lbl.texture_filter = tex_filter
+		lbl.add_theme_font_override("font", font)
+		lbl.add_theme_font_size_override("font_size", 11 if is_paper else pixel_font_size)
+		lbl.add_theme_color_override("font_color", text_col)
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_3:
 			toggle_style()
+		elif event.keycode == KEY_4:
+			toggle_palette_overlay()
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_MIDDLE:
 		toggle_style()
 
@@ -389,530 +657,571 @@ const BASE_REFERENCE_COLORS = {
 var themes = [
 	{
 		"name": "8008",
-		"bg": Color("282e38ff"),
-		"main": Color("ff78a0ff"),
-		"caret": Color("f65885ff"),
-		"sub": Color("#939eae"),
-		"subAlt": Color("3e4042ff"),
-		"text": Color("#e9ecf0"),
-		"error": Color("f7007cff"),
-		"errorExtra": Color("fdb9bbff"),
-		"colorfulError": Color("#c5da33"),
-		"colorfulErrorExtra": Color("#849224")
+		"bg": Color("#242933"),
+		"main": Color("#ff73a1"),
+		"caret": Color("#ffc2d6"),
+		"sub": Color("#8894a6"),
+		"subAlt": Color("#191d24"),
+		"text": Color("#eef1f6"),
+		"error": Color("#f51663"),
+		"errorExtra": Color("#a80d48"),
+		"colorfulError": Color("#ff4785"),
+		"colorfulErrorExtra": Color("#9c0c42")
 	},
 	{
 		"name": "80s_after_dark",
-		"bg": Color("#1b1d36"),
+		"bg": Color("#191b33"),
 		"main": Color("#fca6d1"),
-		"caret": Color("#99d6ea"),
-		"sub": Color("#686da8"),
-		"subAlt": Color("#141528"),
-		"text": Color("#e1e7ec"),
-		"error": Color("#fffb85"),
-		"errorExtra": Color("#4b3b75"),
-		"colorfulError": Color("#fffb85"),
-		"colorfulErrorExtra": Color("#4b3b75")
+		"caret": Color("#5cf2ff"),
+		"sub": Color("#666ca8"),
+		"subAlt": Color("#111326"),
+		"text": Color("#e6ebf0"),
+		"error": Color("#f02d5e"),
+		"errorExtra": Color("#9e1946"),
+		"colorfulError": Color("#ff3b6b"),
+		"colorfulErrorExtra": Color("#9e1946")
 	},
 	{
 		"name": "arch",
-		"bg": Color("#0c0d11"),
-		"main": Color("#7ebab5"),
-		"caret": Color("#7ebab5"),
-		"sub": Color("#454864"),
-		"subAlt": Color("#171a25"),
-		"text": Color("#f6f5f5"),
-		"error": Color("#ff4754"),
-		"errorExtra": Color("#b02a33"),
-		"colorfulError": Color("#ff4754"),
-		"colorfulErrorExtra": Color("#b02a33")
+		"bg": Color("#0c0e12"),
+		"main": Color("#6ec4be"),
+		"caret": Color("#a6ebe6"),
+		"sub": Color("#4b506e"),
+		"subAlt": Color("#151821"),
+		"text": Color("#f4f6f7"),
+		"error": Color("#ff4757"),
+		"errorExtra": Color("#a82432"),
+		"colorfulError": Color("#ff4757"),
+		"colorfulErrorExtra": Color("#a82432")
 	},
 	{
 		"name": "anti_hero",
-		"bg": Color("#00002e"),
-		"main": Color("#ffadad"),
+		"bg": Color("#03042b"),
+		"main": Color("#ffaba8"),
 		"caret": Color("#ffffff"),
-		"sub": Color("#ff3d8b"),
-		"subAlt": Color("#060548"),
-		"text": Color("#f1deef"),
-		"error": Color("#8fecff"),
-		"errorExtra": Color("#558cab"),
-		"colorfulError": Color("#8fecff"),
-		"colorfulErrorExtra": Color("#558cab")
+		"sub": Color("#e63980"),
+		"subAlt": Color("#090a42"),
+		"text": Color("#f3e3f1"),
+		"error": Color("#5ce1ff"),
+		"errorExtra": Color("#2b7ea1"),
+		"colorfulError": Color("#5ce1ff"),
+		"colorfulErrorExtra": Color("#2b7ea1")
 	},
 	{
 		"name": "bingsu",
-		"bg": Color("#b8a7aa"),
-		"main": Color("785965ff"),
-		"caret": Color("#ebe6ea"),
-		"sub": Color("#48373d"),
-		"subAlt": Color("#ab989e"),
-		"text": Color("#ebe6ea"),
-		"error": Color("#921341"),
-		"errorExtra": Color("#640b2c"),
-		"colorfulError": Color("#921341"),
-		"colorfulErrorExtra": Color("#640b2c")
+		"bg": Color("#cbbac0"),
+		"main": Color("#694652"),
+		"caret": Color("#9e1946"),
+		"sub": Color("#7d6870"),
+		"subAlt": Color("#b8a4ab"),
+		"text": Color("#291d21"),
+		"error": Color("#b81d38"),
+		"errorExtra": Color("#6e1122"),
+		"colorfulError": Color("#b81d38"),
+		"colorfulErrorExtra": Color("#6e1122")
 	},
 	{
 		"name": "camping",
-		"bg": Color("#faf1e4"),
-		"main": Color("#618c56"),
-		"caret": Color("#618c56"),
-		"sub": Color("#c2b8aa"),
-		"subAlt": Color("#e7dccb"),
-		"text": Color("#3c403b"),
-		"error": Color("#ad4f4e"),
-		"errorExtra": Color("#7e3a39"),
-		"colorfulError": Color("#ad4f4e"),
-		"colorfulErrorExtra": Color("#7e3a39")
+		"bg": Color("#16211b"),
+		"main": Color("#7ec472"),
+		"caret": Color("#ffbe55"),
+		"sub": Color("#5c7a67"),
+		"subAlt": Color("#0e1712"),
+		"text": Color("#f5ede0"),
+		"error": Color("#eb4d3d"),
+		"errorExtra": Color("#9e2b25"),
+		"colorfulError": Color("#eb4d3d"),
+		"colorfulErrorExtra": Color("#9e2b25")
 	},
 	{
 		"name": "chaos_theory",
-		"bg": Color("#141221"),
-		"main": Color("#fd77d7"),
-		"caret": Color("#dde5ed"),
-		"sub": Color("#676e8a"),
-		"subAlt": Color("#1e1d2f"),
-		"text": Color("#dde5ed"),
-		"error": Color("#fd77d7"),
-		"errorExtra": Color("#b03c47"),
+		"bg": Color("#131121"),
+		"main": Color("#f56cd0"),
+		"caret": Color("#dce6f2"),
+		"sub": Color("#636a8a"),
+		"subAlt": Color("#1d1a30"),
+		"text": Color("#e4ebf2"),
+		"error": Color("#ff3b5c"),
+		"errorExtra": Color("#a3243b"),
 		"colorfulError": Color("#ff5869"),
-		"colorfulErrorExtra": Color("#b03c47")
+		"colorfulErrorExtra": Color("#a3243b")
 	},
 	{
 		"name": "dino",
-		"bg": Color("#1d221f"),
-		"main": Color("#40d672"),
-		"caret": Color("#ff5f5f"),
-		"sub": Color("#7fa893"),
-		"subAlt": Color("#262e29"),
-		"text": Color("#f0f4f1"),
-		"error": Color("#ff5f5f"),
-		"errorExtra": Color("#8cd9b3"),
-		"colorfulError": Color("#ff5f5f"),
-		"colorfulErrorExtra": Color("#8cd9b3")
+		"bg": Color("#1b211e"),
+		"main": Color("#42d974"),
+		"caret": Color("#ff8c42"),
+		"sub": Color("#759e89"),
+		"subAlt": Color("#131815"),
+		"text": Color("#eff5f1"),
+		"error": Color("#ff4757"),
+		"errorExtra": Color("#b8323e"),
+		"colorfulError": Color("#ff4757"),
+		"colorfulErrorExtra": Color("#b8323e")
 	},
 	{
 		"name": "dracula",
-		"bg": Color("#282a36"),
-		"main": Color("#bd93f9"),
-		"caret": Color("#f8f8f2"),
-		"sub": Color("#8be9fd"),
-		"subAlt": Color("#20222c"),
-		"text": Color("#f8f8f2"),
-		"error": Color("#ff5555"),
-		"errorExtra": Color("#536294"),
-		"colorfulError": Color("#ff5555"),
-		"colorfulErrorExtra": Color("#536294")
+		"bg": Color("#1b1926"),
+		"main": Color("#c68cff"),
+		"caret": Color("#6ef2d6"),
+		"sub": Color("#6e6399"),
+		"subAlt": Color("#12101a"),
+		"text": Color("#f5f3fa"),
+		"error": Color("#ff3b5c"),
+		"errorExtra": Color("#9e1936"),
+		"colorfulError": Color("#ff3b5c"),
+		"colorfulErrorExtra": Color("#9e1936")
 	},
 	{
 		"name": "earthsong",
-		"bg": Color("#292521"),
-		"main": Color("#6ab06c"),
-		"caret": Color("#f5ae2d"),
-		"sub": Color("#28a8c7"),
-		"subAlt": Color("#1d1b18"),
-		"text": Color("#e6c7a8"),
-		"error": Color("#ff645a"),
-		"errorExtra": Color("#8c3b3b"),
-		"colorfulError": Color("#ff645a"),
-		"colorfulErrorExtra": Color("#8c3b3b")
+		"bg": Color("#26221e"),
+		"main": Color("#6eb870"),
+		"caret": Color("#f5b031"),
+		"sub": Color("#34a4bf"),
+		"subAlt": Color("#1b1815"),
+		"text": Color("#ebd2b7"),
+		"error": Color("#ff5c4d"),
+		"errorExtra": Color("#99352c"),
+		"colorfulError": Color("#ff5c4d"),
+		"colorfulErrorExtra": Color("#99352c")
 	},
 	{
 		"name": "ez_mode",
-		"bg": Color("#0068c6"),
-		"main": Color("#fa62d5"),
-		"caret": Color("#fa62d5"),
-		"sub": Color("#138bf7"),
-		"subAlt": Color("#005bac"),
+		"bg": Color("#0062bd"),
+		"main": Color("#ff66d9"),
+		"caret": Color("#ffe659"),
+		"sub": Color("#369eff"),
+		"subAlt": Color("#004f99"),
 		"text": Color("#ffffff"),
-		"error": Color("#fa62d5"),
-		"errorExtra": Color("#4ddb47"),
-		"colorfulError": Color("#4ddb47"),
-		"colorfulErrorExtra": Color("#4ddb47")
+		"error": Color("#e62958"),
+		"errorExtra": Color("#8c1438"),
+		"colorfulError": Color("#4ee858"),
+		"colorfulErrorExtra": Color("#2b9e33")
 	},
 	{
 		"name": "fleuriste",
-		"bg": Color("#c6b294"),
-		"main": Color("#38594f"),
-		"caret": Color("#f5efe6"),
-		"sub": Color("#8a785b"),
-		"subAlt": Color("#b4a389"),
-		"text": Color("#091914"),
-		"error": Color("#b82828"),
-		"errorExtra": Color("#592c42"),
-		"colorfulError": Color("#b82828"),
-		"colorfulErrorExtra": Color("#592c42")
+		"bg": Color("#cbb89b"),
+		"main": Color("#2f5247"),
+		"caret": Color("#a64526"),
+		"sub": Color("#7d6e56"),
+		"subAlt": Color("#b8a486"),
+		"text": Color("#12211c"),
+		"error": Color("#b82525"),
+		"errorExtra": Color("#661c2e"),
+		"colorfulError": Color("#b82525"),
+		"colorfulErrorExtra": Color("#661c2e")
 	},
 	{
 		"name": "hammerhead",
-		"bg": Color("#050a18"),
-		"main": Color("#4fcdb9"),
-		"caret": Color("#7ae8d7"),
-		"sub": Color("#3b698f"),
-		"subAlt": Color("#0a1928"),
-		"text": Color("#e2f1f5"),
-		"error": Color("#ff4f58"),
-		"errorExtra": Color("#264d6e"),
-		"colorfulError": Color("#ff4f58"),
-		"colorfulErrorExtra": Color("#264d6e")
+		"bg": Color("#060c1c"),
+		"main": Color("#4cd4be"),
+		"caret": Color("#8ff5e5"),
+		"sub": Color("#3d6c94"),
+		"subAlt": Color("#0b172e"),
+		"text": Color("#e4f2f7"),
+		"error": Color("#ff4d5a"),
+		"errorExtra": Color("#295275"),
+		"colorfulError": Color("#ff4d5a"),
+		"colorfulErrorExtra": Color("#295275")
 	},
 	{
 		"name": "honey",
-		"bg": Color("#3b2504"),
-		"main": Color("#fff546"),
-		"caret": Color("#fffbe0"),
-		"sub": Color("#a66b00"),
-		"subAlt": Color("#523508"),
-		"text": Color("#fff8d6"),
-		"error": Color("#e63939"),
-		"errorExtra": Color("#d99600"),
-		"colorfulError": Color("#e63939"),
-		"colorfulErrorExtra": Color("#d99600")
+		"bg": Color("#362104"),
+		"main": Color("#ffea38"),
+		"caret": Color("#fff9d6"),
+		"sub": Color("#a86d08"),
+		"subAlt": Color("#261702"),
+		"text": Color("#fff6cc"),
+		"error": Color("#f03a3a"),
+		"errorExtra": Color("#d98a00"),
+		"colorfulError": Color("#f03a3a"),
+		"colorfulErrorExtra": Color("#d98a00")
 	},
 	{
 		"name": "husqy",
-		"bg": Color("#090312"),
-		"main": Color("#c58aff"),
-		"caret": Color("#f0e0ff"),
-		"sub": Color("#972fff"),
-		"subAlt": Color("#1e001e"),
-		"text": Color("#ebd7ff"),
-		"error": Color("#ff4757"),
-		"errorExtra": Color("#5e239d"),
-		"colorfulError": Color("#ff4757"),
-		"colorfulErrorExtra": Color("#5e239d")
+		"bg": Color("#0b0417"),
+		"main": Color("#c78cff"),
+		"caret": Color("#f2e3ff"),
+		"sub": Color("#8f38eb"),
+		"subAlt": Color("#170929"),
+		"text": Color("#eee0ff"),
+		"error": Color("#ff4258"),
+		"errorExtra": Color("#6424a6"),
+		"colorfulError": Color("#ff4258"),
+		"colorfulErrorExtra": Color("#6424a6")
 	},
 	{
 		"name": "joker",
-		"bg": Color("#1a0e25"),
-		"main": Color("#99de1e"),
-		"caret": Color("#b8ff3b"),
-		"sub": Color("#8e6bbf"),
-		"subAlt": Color("#14081f"),
-		"text": Color("#e9e2f5"),
-		"error": Color("#ff3b4e"),
-		"errorExtra": Color("#64458f"),
-		"colorfulError": Color("#ff3b4e"),
-		"colorfulErrorExtra": Color("#64458f")
+		"bg": Color("#190d24"),
+		"main": Color("#9be31e"),
+		"caret": Color("#c5ff52"),
+		"sub": Color("#8a68bd"),
+		"subAlt": Color("#12081b"),
+		"text": Color("#ece5f7"),
+		"error": Color("#ff3b52"),
+		"errorExtra": Color("#684396"),
+		"colorfulError": Color("#ff3b52"),
+		"colorfulErrorExtra": Color("#684396")
 	},
 	{
 		"name": "laser",
-		"bg": Color("#221b44"),
-		"main": Color("#00c4d9"),
-		"caret": Color("#6ef2ff"),
-		"sub": Color("#584999"),
-		"subAlt": Color("#1a1436"),
-		"text": Color("#dbe7e8"),
-		"error": Color("#b8e600"),
-		"errorExtra": Color("#b82356"),
-		"colorfulError": Color("#b8e600"),
-		"colorfulErrorExtra": Color("#b82356")
+		"bg": Color("#1b1438"),
+		"main": Color("#00c8de"),
+		"caret": Color("#d9ff3b"),
+		"sub": Color("#5c4da1"),
+		"subAlt": Color("#120d26"),
+		"text": Color("#e1ecef"),
+		"error": Color("#e61960"),
+		"errorExtra": Color("#870d3b"),
+		"colorfulError": Color("#e61960"),
+		"colorfulErrorExtra": Color("#870d3b")
 	},
 	{
 		"name": "lilac_mist",
-		"bg": Color("#2d1b33"),
-		"main": Color("#e06cb2"),
-		"caret": Color("#b94189"),
-		"sub": Color("#9b78a6"),
-		"subAlt": Color("#3d2545"),
-		"text": Color("#f7eaf5"),
-		"error": Color("#ff5964"),
-		"errorExtra": Color("#e8c3e2"),
-		"colorfulError": Color("#ff5964"),
-		"colorfulErrorExtra": Color("#e8c3e2")
+		"bg": Color("#2b1931"),
+		"main": Color("#e673b8"),
+		"caret": Color("#ffb3e0"),
+		"sub": Color("#9c79a8"),
+		"subAlt": Color("#1f1124"),
+		"text": Color("#f8edf6"),
+		"error": Color("#ff4d5e"),
+		"errorExtra": Color("#a63259"),
+		"colorfulError": Color("#ff4d5e"),
+		"colorfulErrorExtra": Color("#a63259")
 	},
 	{
 		"name": "lime",
-		"bg": Color("#2b3033"),
-		"main": Color("#93c247"),
-		"caret": Color("#b5e665"),
-		"sub": Color("#5d666b"),
-		"subAlt": Color("#222629"),
-		"text": Color("#e6eff5"),
-		"error": Color("#f25230"),
-		"errorExtra": Color("#7c878e"),
-		"colorfulError": Color("#f25230"),
-		"colorfulErrorExtra": Color("#7c878e")
+		"bg": Color("#111c17"),
+		"main": Color("#9ef01a"),
+		"caret": Color("#e0ff70"),
+		"sub": Color("#457359"),
+		"subAlt": Color("#0a120e"),
+		"text": Color("#eef7f0"),
+		"error": Color("#ff385c"),
+		"errorExtra": Color("#9e1b36"),
+		"colorfulError": Color("#ff385c"),
+		"colorfulErrorExtra": Color("#9e1b36")
 	},
 	{
 		"name": "matcha_moccha",
-		"bg": Color("#362116"),
-		"main": Color("#7ec160"),
-		"caret": Color("#a3e384"),
-		"sub": Color("#c9a88d"),
-		"subAlt": Color("#291910"),
-		"text": Color("#ecddcc"),
-		"error": Color("#fb4934"),
-		"errorExtra": Color("#9e6749"),
-		"colorfulError": Color("#fb4934"),
-		"colorfulErrorExtra": Color("#9e6749")
+		"bg": Color("#331e14"),
+		"main": Color("#82c963"),
+		"caret": Color("#aee892"),
+		"sub": Color("#bfa088"),
+		"subAlt": Color("#24140d"),
+		"text": Color("#f0e2d3"),
+		"error": Color("#fa4834"),
+		"errorExtra": Color("#9e5a3c"),
+		"colorfulError": Color("#fa4834"),
+		"colorfulErrorExtra": Color("#9e5a3c")
 	},
 	{
 		"name": "matrix",
-		"bg": Color("#020a02"),
-		"main": Color("#15ff00"),
-		"caret": Color("#a8ff9e"),
-		"sub": Color("#1f7a26"),
-		"subAlt": Color("#051a05"),
-		"text": Color("#d1ffcd"),
+		"bg": Color("#030d04"),
+		"main": Color("#24f016"),
+		"caret": Color("#adffa6"),
+		"sub": Color("#217d29"),
+		"subAlt": Color("#071c09"),
+		"text": Color("#d9ffd6"),
 		"error": Color("#ff3b3b"),
-		"errorExtra": Color("#0f4d14"),
+		"errorExtra": Color("#145219"),
 		"colorfulError": Color("#ff3b3b"),
-		"colorfulErrorExtra": Color("#0f4d14")
+		"colorfulErrorExtra": Color("#145219")
 	},
 	{
 		"name": "menthol",
-		"bg": Color("#0e3d29"),
-		"main": Color("#ffffff"),
-		"caret": Color("#e6fff7"),
-		"sub": Color("#4cd9ad"),
-		"subAlt": Color("#092b1d"),
+		"bg": Color("#0c3825"),
+		"main": Color("#78f0c4"),
+		"caret": Color("#ffffff"),
+		"sub": Color("#3ec99c"),
+		"subAlt": Color("#072619"),
 		"text": Color("#ffffff"),
-		"error": Color("#ff4d5a"),
-		"errorExtra": Color("#00b380"),
-		"colorfulError": Color("#ff4d5a"),
-		"colorfulErrorExtra": Color("#00b380")
+		"error": Color("#ff4757"),
+		"errorExtra": Color("#00a878"),
+		"colorfulError": Color("#ff4757"),
+		"colorfulErrorExtra": Color("#00a878")
 	},
 	{
 		"name": "miami",
-		"bg": Color("#361021"),
-		"main": Color("#05dfd7"),
-		"caret": Color("#a3f7bf"),
-		"sub": Color("#94294c"),
-		"subAlt": Color("#260b17"),
-		"text": Color("#f0e9ec"),
-		"error": Color("#fff591"),
-		"errorExtra": Color("#eb4d80"),
-		"colorfulError": Color("#fff591"),
-		"colorfulErrorExtra": Color("#eb4d80")
+		"bg": Color("#300e1e"),
+		"main": Color("#0ce3dc"),
+		"caret": Color("#9efad0"),
+		"sub": Color("#9e2f54"),
+		"subAlt": Color("#210914"),
+		"text": Color("#f5eef1"),
+		"error": Color("#ffd93d"),
+		"errorExtra": Color("#ff4d88"),
+		"colorfulError": Color("#ffd93d"),
+		"colorfulErrorExtra": Color("#ff4d88")
 	},
 	{
 		"name": "miami_nights",
-		"bg": Color("#18181a"),
-		"main": Color("#ff7eb8"),
-		"caret": Color("#6ee7ed"),
-		"sub": Color("#47bac0"),
-		"subAlt": Color("#0f0f10"),
+		"bg": Color("#16161a"),
+		"main": Color("#ff75b5"),
+		"caret": Color("#5ce6ed"),
+		"sub": Color("#46aeb5"),
+		"subAlt": Color("#0d0d10"),
 		"text": Color("#ffffff"),
-		"error": Color("#fff591"),
-		"errorExtra": Color("#9e3565"),
-		"colorfulError": Color("#fff591"),
-		"colorfulErrorExtra": Color("#9e3565")
+		"error": Color("#ffcf48"),
+		"errorExtra": Color("#a63268"),
+		"colorfulError": Color("#ffcf48"),
+		"colorfulErrorExtra": Color("#a63268")
 	},
 	{
 		"name": "night_runner",
-		"bg": Color("#1c1c21"),
-		"main": Color("#feff04"),
-		"caret": Color("#feff04"),
-		"sub": Color("#8470cc"),
-		"subAlt": Color("#141418"),
-		"text": Color("#e8e8e8"),
-		"error": Color("#ff4545"),
-		"errorExtra": Color("#5c4a9c"),
-		"colorfulError": Color("#ff4545"),
-		"colorfulErrorExtra": Color("#5c4a9c")
+		"bg": Color("#131424"),
+		"main": Color("#ffd23f"),
+		"caret": Color("#48e5ff"),
+		"sub": Color("#5d5499"),
+		"subAlt": Color("#0b0c17"),
+		"text": Color("#f2f2f7"),
+		"error": Color("#ff335f"),
+		"errorExtra": Color("#991738"),
+		"colorfulError": Color("#ff335f"),
+		"colorfulErrorExtra": Color("#991738")
 	},
 	{
 		"name": "red_samurai",
-		"bg": Color("#29090d"),
-		"main": Color("#d9b17e"),
-		"caret": Color("#ebd0ad"),
-		"sub": Color("#6e2c35"),
-		"subAlt": Color("#1c0609"),
-		"text": Color("#e2dad0"),
-		"error": Color("#33bbda"),
-		"errorExtra": Color("#8c222e"),
-		"colorfulError": Color("#33bbda"),
+		"bg": Color("#26080c"),
+		"main": Color("#deb57e"),
+		"caret": Color("#f5dec0"),
+		"sub": Color("#752d37"),
+		"subAlt": Color("#190407"),
+		"text": Color("#eae2d8"),
+		"error": Color("#ff4733"),
+		"errorExtra": Color("#d98a2b"),
+		"colorfulError": Color("#38c2db"),
 		"colorfulErrorExtra": Color("#8c222e")
 	},
 	{
 		"name": "retrocast",
-		"bg": Color("#053338"),
-		"main": Color("#88dbdf"),
-		"caret": Color("#f3e03b"),
-		"sub": Color("#36a6ad"),
-		"subAlt": Color("#032326"),
+		"bg": Color("#052e33"),
+		"main": Color("#82dfe3"),
+		"caret": Color("#f5df42"),
+		"sub": Color("#379fa6"),
+		"subAlt": Color("#031f22"),
 		"text": Color("#ffffff"),
-		"error": Color("#ff585d"),
-		"errorExtra": Color("#17878f"),
-		"colorfulError": Color("#ff585d"),
-		"colorfulErrorExtra": Color("#17878f")
+		"error": Color("#ff525a"),
+		"errorExtra": Color("#187d85"),
+		"colorfulError": Color("#ff525a"),
+		"colorfulErrorExtra": Color("#187d85")
 	},
-{
+	{
 		"name": "slambook",
-		"bg": Color("#25241f"),
-		"main": Color("#7de06a"),
-		"caret": Color("#52d638"),
-		"sub": Color("#3b9ec7"),
-		"subAlt": Color("#141617"),
-		"text": Color("#f0f0f0"),
-		"error": Color("#f900bf"),
-		"errorExtra": Color("#1c6e94"),
-		"colorfulError": Color("#f900bf"),
-		"colorfulErrorExtra": Color("#1c6e94")
+		"bg": Color("#161829"),
+		"main": Color("#6ef77b"),
+		"caret": Color("#ffe45e"),
+		"sub": Color("#38b6ff"),
+		"subAlt": Color("#0e101c"),
+		"text": Color("#f5f7ff"),
+		"error": Color("#ff3399"),
+		"errorExtra": Color("#9e1960"),
+		"colorfulError": Color("#ff3399"),
+		"colorfulErrorExtra": Color("#9e1960")
 	},
 	{
 		"name": "solarized_dark",
-		"bg": Color("#002b36"),
-		"main": Color("#9cb300"),
-		"caret": Color("#fdf6e3"),
-		"sub": Color("#2aa198"),
-		"subAlt": Color("#073642"),
-		"text": Color("#93a1a1"),
-		"error": Color("#dc322f"),
-		"errorExtra": Color("#8f2456"),
-		"colorfulError": Color("#dc322f"),
-		"colorfulErrorExtra": Color("#8f2456")
+		"bg": Color("#041d26"),
+		"main": Color("#3be8b0"),
+		"caret": Color("#ffd166"),
+		"sub": Color("#288c8a"),
+		"subAlt": Color("#021218"),
+		"text": Color("#f2efe6"),
+		"error": Color("#ff4757"),
+		"errorExtra": Color("#a32132"),
+		"colorfulError": Color("#ff4757"),
+		"colorfulErrorExtra": Color("#a32132")
 	},
 	{
 		"name": "solarized_osaka",
-		"bg": Color("#00141a"),
-		"main": Color("#9cb300"),
-		"caret": Color("#eee8d5"),
-		"sub": Color("#b58900"),
-		"subAlt": Color("#00222b"),
-		"text": Color("#eee8d5"),
-		"error": Color("#dc322f"),
-		"errorExtra": Color("#1d6e68"),
-		"colorfulError": Color("#dc322f"),
-		"colorfulErrorExtra": Color("#1d6e68")
+		"bg": Color("#00151c"),
+		"main": Color("#b8d41c"),
+		"caret": Color("#38f5ff"),
+		"sub": Color("#24a8b8"),
+		"subAlt": Color("#00232e"),
+		"text": Color("#f0ead8"),
+		"error": Color("#d92b4b"),
+		"errorExtra": Color("#82142b"),
+		"colorfulError": Color("#d92b4b"),
+		"colorfulErrorExtra": Color("#82142b")
 	},
 	{
 		"name": "sonokai",
-		"bg": Color("#2c2e34"),
-		"main": Color("#9ed072"),
-		"caret": Color("#e7c664"),
-		"sub": Color("#76cce0"),
-		"subAlt": Color("#232429"),
-		"text": Color("#e2e2e3"),
-		"error": Color("#f38c71"),
-		"errorExtra": Color("#a84458"),
-		"colorfulError": Color("#f38c71"),
-		"colorfulErrorExtra": Color("#a84458")
+		"bg": Color("#1b1d24"),
+		"main": Color("#a6e36b"),
+		"caret": Color("#ffd45e"),
+		"sub": Color("#66d9ef"),
+		"subAlt": Color("#121318"),
+		"text": Color("#f0f0f5"),
+		"error": Color("#ff5268"),
+		"errorExtra": Color("#a62639"),
+		"colorfulError": Color("#ff5268"),
+		"colorfulErrorExtra": Color("#a62639")
 	},
 	{
 		"name": "strawberry",
-		"bg": Color("#3d131c"),
-		"main": Color("#fcfcf8"),
-		"caret": Color("#fff3b0"),
-		"sub": Color("#d93854"),
-		"subAlt": Color("#2b0c13"),
-		"text": Color("#fcfcf8"),
-		"error": Color("#fcd23f"),
-		"errorExtra": Color("#eb6e76"),
-		"colorfulError": Color("#fcd23f"),
-		"colorfulErrorExtra": Color("#eb6e76")
+		"bg": Color("#361019"),
+		"main": Color("#ff9eb5"),
+		"caret": Color("#fff5cc"),
+		"sub": Color("#cf3652"),
+		"subAlt": Color("#240910"),
+		"text": Color("#fcfaf7"),
+		"error": Color("#ffbe2e"),
+		"errorExtra": Color("#e85d75"),
+		"colorfulError": Color("#ffbe2e"),
+		"colorfulErrorExtra": Color("#e85d75")
 	},
 	{
 		"name": "terra",
-		"bg": Color("#0c100e"),
-		"main": Color("#89c559"),
-		"caret": Color("#89c559"),
-		"sub": Color("#436029"),
-		"subAlt": Color("#0f1d18"),
-		"text": Color("#f0edd1"),
-		"error": Color("#d3ca78"),
-		"errorExtra": Color("#89844d"),
-		"colorfulError": Color("#d3ca78"),
-		"colorfulErrorExtra": Color("#89844d")
+		"bg": Color("#0c110e"),
+		"main": Color("#8bc957"),
+		"caret": Color("#ebd078"),
+		"sub": Color("#496b2e"),
+		"subAlt": Color("#131c17"),
+		"text": Color("#f2efd6"),
+		"error": Color("#e85d48"),
+		"errorExtra": Color("#9c4335"),
+		"colorfulError": Color("#e85d48"),
+		"colorfulErrorExtra": Color("#9c4335")
 	},
 	{
 		"name": "terminal",
-		"bg": Color("#141516"),
-		"main": Color("#8ec41d"),
-		"caret": Color("#a8e02b"),
-		"sub": Color("#636669"),
-		"subAlt": Color("#191a1b"),
-		"text": Color("#e7eae0"),
-		"error": Color("#d93636"),
-		"errorExtra": Color("#48494b"),
-		"colorfulError": Color("#d93636"),
-		"colorfulErrorExtra": Color("#48494b")
+		"bg": Color("#121415"),
+		"main": Color("#8ec91e"),
+		"caret": Color("#b3ed37"),
+		"sub": Color("#666b70"),
+		"subAlt": Color("#1a1c1e"),
+		"text": Color("#ebede4"),
+		"error": Color("#e03838"),
+		"errorExtra": Color("#4f5254"),
+		"colorfulError": Color("#e03838"),
+		"colorfulErrorExtra": Color("#4f5254")
 	},
 	{
 		"name": "trance",
-		"bg": Color("#00021b"),
-		"main": Color("#ff2e93"),
+		"bg": Color("#02041f"),
+		"main": Color("#ff3399"),
 		"caret": Color("#ffffff"),
-		"sub": Color("#586ca3"),
-		"subAlt": Color("#18214c"),
+		"sub": Color("#5c72ad"),
+		"subAlt": Color("#121942"),
 		"text": Color("#ffffff"),
-		"error": Color("#02d3b0"),
-		"errorExtra": Color("#3f887c"),
-		"colorfulError": Color("#02d3b0"),
-		"colorfulErrorExtra": Color("#3f887c")
+		"error": Color("#00e0bc"),
+		"errorExtra": Color("#388f82"),
+		"colorfulError": Color("#00e0bc"),
+		"colorfulErrorExtra": Color("#388f82")
 	},
 	{
 		"name": "vaporwave",
-		"bg": Color("#a4a7ea"),
-		"main": Color("#7a2896"),
-		"caret": Color("#f5f2ff"),
-		"sub": Color("#28cafe"),
-		"subAlt": Color("#8c8fd4"),
-		"text": Color("#f1ebf1"),
-		"error": Color("#e368da"),
-		"errorExtra": Color("#463285"),
-		"colorfulError": Color("#e368da"),
-		"colorfulErrorExtra": Color("#463285")
+		"bg": Color("#aeb1ed"),
+		"main": Color("#651c85"),
+		"caret": Color("#009ec2"),
+		"sub": Color("#248fb8"),
+		"subAlt": Color("#989cd9"),
+		"text": Color("#1b122e"),
+		"error": Color("#d61f8a"),
+		"errorExtra": Color("#4a2578"),
+		"colorfulError": Color("#d61f8a"),
+		"colorfulErrorExtra": Color("#4a2578")
 	},
 	{
 		"name": "voc",
-		"bg": Color("#190618"),
-		"main": Color("#e0caac"),
-		"caret": Color("#f5e6d0"),
-		"sub": Color("#6e2c68"),
-		"subAlt": Color("#2c0c28"),
-		"text": Color("#eeeae4"),
-		"error": Color("#e04845"),
-		"errorExtra": Color("#852b2a"),
-		"colorfulError": Color("#e04845"),
-		"colorfulErrorExtra": Color("#852b2a")
+		"bg": Color("#1a0719"),
+		"main": Color("#e3cca8"),
+		"caret": Color("#f7ead4"),
+		"sub": Color("#7a3373"),
+		"subAlt": Color("#290c27"),
+		"text": Color("#f0ece6"),
+		"error": Color("#e64545"),
+		"errorExtra": Color("#8c2b2b"),
+		"colorfulError": Color("#e64545"),
+		"colorfulErrorExtra": Color("#8c2b2b")
 	},
 	{
 		"name": "wavez",
-		"bg": Color("#1c292f"),
-		"main": Color("#6bde3b"),
-		"caret": Color("#9cff6e"),
-		"sub": Color("#368a9c"),
-		"subAlt": Color("#152024"),
-		"text": Color("#e9efe6"),
-		"error": Color("#ff5964"),
-		"errorExtra": Color("#1f5e6b"),
-		"colorfulError": Color("#ff5964"),
-		"colorfulErrorExtra": Color("#1f5e6b")
+		"bg": Color("#0b1c26"),
+		"main": Color("#5ef275"),
+		"caret": Color("#4ef2ff"),
+		"sub": Color("#2a859e"),
+		"subAlt": Color("#061117"),
+		"text": Color("#eaf7f0"),
+		"error": Color("#ff475e"),
+		"errorExtra": Color("#9e1e34"),
+		"colorfulError": Color("#ff475e"),
+		"colorfulErrorExtra": Color("#9e1e34")
 	},
 	{
 		"name": "rgb",
-		"bg": Color("#111111"),
-		"main": Color("#eeeeee"),
-		"caret": Color("#eeeeee"),
-		"sub": Color("#444444"),
-		"subAlt": Color("#1a1a1a"),
-		"text": Color("#eeeeee"),
-		"error": Color("#eeeeee"),
-		"errorExtra": Color("#b3b3b3"),
-		"colorfulError": Color("#eeeeee"),
-		"colorfulErrorExtra": Color("#b3b3b3")
+		"bg": Color("#111113"),
+		"main": Color("#e2e2e6"),
+		"caret": Color("#ffffff"),
+		"sub": Color("#525259"),
+		"subAlt": Color("#1b1b1f"),
+		"text": Color("#f5f5f7"),
+		"error": Color("#ff3b4e"),
+		"errorExtra": Color("#a62633"),
+		"colorfulError": Color("#ff3b4e"),
+		"colorfulErrorExtra": Color("#a62633")
 	},
 	{
 		"name": "codeboy",
 		"bg": Color("#000000"),
 		"main": Color("#68e155"),
 		"caret": Color("#56abf8"),
-		"sub": Color("#ea3352"),
-		"subAlt": Color("#202b50"),
-		"text": Color("#c2c3c7"),
-		"error": Color("#68e155"),
-		"errorExtra": Color("#ea3352"),
-		"colorfulError": Color("#68e155"),
+		"sub": Color("#4b5bab"),
+		"subAlt": Color("#12182e"),
+		"text": Color("#d4d6db"),
+		"error": Color("#ff3859"),
+		"errorExtra": Color("#9e1738"),
+		"colorfulError": Color("#ff3859"),
 		"colorfulErrorExtra": Color("#ee7fa7")
 	}
 ]
 
 var mouse_instance: Node
-var current_theme_colors = {}
-var current_mouse_color = Color.WHITE
+var music_player: AudioStreamPlayer
+var music_lowpass_filter: AudioEffectLowPassFilter
+var music_tween: Tween
+var _was_paused: bool = false
+var current_theme_colors: Dictionary = {}
+var current_mouse_color: Color = Color.WHITE
 var color_tween: Tween
+
+# Cached state for single-pass theme interpolation
+var _active_theme_lerps: Array = []
+var _active_shadow_targets: Array = []
+var _mouse_start_color: Color = Color.WHITE
+var _mouse_target_color: Color = Color.WHITE
+var _lerp_mouse_color: bool = false
+var _last_theme_step_ms: int = 0
+
+
+func _setup_sfx_boost() -> void:
+	var sfx_bus_idx: int = AudioServer.get_bus_index("SFX")
+	if sfx_bus_idx != -1:
+		AudioServer.set_bus_volume_db(sfx_bus_idx, AudioServer.get_bus_volume_db(sfx_bus_idx) + SFX_BOOST_DB)
+
+	if is_inside_tree():
+		var tree := get_tree()
+		tree.node_added.connect(_on_node_added)
+		_boost_existing_audio_nodes(tree.root)
+
+
+func _boost_existing_audio_nodes(node: Node) -> void:
+	_on_node_added(node)
+	for child in node.get_children():
+		_boost_existing_audio_nodes(child)
+
+
+func _on_node_added(node: Node) -> void:
+	if node == music_player or node.has_meta("_sfx_boosted"):
+		return
+	var lower_name: String = node.name.to_lower()
+	if "music" in lower_name or "bgm" in lower_name:
+		return
+	if node is AudioStreamPlayer or node is AudioStreamPlayer2D or node is AudioStreamPlayer3D:
+		if node.bus == &"Master":
+			node.volume_db += SFX_BOOST_DB
+			node.set_meta("_sfx_boosted", true)
 
 
 func _ready():
@@ -957,20 +1266,21 @@ func _ready():
 			add_child(mouse_instance)
 	
 	for key in BASE_REFERENCE_COLORS.keys():
-		palette_shader.set_shader_parameter("base_" + key, BASE_REFERENCE_COLORS[key])
+		palette_shader.set_shader_parameter(BASE_SHADER_PARAMS[key], BASE_REFERENCE_COLORS[key])
 		current_theme_colors[key] = BASE_REFERENCE_COLORS[key]
 		
 	var final_theme = get_theme_for_style(themes[current_theme_idx], current_style)
 
-	for key in final_theme.keys():
-		if key != "name" and typeof(final_theme[key]) == TYPE_COLOR:
-			palette_shader.set_shader_parameter("new_" + key, final_theme[key])
-			current_theme_colors[key] = final_theme[key]
+	for key in NEW_SHADER_PARAMS.keys():
+		if final_theme.has(key):
+			var col: Color = final_theme[key]
+			palette_shader.set_shader_parameter(NEW_SHADER_PARAMS[key], col)
+			current_theme_colors[key] = col
 			
 	if is_instance_valid(palette_shader):
 		var do_hatch = is_hatch_theme()
-		palette_shader.set_shader_parameter("hatch_theme", do_hatch)
-		palette_shader.set_shader_parameter("hatch_lava", do_hatch)
+		palette_shader.set_shader_parameter(&"hatch_theme", do_hatch)
+		palette_shader.set_shader_parameter(&"hatch_lava", do_hatch)
 		hatch_theme_changed.emit(do_hatch)
 
 	if current_style == "default" and not pixelated and current_theme_colors.has("bg"):
@@ -979,6 +1289,85 @@ func _ready():
 	current_mouse_color = get_contrasting_cursor_color(final_theme)
 	if mouse_instance and mouse_instance.has_method("set_cursor_color"):
 		mouse_instance.set_cursor_color(current_mouse_color)
+
+	_setup_music()
+	_setup_sfx_boost()
+
+func _process(_delta: float) -> void:
+	if not is_inside_tree():
+		return
+	var paused_now: bool = get_tree().paused
+	if paused_now != _was_paused:
+		_was_paused = paused_now
+		_on_pause_state_changed(paused_now)
+
+func _setup_music() -> void:
+	var intro_stream = load("res://Assets/Music/polyhop_Intro.wav") as AudioStreamWAV
+	var loop_stream = load("res://Assets/Music/polyhop_Loop.wav") as AudioStreamWAV
+	if not intro_stream or not loop_stream:
+		return
+
+	var music_bus_idx: int = AudioServer.get_bus_index("Music")
+	if music_bus_idx == -1:
+		music_bus_idx = AudioServer.bus_count
+		AudioServer.add_bus(music_bus_idx)
+		AudioServer.set_bus_name(music_bus_idx, "Music")
+		AudioServer.set_bus_send(music_bus_idx, "Master")
+
+	music_lowpass_filter = AudioEffectLowPassFilter.new()
+	music_lowpass_filter.cutoff_hz = MUSIC_CUTOFF_NORMAL_HZ
+	music_lowpass_filter.resonance = 0.5
+	AudioServer.add_bus_effect(music_bus_idx, music_lowpass_filter)
+
+	loop_stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	loop_stream.loop_begin = 0
+	loop_stream.loop_end = int(round(loop_stream.get_length() * loop_stream.mix_rate))
+	var playlist = AudioStreamPlaylist.new()
+	playlist.stream_count = 2
+	playlist.shuffle = false
+	playlist.loop = true
+	playlist.fade_time = 0.0
+	playlist.set_list_stream(0, intro_stream)
+	playlist.set_list_stream(1, loop_stream)
+
+	music_player = AudioStreamPlayer.new()
+	music_player.name = "MusicPlayer"
+	music_player.bus = &"Music"
+	music_player.process_mode = Node.PROCESS_MODE_ALWAYS
+	music_player.volume_db = MUSIC_LAUNCH_START_DB
+	music_player.set_meta("_sfx_boosted", true)
+	music_player.stream = playlist
+	add_child(music_player)
+	music_player.play()
+
+	_was_paused = is_inside_tree() and get_tree().paused
+	var target_db: float = MUSIC_PAUSED_VOLUME_DB if _was_paused else MUSIC_VOLUME_DB
+	if _was_paused and is_instance_valid(music_lowpass_filter):
+		music_lowpass_filter.cutoff_hz = MUSIC_CUTOFF_PAUSED_HZ
+		music_lowpass_filter.resonance = 0.65
+
+	music_tween = create_tween()
+	music_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	music_tween.tween_property(music_player, "volume_db", target_db, MUSIC_LAUNCH_FADE_DURATION).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+func _on_pause_state_changed(is_paused: bool) -> void:
+	if not is_instance_valid(music_player):
+		return
+	if music_tween and music_tween.is_running():
+		music_tween.kill()
+
+	var target_db: float = MUSIC_PAUSED_VOLUME_DB if is_paused else MUSIC_VOLUME_DB
+	var target_cutoff: float = MUSIC_CUTOFF_PAUSED_HZ if is_paused else MUSIC_CUTOFF_NORMAL_HZ
+	var target_res: float = 0.65 if is_paused else 0.5
+	var ease_dir := Tween.EASE_OUT if is_paused else Tween.EASE_IN
+
+	music_tween = create_tween()
+	music_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	music_tween.set_parallel(true)
+	music_tween.tween_property(music_player, "volume_db", target_db, 0.28).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	if is_instance_valid(music_lowpass_filter):
+		music_tween.tween_property(music_lowpass_filter, "cutoff_hz", target_cutoff, 0.28).set_trans(Tween.TRANS_EXPO).set_ease(ease_dir)
+		music_tween.tween_property(music_lowpass_filter, "resonance", target_res, 0.28).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 func is_hatch_theme() -> bool:
 	return current_style == "hatched"
@@ -1023,6 +1412,8 @@ func toggle_theme_lock() -> bool:
 		save_style()
 		save_theme()
 	theme_lock_changed.emit(theme_locked)
+	if is_palette_overlay_visible:
+		_update_palette_overlay()
 	return theme_locked
 
 func get_contrasting_cursor_color(theme: Dictionary) -> Color:
@@ -1034,53 +1425,85 @@ func get_contrasting_cursor_color(theme: Dictionary) -> Color:
 
 
 func apply_theme(theme: Dictionary) -> void:
+	if is_palette_overlay_visible:
+		_update_palette_overlay()
 	var final_theme = get_theme_for_style(theme, current_style)
 
-	var target_mouse_color = get_contrasting_cursor_color(final_theme)
-	
 	if color_tween and color_tween.is_running():
 		color_tween.kill()
-		
-	color_tween = create_tween()
-	color_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	color_tween.set_parallel(true)
-	color_tween.set_trans(Tween.TRANS_CUBIC)
-	color_tween.set_ease(Tween.EASE_IN_OUT)
 
-	shadow_tilemaps = shadow_tilemaps.filter(func(tm): return is_instance_valid(tm))
+	# Filter and deduplicate shadow targets once per switch instead of per-frame
+	var valid_shadow_nodes: Array = []
+	_active_shadow_targets.clear()
+	for tm in shadow_tilemaps:
+		if is_instance_valid(tm):
+			valid_shadow_nodes.append(tm)
+			var target_mat = tm.material if ("material" in tm and tm.material is ShaderMaterial) else tm
+			if not _active_shadow_targets.has(target_mat):
+				_active_shadow_targets.append(target_mat)
+	shadow_tilemaps = valid_shadow_nodes
+
 	if is_instance_valid(palette_shader):
 		var do_hatch = is_hatch_theme()
-		palette_shader.set_shader_parameter("hatch_theme", do_hatch)
-		palette_shader.set_shader_parameter("hatch_lava", do_hatch)
+		palette_shader.set_shader_parameter(&"hatch_theme", do_hatch)
+		palette_shader.set_shader_parameter(&"hatch_lava", do_hatch)
 		hatch_theme_changed.emit(do_hatch)
 
-	for key in final_theme.keys():
-		if key != "name" and typeof(final_theme[key]) == TYPE_COLOR:
-			var color_key = key
-			color_tween.tween_method(
-				func(c: Color):
-					current_theme_colors[color_key] = c
-					palette_shader.set_shader_parameter("new_" + color_key, c)
-					if current_style == "default" and not pixelated and color_key == "bg":
-						RenderingServer.set_default_clear_color(c)
-					for tm in shadow_tilemaps:
-						if is_instance_valid(tm):
-							tm.set_shader_parameter("new_" + color_key, c)
-					theme_color_changed.emit(color_key, c),
-				current_theme_colors.get(color_key, final_theme[color_key]),
-				final_theme[color_key],
-				1.5
-			)
-			
-	if mouse_instance and mouse_instance.has_method("set_cursor_color"):
-		color_tween.tween_method(
-			func(c: Color):
-				current_mouse_color = c
-				mouse_instance.set_cursor_color(c),
-			current_mouse_color,
-			target_mouse_color,
-			1.5
-		)
+	# Build compact list of only colors that actually differ from current values
+	_active_theme_lerps.clear()
+	for key in NEW_SHADER_PARAMS.keys():
+		if final_theme.has(key):
+			var target_col: Color = final_theme[key]
+			var start_col: Color = current_theme_colors.get(key, target_col)
+			if not start_col.is_equal_approx(target_col):
+				_active_theme_lerps.append([key, NEW_SHADER_PARAMS[key], start_col, target_col])
+			else:
+				current_theme_colors[key] = target_col
+
+	_mouse_start_color = current_mouse_color
+	_mouse_target_color = get_contrasting_cursor_color(final_theme)
+	_lerp_mouse_color = is_instance_valid(mouse_instance) and mouse_instance.has_method("set_cursor_color") and not _mouse_start_color.is_equal_approx(_mouse_target_color)
+
+	if _active_theme_lerps.is_empty() and not _lerp_mouse_color:
+		return
+
+	_last_theme_step_ms = 0
+	color_tween = create_tween()
+	color_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	color_tween.tween_method(_step_theme_transition, 0.0, 1.0, THEME_TRANSITION_DURATION).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+
+
+func _step_theme_transition(progress: float) -> void:
+	if progress > 0.0 and progress < 1.0:
+		var now_ms: int = Time.get_ticks_msec()
+		if now_ms - _last_theme_step_ms < THEME_STEP_INTERVAL_MS:
+			return
+		_last_theme_step_ms = now_ms
+	else:
+		_last_theme_step_ms = Time.get_ticks_msec()
+
+	var has_shader: bool = is_instance_valid(palette_shader)
+	var update_clear_col: bool = (current_style == "default" and not pixelated)
+	var has_shadows: bool = not _active_shadow_targets.is_empty()
+
+	for entry in _active_theme_lerps:
+		var color_key: String = entry[0]
+		var uniform_name: StringName = entry[1]
+		var c: Color = entry[2].lerp(entry[3], progress)
+		current_theme_colors[color_key] = c
+		if has_shader:
+			palette_shader.set_shader_parameter(uniform_name, c)
+		if update_clear_col and color_key == "bg":
+			RenderingServer.set_default_clear_color(c)
+		if has_shadows:
+			for target in _active_shadow_targets:
+				if is_instance_valid(target):
+					target.set_shader_parameter(uniform_name, c)
+		theme_color_changed.emit(color_key, c)
+
+	if _lerp_mouse_color and is_instance_valid(mouse_instance):
+		current_mouse_color = _mouse_start_color.lerp(_mouse_target_color, progress)
+		mouse_instance.set_cursor_color(current_mouse_color)
 
 var shadow_tilemaps: Array = []
 
@@ -1088,10 +1511,10 @@ func register_shadow_tilemap(tm) -> void:
 	if not shadow_tilemaps.has(tm):
 		shadow_tilemaps.append(tm)
 		
-	for key in BASE_REFERENCE_COLORS.keys():
-		tm.set_shader_parameter("base_" + key, BASE_REFERENCE_COLORS[key])
+	for key in BASE_SHADER_PARAMS.keys():
+		tm.set_shader_parameter(BASE_SHADER_PARAMS[key], BASE_REFERENCE_COLORS[key])
 		var color = current_theme_colors.get(key, BASE_REFERENCE_COLORS[key])
-		tm.set_shader_parameter("new_" + key, color)
+		tm.set_shader_parameter(NEW_SHADER_PARAMS[key], color)
 
 var death_markers: Dictionary = {}
 var level_path: String = ""
@@ -1195,7 +1618,7 @@ func change_scene_smooth(target_path: String, duration: float = 0.45, use_cache:
 		var lvl_title = info.get("title", "")
 		if not lvl_num.is_empty() or not lvl_title.is_empty():
 			var is_paper = (current_style == "paper")
-			var font = preload("res://Fonts/FirstTimeWriting.ttf") if is_paper else preload("res://Fonts/Desert 6.ttf")
+			var font = FONT_PAPER if is_paper else FONT_PIXEL
 			var text_color = current_theme_colors.get("text", Color("#e2e2dc"))
 			var sub_color = current_theme_colors.get("sub", Color("#fae877"))
 			if is_paper:
@@ -1255,12 +1678,12 @@ func change_scene_smooth(target_path: String, duration: float = 0.45, use_cache:
 				
 			canvas.add_child(container)
 			
-			var audio_stream = load("res://Assets/Sounds/dash.wav")
-			if audio_stream:
+			if SFX_DASH:
 				var snd = AudioStreamPlayer.new()
-				snd.stream = audio_stream
+				snd.stream = SFX_DASH
 				snd.pitch_scale = randf_range(1.65, 1.85)
-				snd.volume_db = -22.0
+				snd.volume_db = -19.0
+				snd.set_meta("_sfx_boosted", true)
 				canvas.add_child(snd)
 				snd.play()
 				snd.finished.connect(snd.queue_free)
