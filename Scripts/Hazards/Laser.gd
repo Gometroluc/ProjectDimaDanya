@@ -175,6 +175,8 @@ func _compute_pluck_envelope(t: float, hit_t: float) -> float:
 		return sin((t / maxf(hit_t, 0.001)) * (PI * 0.5))
 	return sin(((1.0 - t) / maxf(1.0 - hit_t, 0.001)) * (PI * 0.5))
 
+var _cached_ep_circle: PackedVector2Array = PackedVector2Array()
+
 func _generate_beam_mesh() -> void:
 	if not is_instance_valid(beam_outer):
 		beam_outer = get_node_or_null("LaserCanvas/Visuals/BeamOuter")
@@ -246,12 +248,15 @@ func _generate_beam_mesh() -> void:
 	for idx in range(pts.size() - 1, -1, -1):
 		beam_poly.append(pts[idx] + ep_offset - normal * half_w)
 
+	if _cached_ep_circle.is_empty():
+		_cached_ep_circle = _create_circle_polygon(1.8)
+
 	var circle_a = PackedVector2Array()
-	for pt in _create_circle_polygon(1.8):
+	for pt in _cached_ep_circle:
 		circle_a.append(pt + point_a + ep_offset)
 
 	var circle_b = PackedVector2Array()
-	for pt in _create_circle_polygon(1.8):
+	for pt in _cached_ep_circle:
 		circle_b.append(pt + point_b + ep_offset)
 
 	var merged = Geometry2D.merge_polygons(beam_poly, circle_a)

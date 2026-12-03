@@ -14,6 +14,11 @@ var hatch_mat: ShaderMaterial = null
 var cached_lavas: Array[TileMapLayer] = []
 var last_checked_pos: Vector2 = Vector2(INF, INF)
 var cached_lava_offset: Vector2 = Vector2.ZERO
+var _last_sync_pos: Vector2 = Vector2(INF, INF)
+var _last_sync_rot: float = INF
+var _last_sync_scale: Vector2 = Vector2(INF, INF)
+var _last_sync_hatch: int = -1
+var _last_sync_poly_size: int = -1
 
 func _update_cached_lavas() -> void:
 	cached_lavas.clear()
@@ -140,8 +145,9 @@ func _process(delta):
 		shadow.visible = false
 		return
 
-	var global_node = get_node_or_null("/root/Global")
+	var global_node = Global
 	var is_hatch = is_instance_valid(global_node) and global_node.has_method("is_hatch_theme") and global_node.is_hatch_theme()
+	var hatch_int = 1 if is_hatch else 0
 
 	shadow.global_rotation = poly.global_rotation
 	if jump_scale > 1.001:
@@ -176,6 +182,15 @@ func _process(delta):
 	shadow.visible = true
 
 	var orig = orig_polygon if orig_polygon.size() > 0 else poly.polygon
+	var cur_poly_size = poly.polygon.size()
+	if _last_sync_pos == final_pos and _last_sync_rot == shadow.global_rotation and _last_sync_scale == shadow.global_scale and _last_sync_hatch == hatch_int and _last_sync_poly_size == cur_poly_size:
+		return
+	_last_sync_pos = final_pos
+	_last_sync_rot = shadow.global_rotation
+	_last_sync_scale = shadow.global_scale
+	_last_sync_hatch = hatch_int
+	_last_sync_poly_size = cur_poly_size
+
 	if is_hatch:
 		var obj_in_shadow = PackedVector2Array()
 		for pt in poly.polygon:

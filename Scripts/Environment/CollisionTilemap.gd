@@ -173,28 +173,34 @@ func _create_paper_shadows() -> void:
 		_update_shadow_visibilities(global_node.current_style)
 
 func _process(_delta: float) -> void:
-	var global_node = get_node_or_null("/root/Global")
+	var global_node = Global
 	var is_paper = false
 	var is_pix = true
 	if is_instance_valid(global_node):
-		if "current_style" in global_node:
-			is_paper = (global_node.current_style == "paper")
-		if "pixelated" in global_node:
-			is_pix = global_node.pixelated
+		is_paper = (global_node.current_style == "paper")
+		is_pix = global_node.pixelated
 
+	var vis_tree = visible and is_visible_in_tree()
 	var use_vector_mesh = is_paper or (not is_pix)
 	if is_instance_valid(shadow_tilemap):
-		shadow_tilemap.visible = (not use_vector_mesh) and visible and is_visible_in_tree()
-		if shadow_tilemap.get_parent() != self:
-			shadow_tilemap.global_position = global_position
-			shadow_tilemap.global_rotation = global_rotation
-			shadow_tilemap.global_scale = global_scale
-		else:
-			shadow_tilemap.position = Vector2.ZERO
+		var want_tm_vis = (not use_vector_mesh) and vis_tree
+		if shadow_tilemap.visible != want_tm_vis:
+			shadow_tilemap.visible = want_tm_vis
+		if want_tm_vis:
+			if shadow_tilemap.get_parent() != self:
+				if shadow_tilemap.global_position != global_position:
+					shadow_tilemap.global_position = global_position
+				if shadow_tilemap.global_rotation != global_rotation:
+					shadow_tilemap.global_rotation = global_rotation
+				if shadow_tilemap.global_scale != global_scale:
+					shadow_tilemap.global_scale = global_scale
+			elif shadow_tilemap.position != Vector2.ZERO:
+				shadow_tilemap.position = Vector2.ZERO
 
+	var want_poly_vis = use_vector_mesh and vis_tree
 	for shadow in shadow_polygons:
-		if is_instance_valid(shadow):
-			shadow.visible = use_vector_mesh and visible and is_visible_in_tree()
+		if is_instance_valid(shadow) and shadow.visible != want_poly_vis:
+			shadow.visible = want_poly_vis
 
 func _exit_tree() -> void:
 	if is_instance_valid(shadow_tilemap):

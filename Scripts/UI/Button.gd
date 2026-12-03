@@ -160,8 +160,18 @@ func _update_style(style: String) -> void:
 	_refresh_layer_materials()
 	_refresh_visual_colors()
 
+var _theme_dirty: bool = false
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and _theme_dirty and is_visible_in_tree():
+		_theme_dirty = false
+		_refresh_visual_colors()
+
 func _on_theme_color_changed(color_key: String, _color: Color) -> void:
 	if color_key == polygon_color_key or color_key == font_color_key or color_key == "caret" or color_key == "main":
+		if not is_visible_in_tree():
+			_theme_dirty = true
+			return
 		_refresh_visual_colors()
 
 func _update_theme_colors(_colors: Dictionary) -> void:
@@ -327,7 +337,7 @@ func _rebuild_geometry() -> void:
 	_redraw_layers()
 
 func _process(delta: float) -> void:
-	if spinning_edges:
+	if spinning_edges and is_visible_in_tree():
 		wave_phase = fmod(wave_phase + wave_speed * delta, TAU)
 		_rebuild_geometry()
 

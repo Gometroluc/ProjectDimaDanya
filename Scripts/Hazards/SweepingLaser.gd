@@ -398,6 +398,8 @@ func _process(delta: float) -> void:
 	_update_beam_trajectory(sweep_t)
 	_generate_beam_mesh()
 
+var _cached_ep_circle: PackedVector2Array = PackedVector2Array()
+
 func _generate_beam_mesh() -> void:
 	if not is_instance_valid(beam_core) or not is_instance_valid(beam_outer):
 		return
@@ -455,8 +457,11 @@ func _generate_beam_mesh() -> void:
 	var s_width = maxf(beam_width * 2.2, 2.2) if is_paper else (maxf(beam_width * 1.8, 2.0) if is_hatch else maxf(beam_width * 1.6, 1.8))
 	var half_w = s_width * 0.5
 
+	if _cached_ep_circle.is_empty():
+		_cached_ep_circle = _create_circle_polygon(1.8)
+
 	var hub_poly = PackedVector2Array()
-	for pt in _create_circle_polygon(1.8):
+	for pt in _cached_ep_circle:
 		hub_poly.append(pt + ep_offset)
 
 	var arm_beam = PackedVector2Array()
@@ -470,7 +475,7 @@ func _generate_beam_mesh() -> void:
 
 	if is_instance_valid(impact_point) and impact_point.visible:
 		var ep_poly = PackedVector2Array()
-		for pt in _create_circle_polygon(1.8):
+		for pt in _cached_ep_circle:
 			ep_poly.append(pt + current_hit_local + ep_offset)
 		if not merged.is_empty():
 			merged = Geometry2D.merge_polygons(merged[0], ep_poly)

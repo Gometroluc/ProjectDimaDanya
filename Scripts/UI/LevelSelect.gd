@@ -191,6 +191,8 @@ func _connect_theme_signal() -> void:
 	if is_instance_valid(global) and global.has_signal("theme_color_changed"):
 		global.theme_color_changed.connect(_on_theme_color_changed)
 
+var _theme_color_dirty: bool = false
+
 func _on_theme_color_changed(key: String, color: Color) -> void:
 	if key == "bg":
 		color_bg = color
@@ -200,6 +202,18 @@ func _on_theme_color_changed(key: String, color: Color) -> void:
 		color_accent = color
 	elif key == "caret":
 		color_caret = color
+	else:
+		return
+	if not visible and not is_active:
+		return
+	if not _theme_color_dirty:
+		_theme_color_dirty = true
+		_flush_theme_colors.call_deferred()
+
+func _flush_theme_colors() -> void:
+	_theme_color_dirty = false
+	if not visible and not is_active:
+		return
 	_apply_colors()
 
 func _apply_colors() -> void:

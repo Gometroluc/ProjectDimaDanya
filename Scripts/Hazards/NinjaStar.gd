@@ -49,7 +49,10 @@ func _ready() -> void:
 		if global_node.has_signal("hatch_theme_changed"):
 			global_node.hatch_theme_changed.connect(func(_h): update_style())
 		if global_node.has_signal("theme_color_changed"):
-			global_node.theme_color_changed.connect(func(_k, _c): update_style())
+			global_node.theme_color_changed.connect(func(k, _c):
+				if k == "error" or k == "main" or k == "bg":
+					update_style()
+			)
 	update_style()
 	if is_instance_valid(visuals):
 		visuals.scale = Vector2.ZERO

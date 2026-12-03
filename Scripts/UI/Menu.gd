@@ -720,9 +720,10 @@ func _on_trail_pressed() -> void:
 	Global.toggle_dash_trail()
 	_update_trail_button_text()
 
-func _on_theme_color_changed(_k: String, _c: Color) -> void:
-	_update_theme_button_text()
-	_update_title_contrast()
+func _on_theme_color_changed(k: String, _c: Color) -> void:
+	if k == "bg" or k == "text":
+		_update_theme_button_text()
+		_update_title_contrast()
 
 func _on_style_changed(new_style: String) -> void:
 	_update_style_button_text()

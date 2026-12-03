@@ -402,10 +402,24 @@ func _ensure_button_focus() -> void:
 		if is_instance_valid(target_btn):
 			target_btn.grab_focus()
 
-func _on_theme_color_changed(_key: String, _color: Color) -> void:
+var _theme_color_dirty: bool = false
+
+func _on_theme_color_changed(key: String, _color: Color) -> void:
+	if not visible:
+		return
+	if key != "bg" and key != "caret" and key != "text" and key != "sub":
+		return
+	if not _theme_color_dirty:
+		_theme_color_dirty = true
+		_flush_theme_colors.call_deferred()
+
+func _flush_theme_colors() -> void:
+	_theme_color_dirty = false
+	if not visible:
+		return
 	_apply_theme_colors()
 	_update_rows_colors()
-	_update_stars_visuals.call_deferred()
+	_update_stars_visuals()
 
 func _on_style_changed(_new_style: String) -> void:
 	_apply_theme_colors()

@@ -43,13 +43,29 @@ func _ready() -> void:
 	var global = get_node_or_null("/root/Global")
 	if is_instance_valid(global):
 		if global.has_signal("theme_color_changed"):
-			global.theme_color_changed.connect(func(_k, _c): _apply_theme_colors())
+			global.theme_color_changed.connect(_on_theme_color_changed)
 		if global.has_signal("style_changed"):
 			global.style_changed.connect(func(_s): _apply_theme_colors())
 		if global.has_signal("hatch_theme_changed"):
 			global.hatch_theme_changed.connect(func(_h): _apply_theme_colors())
 
 	_apply_theme_colors()
+
+var _theme_color_dirty: bool = false
+
+func _on_theme_color_changed(key: String, _color: Color) -> void:
+	if not visible:
+		return
+	if key != "bg" and key != "caret" and key != "text" and key != "sub" and key != "error":
+		return
+	if not _theme_color_dirty:
+		_theme_color_dirty = true
+		_flush_theme_colors.call_deferred()
+
+func _flush_theme_colors() -> void:
+	_theme_color_dirty = false
+	if visible:
+		_apply_theme_colors()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:

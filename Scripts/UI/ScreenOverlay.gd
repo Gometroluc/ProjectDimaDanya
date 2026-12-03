@@ -99,8 +99,21 @@ func _exit_fullscreen() -> void:
 	if is_fullscreen:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 
-func _on_theme_color_changed(_key: String, _color: Color) -> void:
-	_apply_theme_colors()
+var _theme_color_dirty: bool = false
+
+func _on_theme_color_changed(key: String, _color: Color) -> void:
+	if not visible:
+		return
+	if key != "bg" and key != "caret" and key != "text":
+		return
+	if not _theme_color_dirty:
+		_theme_color_dirty = true
+		_flush_theme_colors.call_deferred()
+
+func _flush_theme_colors() -> void:
+	_theme_color_dirty = false
+	if visible:
+		_apply_theme_colors()
 
 func _on_style_changed(_new_style: String) -> void:
 	_apply_theme_colors()

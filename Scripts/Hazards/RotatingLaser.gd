@@ -321,18 +321,21 @@ func _generate_beam_mesh() -> void:
 		var progress = clampf(vibration_timer / vibration_duration, 0.0, 1.0)
 		decay = pow(1.0 - progress, 1.8) * vibration_amplitude
 
-	var global_node = get_node_or_null("/root/Global")
-	var is_paper = is_instance_valid(global_node) and "current_style" in global_node and global_node.current_style == "paper"
+	var global_node = Global
+	var is_paper = is_instance_valid(global_node) and global_node.current_style == "paper"
 	var is_hatch = is_instance_valid(global_node) and ((global_node.current_style == "hatched") or (global_node.has_method("is_hatch_theme") and global_node.is_hatch_theme()))
+
+	if _cached_ep_circle.is_empty():
+		_cached_ep_circle = _create_circle_polygon(1.8)
 
 	var ep_offset = Vector2(3.0, 3.0).rotated(-rotation)
 	var s_width = maxf(beam_width * 2.2, 2.2) if is_paper else (maxf(beam_width * 1.8, 2.0) if is_hatch else maxf(beam_width * 1.6, 1.8))
 	var half_w = s_width * 0.5
 	var hub_poly = PackedVector2Array()
-	for pt in _create_circle_polygon(1.8):
+	for pt in _cached_ep_circle:
 		hub_poly.append(pt + ep_offset)
 
-	var ep_circle_base = _create_circle_polygon(1.8)
+	var ep_circle_base = _cached_ep_circle
 	var merged: Array[PackedVector2Array] = [hub_poly]
 
 	for i in range(laser_count):
@@ -440,6 +443,8 @@ func _process(delta: float) -> void:
 			vibration_amplitude = 0.0
 
 	_generate_beam_mesh()
+
+var _cached_ep_circle: PackedVector2Array = PackedVector2Array()
 
 func _find_closest_arm(pos: Vector2) -> int:
 	var best_idx = 0

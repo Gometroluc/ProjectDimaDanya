@@ -23,7 +23,6 @@ config/icon="uid://ite8vwmusixk"
 [audio]
 
 buses/default_bus_layout="uid://bldv1ql58t7iu"
-general/default_playback_type.web=0
 driver/mix_rate=48000
 
 [autoload]
@@ -117,6 +116,10 @@ change_dir={
 , Object(InputEventJoypadMotion,"resource_local_to_scene":false,"resource_name":"","device":-1,"axis":4,"axis_value":0.5,"script":null)
 ]
 }
+
+[input_devices]
+
+buffering/agile_event_flushing=true
 
 [layer_names]
 

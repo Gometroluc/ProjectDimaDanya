@@ -13,13 +13,14 @@ const MUSIC_CUTOFF_LEADERBOARD_HZ: float = 1500.0
 const MUSIC_CUTOFF_PAUSED_HZ: float = 650.0
 const SFX_BOOST_DB: float = 0.0
 
-# ~36 Hz uniform update cadence during 1.5s color fades (54 smooth steps; ~60-70% fewer mobile GPU uploads)
 const THEME_TRANSITION_DURATION: float = 1.5
 const THEME_STEP_INTERVAL_MS: int = 28
 
 const FONT_PAPER = preload("res://Fonts/FirstTimeWriting.ttf")
 const FONT_PIXEL = preload("res://Fonts/Desert 6.ttf")
 const SHADER_STYLE_TRANSITION = preload("res://Shaders/style_transition.gdshader")
+const SHADER_PALETTE_SWAP = preload("res://Shaders/palette_swap.gdshader")
+const MAT_PAPER_TEXT = preload("res://Assets/Textures/Paper/mat_paper_text.tres")
 const SFX_DASH = preload("res://Assets/Sounds/dash.wav")
 
 const BASE_SHADER_PARAMS: Dictionary = {
@@ -48,6 +49,22 @@ const NEW_SHADER_PARAMS: Dictionary = {
 	"colorfulErrorExtra": &"new_colorfulErrorExtra"
 }
 
+var _config: ConfigFile
+var _config_loaded: bool = false
+var _suppress_config_save: bool = false
+
+func _get_config() -> ConfigFile:
+	if not _config_loaded:
+		_config = ConfigFile.new()
+		_config.load(SAVE_PATH)
+		_config_loaded = true
+	return _config
+
+func _save_config() -> void:
+	if _suppress_config_save:
+		return
+	_get_config().save(SAVE_PATH)
+
 var has_seen_intro: bool = false
 
 var current_style: String = "default"
@@ -60,91 +77,65 @@ var current_shape_index: int = 0:
 	set(val):
 		current_shape_index = val
 		save_shape()
-		
+
 var tutorial_played: bool = false
 var last_played_level_path: String = "res://Scenes/Levels/Level1.tscn"
 
 func save_last_played_level() -> void:
-	var config = ConfigFile.new()
-	config.load(SAVE_PATH)
-	config.set_value("level", "last_played", last_played_level_path)
-	config.save(SAVE_PATH)
+	var cfg = _get_config()
+	cfg.set_value("level", "last_played", last_played_level_path)
+	_save_config()
 
 func load_last_played_level() -> void:
-	var config = ConfigFile.new()
-	var err = config.load(SAVE_PATH)
-	if err == OK:
-		last_played_level_path = config.get_value("level", "last_played", "res://Scenes/Levels/Level1.tscn")
+	last_played_level_path = _get_config().get_value("level", "last_played", "res://Scenes/Levels/Level1.tscn")
 
 func save_tutorial() -> void:
-	var config = ConfigFile.new()
-	config.load(SAVE_PATH)
-	config.set_value("tutorial", "tutorial_played", tutorial_played)
-	config.save(SAVE_PATH)
+	var cfg = _get_config()
+	cfg.set_value("tutorial", "tutorial_played", tutorial_played)
+	_save_config()
 
 func load_tutorial() -> void:
-	var config = ConfigFile.new()
-	var err = config.load(SAVE_PATH)
-	if err == OK:
-		tutorial_played = config.get_value("tutorial", "tutorial_played", false)
+	tutorial_played = _get_config().get_value("tutorial", "tutorial_played", false)
 
 func save_shape() -> void:
-	var config = ConfigFile.new()
-	config.load(SAVE_PATH)
-	config.set_value("player", "shape_index", current_shape_index)
-	config.save(SAVE_PATH)
+	var cfg = _get_config()
+	cfg.set_value("player", "shape_index", current_shape_index)
+	_save_config()
 
 func load_shape() -> void:
-	var config = ConfigFile.new()
-	var err = config.load(SAVE_PATH)
-	if err == OK:
-		current_shape_index = config.get_value("player", "shape_index", 0)
+	current_shape_index = _get_config().get_value("player", "shape_index", 0)
 
 func save_style() -> void:
-	var config = ConfigFile.new()
-	config.load(SAVE_PATH)
-	config.set_value("display", "style", current_style)
-	config.set_value("display", "pixelated", pixelated)
-	config.save(SAVE_PATH)
+	var cfg = _get_config()
+	cfg.set_value("display", "style", current_style)
+	cfg.set_value("display", "pixelated", pixelated)
+	_save_config()
 
 func load_style() -> void:
-	var config = ConfigFile.new()
-	var err = config.load(SAVE_PATH)
-	if err == OK:
-		var st = config.get_value("display", "style", "default")
-		if st == "pixel":
-			st = "default"
-		current_style = st
+	var st = _get_config().get_value("display", "style", "default")
+	if st == "pixel":
+		st = "default"
+	current_style = st
 	pixelated = (current_style == "default" or current_style == "hatched")
 
 func save_theme() -> void:
-	var config = ConfigFile.new()
-	config.load(SAVE_PATH)
-	config.set_value("theme", "theme_idx", current_theme_idx)
-	config.save(SAVE_PATH)
+	var cfg = _get_config()
+	cfg.set_value("theme", "theme_idx", current_theme_idx)
+	_save_config()
 
 func load_theme() -> void:
-	var config = ConfigFile.new()
-	var err = config.load(SAVE_PATH)
-	if err == OK:
-		current_theme_idx = clampi(config.get_value("theme", "theme_idx", 0), 0, themes.size() - 1)
+	current_theme_idx = clampi(_get_config().get_value("theme", "theme_idx", 0), 0, themes.size() - 1)
 
 var dash_trail_enabled: bool = true
 signal dash_trail_changed(enabled: bool)
 
 func save_dash_trail() -> void:
-	var config = ConfigFile.new()
-	config.load(SAVE_PATH)
-	config.set_value("customization", "dash_trail", dash_trail_enabled)
-	config.save(SAVE_PATH)
+	var cfg = _get_config()
+	cfg.set_value("customization", "dash_trail", dash_trail_enabled)
+	_save_config()
 
 func load_dash_trail() -> bool:
-	var config = ConfigFile.new()
-	var err = config.load(SAVE_PATH)
-	if err == OK:
-		dash_trail_enabled = config.get_value("customization", "dash_trail", true)
-	else:
-		dash_trail_enabled = true
+	dash_trail_enabled = _get_config().get_value("customization", "dash_trail", true)
 	return dash_trail_enabled
 
 func toggle_dash_trail() -> bool:
@@ -154,79 +145,57 @@ func toggle_dash_trail() -> bool:
 	return dash_trail_enabled
 
 func save_lock() -> void:
-	var config = ConfigFile.new()
-	config.load(SAVE_PATH)
-	config.set_value("customization", "locked", theme_locked)
-	config.save(SAVE_PATH)
+	var cfg = _get_config()
+	cfg.set_value("customization", "locked", theme_locked)
+	_save_config()
 
 func load_lock() -> bool:
-	var config = ConfigFile.new()
-	var err = config.load(SAVE_PATH)
-	if err == OK:
-		theme_locked = config.get_value("customization", "locked", false)
-	else:
-		theme_locked = false
+	theme_locked = _get_config().get_value("customization", "locked", false)
 	return theme_locked
 
 func record_level_time(level_key: String, time_ms: int) -> void:
 	if time_ms <= 0:
 		return
-	var config = ConfigFile.new()
-	config.load(SAVE_PATH)
-	var prev = config.get_value("best_times", level_key, 0)
+	var cfg = _get_config()
+	var prev = cfg.get_value("best_times", level_key, 0)
 	if prev <= 0 or time_ms < prev:
-		config.set_value("best_times", level_key, time_ms)
-		config.save(SAVE_PATH)
+		cfg.set_value("best_times", level_key, time_ms)
+		_save_config()
 
 func get_level_best_time(level_key: String) -> int:
-	var config = ConfigFile.new()
-	var err = config.load(SAVE_PATH)
-	if err == OK:
-		return config.get_value("best_times", level_key, 0)
-	return 0
+	return int(_get_config().get_value("best_times", level_key, 0))
 
 func record_level_stars(level_key: String, stars: int) -> void:
 	var clamped_stars: int = clampi(stars, 0, 3)
-	var config = ConfigFile.new()
-	config.load(SAVE_PATH)
-	var prev: int = int(config.get_value("best_stars", level_key, 0))
+	var cfg = _get_config()
+	var prev: int = int(cfg.get_value("best_stars", level_key, 0))
 	if clamped_stars > prev:
-		config.set_value("best_stars", level_key, clamped_stars)
-		config.save(SAVE_PATH)
+		cfg.set_value("best_stars", level_key, clamped_stars)
+		_save_config()
 
 func get_level_stars(level_key: String) -> int:
-	var config = ConfigFile.new()
-	var err = config.load(SAVE_PATH)
-	if err == OK:
-		return int(config.get_value("best_stars", level_key, 0))
-	return 0
+	return int(_get_config().get_value("best_stars", level_key, 0))
 
 func get_total_stars() -> int:
-	var config = ConfigFile.new()
-	var err = config.load(SAVE_PATH)
-	if err != OK or not config.has_section("best_stars"):
+	var cfg = _get_config()
+	if not cfg.has_section("best_stars"):
 		return 0
 	var total: int = 0
-	for key in config.get_section_keys("best_stars"):
-		total += int(config.get_value("best_stars", key, 0))
+	for key in cfg.get_section_keys("best_stars"):
+		total += int(cfg.get_value("best_stars", key, 0))
 	return total
 
 func record_infinite_score(points: int) -> void:
 	if points <= 0:
 		return
-	var config = ConfigFile.new()
-	config.load(SAVE_PATH)
-	var prev = int(config.get_value("best_times", "infinite_points", 0))
+	var cfg = _get_config()
+	var prev = int(cfg.get_value("best_times", "infinite_points", 0))
 	if points > prev:
-		config.set_value("best_times", "infinite_points", points)
-		config.save(SAVE_PATH)
+		cfg.set_value("best_times", "infinite_points", points)
+		_save_config()
 
 func get_infinite_best_score() -> int:
-	var config = ConfigFile.new()
-	var err = config.load(SAVE_PATH)
-	if err == OK:
-		return int(config.get_value("best_times", "infinite_points", 0))
-	return 0
+	return int(_get_config().get_value("best_times", "infinite_points", 0))
 
 var last_level_scene_path: String = ""
 
@@ -647,7 +616,7 @@ const BASE_REFERENCE_COLORS = {
 	"bg": Color("#272822"),
 	"main": Color("#a6e22e"),
 	"caret": Color("#66d9ef"),
-	"sub": Color("#e6db74"), 
+	"sub": Color("#e6db74"),
 	"subAlt": Color("#1f201b"),
 	"text": Color("#e2e2dc"),
 	"error": Color("#f92672"),
@@ -1181,8 +1150,13 @@ var themes = [
 
 var mouse_instance: Node
 var music_player: AudioStreamPlayer
+var music_bus_idx: int = -1
+var music_lowpass_effect_idx: int = -1
 var music_lowpass_filter: AudioEffectLowPassFilter
 var music_tween: Tween
+var _music_intro_stream: AudioStreamWAV
+var _music_loop_stream: AudioStreamWAV
+var _music_using_sample_mode: bool = false
 var is_leaderboard_open: bool = false
 var _was_leaderboard_open: bool = false
 var _music_muffle_state: int = 0
@@ -1191,7 +1165,6 @@ var current_theme_colors: Dictionary = {}
 var current_mouse_color: Color = Color.WHITE
 var color_tween: Tween
 
-# Cached state for single-pass theme interpolation
 var _active_theme_lerps: Array = []
 var _active_shadow_targets: Array = []
 var _mouse_start_color: Color = Color.WHITE
@@ -1199,10 +1172,37 @@ var _mouse_target_color: Color = Color.WHITE
 var _lerp_mouse_color: bool = false
 var _last_theme_step_ms: int = 0
 
+var _transition_canvas: CanvasLayer
+var _transition_rect: ColorRect
+var _scene_cache: Dictionary = {}
+var _resolved_paths_cache: Dictionary = {}
+var _level_info_cache: Dictionary = {}
+var _regex_level_num: RegEx = RegEx.create_from_string("Level(\\d+)")
+var _regex_level_title: RegEx = RegEx.create_from_string('level_title\\s*=\\s*"([^"]+)"')
+
+
+func _setup_transition_overlay() -> void:
+	if is_instance_valid(_transition_canvas):
+		return
+	_transition_canvas = CanvasLayer.new()
+	_transition_canvas.layer = 210
+	_transition_canvas.process_mode = Node.PROCESS_MODE_ALWAYS
+	_transition_canvas.visible = false
+
+	_transition_rect = ColorRect.new()
+	_transition_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_transition_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_transition_rect.color = Color.BLACK
+	_transition_rect.modulate.a = 0.0
+	_transition_rect.process_mode = Node.PROCESS_MODE_ALWAYS
+
+	_transition_canvas.add_child(_transition_rect)
+	add_child(_transition_canvas)
+
 
 func _setup_sfx_boost() -> void:
 	var sfx_bus_idx: int = AudioServer.get_bus_index("SFX")
-	if sfx_bus_idx != -1:
+	if sfx_bus_idx != -1 and not is_zero_approx(SFX_BOOST_DB):
 		AudioServer.set_bus_volume_db(sfx_bus_idx, AudioServer.get_bus_volume_db(sfx_bus_idx) + SFX_BOOST_DB)
 
 	if is_inside_tree():
@@ -1218,16 +1218,21 @@ func _boost_existing_audio_nodes(node: Node) -> void:
 
 
 func _on_node_added(node: Node) -> void:
-	if (node is CanvasLayer or node is CanvasItem) and (node.has_method("show_leaderboards_browser") or "LevelCompleteUI" in str(node.name)):
-		if not _tracked_leaderboards.has(node):
-			_tracked_leaderboards.append(node)
+	if node is CanvasLayer or node is Control:
+		if node.has_method("show_leaderboards_browser") or node.name == &"LevelCompleteUI":
+			if not _tracked_leaderboards.has(node):
+				_tracked_leaderboards.append(node)
+		return
 
-	if node == music_player or node.has_meta("_sfx_boosted"):
+	if is_zero_approx(SFX_BOOST_DB):
 		return
-	var lower_name: String = node.name.to_lower()
-	if "music" in lower_name or "bgm" in lower_name:
-		return
+
 	if node is AudioStreamPlayer or node is AudioStreamPlayer2D or node is AudioStreamPlayer3D:
+		if node == music_player or node.has_meta("_sfx_boosted"):
+			return
+		var lower_name: String = String(node.name).to_lower()
+		if "music" in lower_name or "bgm" in lower_name:
+			return
 		if node.bus == &"Master":
 			node.volume_db += SFX_BOOST_DB
 			node.set_meta("_sfx_boosted", true)
@@ -1242,42 +1247,56 @@ func _ready():
 		load_style()
 		load_theme()
 	else:
+		_suppress_config_save = true
 		current_shape_index = randi() % 4
-		save_shape()
 		current_style = "default"
 		pixelated = true
 		save_style()
 		current_theme_idx = randi() % themes.size()
 		save_theme()
+		_suppress_config_save = false
+		_save_config()
+
 	palette_canvas = CanvasLayer.new()
-	palette_canvas.layer = 128 
-	
+	palette_canvas.layer = 128
+
 	var rect = ColorRect.new()
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-	
+
 	palette_shader = ShaderMaterial.new()
-	palette_shader.shader = load("res://Shaders/palette_swap.gdshader")
+	palette_shader.shader = SHADER_PALETTE_SWAP
 	rect.material = palette_shader
-	
+
 	palette_canvas.add_child(rect)
 	add_child(palette_canvas)
+	_setup_transition_overlay()
 	_apply_display_settings()
-	
+
 	load_tutorial()
 	load_last_played_level()
 	load_dash_trail()
-	
+
 	if not DisplayServer.is_touchscreen_available():
 		var mouse_scene = load("res://Scenes/UI/mouse.tscn")
 		if mouse_scene:
 			mouse_instance = mouse_scene.instantiate()
-			add_child(mouse_instance)
-	
+			mouse_instance.process_mode = Node.PROCESS_MODE_ALWAYS
+			if mouse_instance is CanvasLayer:
+				mouse_instance.layer = 260
+				add_child(mouse_instance)
+			else:
+				var mouse_canvas := CanvasLayer.new()
+				mouse_canvas.name = "MouseCanvas"
+				mouse_canvas.layer = 260
+				mouse_canvas.process_mode = Node.PROCESS_MODE_ALWAYS
+				mouse_canvas.add_child(mouse_instance)
+				add_child(mouse_canvas)
+
 	for key in BASE_REFERENCE_COLORS.keys():
 		palette_shader.set_shader_parameter(BASE_SHADER_PARAMS[key], BASE_REFERENCE_COLORS[key])
 		current_theme_colors[key] = BASE_REFERENCE_COLORS[key]
-		
+
 	var final_theme = get_theme_for_style(themes[current_theme_idx], current_style)
 
 	for key in NEW_SHADER_PARAMS.keys():
@@ -1285,7 +1304,7 @@ func _ready():
 			var col: Color = final_theme[key]
 			palette_shader.set_shader_parameter(NEW_SHADER_PARAMS[key], col)
 			current_theme_colors[key] = col
-			
+
 	if is_instance_valid(palette_shader):
 		var do_hatch = is_hatch_theme()
 		palette_shader.set_shader_parameter(&"hatch_theme", do_hatch)
@@ -1301,6 +1320,44 @@ func _ready():
 
 	_setup_music()
 	_setup_sfx_boost()
+	call_deferred(&"_precache_campaign_levels")
+
+
+func _precache_campaign_levels() -> void:
+	var paths_to_cache: Array[String] = []
+	for extra_path in ["res://Scenes/Main.tscn", "res://Scenes/Levels/Tutorial.tscn", "res://Scenes/Levels/Infinite.tscn"]:
+		if ResourceLoader.exists(extra_path):
+			paths_to_cache.append(extra_path)
+	for i in range(1, 12):
+		var lvl_path := "res://Scenes/Levels/Level%d.tscn" % i
+		if ResourceLoader.exists(lvl_path):
+			paths_to_cache.append(lvl_path)
+
+	for path in paths_to_cache:
+		if _scene_cache.has(path):
+			continue
+		if is_scene_transitioning:
+			while is_scene_transitioning:
+				await get_tree().process_frame
+		if _scene_cache.has(path):
+			continue
+		var req_err := ResourceLoader.load_threaded_request(path, "PackedScene", true, ResourceLoader.CACHE_MODE_REUSE)
+		if req_err == OK:
+			while true:
+				if is_scene_transitioning:
+					await get_tree().process_frame
+					continue
+				var status := ResourceLoader.load_threaded_get_status(path)
+				if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+					await get_tree().process_frame
+				elif status == ResourceLoader.THREAD_LOAD_LOADED:
+					var packed := ResourceLoader.load_threaded_get(path) as PackedScene
+					if packed != null:
+						_scene_cache[path] = packed
+					break
+				else:
+					break
+		await get_tree().process_frame
 
 func set_leaderboard_open(open: bool) -> void:
 	is_leaderboard_open = open
@@ -1328,7 +1385,7 @@ func _is_on_main_menu() -> bool:
 	var scene_path := curr.scene_file_path
 	if not scene_path.is_empty():
 		return not is_campaign_level_path(scene_path) and not ("Infinite" in scene_path)
-	return "Main" in str(curr.name)
+	return "Main" in String(curr.name)
 
 func _get_music_muffle_state(is_paused: bool, lb_open: bool) -> int:
 	if lb_open:
@@ -1352,43 +1409,20 @@ func _process(_delta: float) -> void:
 		_apply_music_muffle_state(target_state)
 
 func _setup_music() -> void:
-	var intro_stream = load("res://Assets/Music/polyhop_Intro.wav") as AudioStreamWAV
-	var loop_stream = load("res://Assets/Music/polyhop_Loop.wav") as AudioStreamWAV
-	if not intro_stream or not loop_stream:
+	_music_intro_stream = load("res://Assets/Music/polyhop_Intro.wav") as AudioStreamWAV
+	_music_loop_stream = load("res://Assets/Music/polyhop_Loop.wav") as AudioStreamWAV
+	if not _music_intro_stream or not _music_loop_stream:
 		return
 
-	var music_bus_idx: int = AudioServer.get_bus_index("Music")
-	if music_bus_idx == -1:
-		music_bus_idx = AudioServer.bus_count
-		AudioServer.add_bus(music_bus_idx)
-		AudioServer.set_bus_name(music_bus_idx, "Music")
-		AudioServer.set_bus_send(music_bus_idx, "Master")
-
-	music_lowpass_filter = AudioEffectLowPassFilter.new()
-	music_lowpass_filter.cutoff_hz = MUSIC_CUTOFF_NORMAL_HZ
-	music_lowpass_filter.resonance = 0.5
-	AudioServer.add_bus_effect(music_bus_idx, music_lowpass_filter)
-
-	loop_stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	loop_stream.loop_begin = 0
-	loop_stream.loop_end = int(round(loop_stream.get_length() * loop_stream.mix_rate))
-	var playlist = AudioStreamPlaylist.new()
-	playlist.stream_count = 2
-	playlist.shuffle = false
-	playlist.loop = true
-	playlist.fade_time = 0.0
-	playlist.set_list_stream(0, intro_stream)
-	playlist.set_list_stream(1, loop_stream)
+	_music_loop_stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	_music_loop_stream.loop_begin = 0
+	_music_loop_stream.loop_end = int(round(_music_loop_stream.get_length() * _music_loop_stream.mix_rate))
 
 	music_player = AudioStreamPlayer.new()
 	music_player.name = "MusicPlayer"
-	music_player.bus = &"Music"
 	music_player.process_mode = Node.PROCESS_MODE_ALWAYS
 	music_player.volume_db = MUSIC_LAUNCH_START_DB
 	music_player.set_meta("_sfx_boosted", true)
-	music_player.stream = playlist
-	add_child(music_player)
-	music_player.play()
 
 	_was_leaderboard_open = _is_leaderboard_open()
 	var paused_now: bool = is_inside_tree() and get_tree().paused
@@ -1397,18 +1431,71 @@ func _setup_music() -> void:
 	var target_db: float = MUSIC_VOLUME_DB
 	if _music_muffle_state == 1:
 		target_db = MUSIC_LEADERBOARD_VOLUME_DB
-		if is_instance_valid(music_lowpass_filter):
-			music_lowpass_filter.cutoff_hz = MUSIC_CUTOFF_LEADERBOARD_HZ
-			music_lowpass_filter.resonance = 0.52
 	elif _music_muffle_state == 2:
 		target_db = MUSIC_PAUSED_VOLUME_DB
-		if is_instance_valid(music_lowpass_filter):
+
+	if OS.has_feature("web"):
+		_music_using_sample_mode = true
+		music_player.bus = &"Master"
+		if AudioServer.has_method(&"register_stream_as_sample"):
+			AudioServer.register_stream_as_sample(_music_intro_stream)
+			AudioServer.register_stream_as_sample(_music_loop_stream)
+		if "playback_type" in music_player:
+			music_player.playback_type = AudioServer.PLAYBACK_TYPE_SAMPLE
+		music_player.stream = _music_intro_stream
+		music_player.finished.connect(_on_music_intro_finished, CONNECT_ONE_SHOT)
+		add_child(music_player)
+		music_player.play()
+	else:
+		_music_using_sample_mode = false
+		music_bus_idx = AudioServer.get_bus_index("Music")
+		if music_bus_idx == -1:
+			music_bus_idx = AudioServer.bus_count
+			AudioServer.add_bus(music_bus_idx)
+			AudioServer.set_bus_name(music_bus_idx, "Music")
+			AudioServer.set_bus_send(music_bus_idx, "Master")
+
+		music_lowpass_filter = AudioEffectLowPassFilter.new()
+		music_lowpass_filter.cutoff_hz = MUSIC_CUTOFF_NORMAL_HZ
+		music_lowpass_filter.resonance = 0.5
+		AudioServer.add_bus_effect(music_bus_idx, music_lowpass_filter)
+		music_lowpass_effect_idx = AudioServer.get_bus_effect_count(music_bus_idx) - 1
+
+		var playlist = AudioStreamPlaylist.new()
+		playlist.stream_count = 2
+		playlist.shuffle = false
+		playlist.loop = true
+		playlist.fade_time = 0.0
+		playlist.set_list_stream(0, _music_intro_stream)
+		playlist.set_list_stream(1, _music_loop_stream)
+
+		music_player.bus = &"Music"
+		music_player.stream = playlist
+		add_child(music_player)
+		music_player.play()
+
+		if _music_muffle_state == 1:
+			AudioServer.set_bus_effect_enabled(music_bus_idx, music_lowpass_effect_idx, true)
+			music_lowpass_filter.cutoff_hz = MUSIC_CUTOFF_LEADERBOARD_HZ
+			music_lowpass_filter.resonance = 0.52
+		elif _music_muffle_state == 2:
+			AudioServer.set_bus_effect_enabled(music_bus_idx, music_lowpass_effect_idx, true)
 			music_lowpass_filter.cutoff_hz = MUSIC_CUTOFF_PAUSED_HZ
 			music_lowpass_filter.resonance = 0.65
+		else:
+			AudioServer.set_bus_effect_enabled(music_bus_idx, music_lowpass_effect_idx, false)
 
 	music_tween = create_tween()
 	music_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	music_tween.tween_property(music_player, "volume_db", target_db, MUSIC_LAUNCH_FADE_DURATION).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+func _on_music_intro_finished() -> void:
+	if not is_instance_valid(music_player) or not _music_loop_stream:
+		return
+	music_player.stream = _music_loop_stream
+	if "playback_type" in music_player:
+		music_player.playback_type = AudioServer.PLAYBACK_TYPE_SAMPLE
+	music_player.play()
 
 func _apply_music_muffle_state(state: int) -> void:
 	if not is_instance_valid(music_player):
@@ -1428,16 +1515,25 @@ func _apply_music_muffle_state(state: int) -> void:
 		target_cutoff = MUSIC_CUTOFF_PAUSED_HZ
 		target_res = 0.65
 
-	var current_cutoff: float = music_lowpass_filter.cutoff_hz if is_instance_valid(music_lowpass_filter) else MUSIC_CUTOFF_NORMAL_HZ
+	var has_filter: bool = (not _music_using_sample_mode) and music_bus_idx != -1 and music_lowpass_effect_idx != -1 and is_instance_valid(music_lowpass_filter)
+	if has_filter and state != 0:
+		AudioServer.set_bus_effect_enabled(music_bus_idx, music_lowpass_effect_idx, true)
+
+	var current_cutoff: float = music_lowpass_filter.cutoff_hz if has_filter else MUSIC_CUTOFF_NORMAL_HZ
 	var ease_dir := Tween.EASE_OUT if target_cutoff < current_cutoff else Tween.EASE_IN
 
 	music_tween = create_tween()
 	music_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	music_tween.set_parallel(true)
 	music_tween.tween_property(music_player, "volume_db", target_db, 0.28).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	if is_instance_valid(music_lowpass_filter):
+	if has_filter:
 		music_tween.tween_property(music_lowpass_filter, "cutoff_hz", target_cutoff, 0.28).set_trans(Tween.TRANS_EXPO).set_ease(ease_dir)
 		music_tween.tween_property(music_lowpass_filter, "resonance", target_res, 0.28).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		if state == 0:
+			music_tween.chain().tween_callback(func():
+				if _music_muffle_state == 0 and music_bus_idx != -1 and music_lowpass_effect_idx != -1:
+					AudioServer.set_bus_effect_enabled(music_bus_idx, music_lowpass_effect_idx, false)
+			)
 
 func is_hatch_theme() -> bool:
 	return current_style == "hatched"
@@ -1463,7 +1559,7 @@ func set_theme_by_name(theme_name: String) -> void:
 		current_theme_idx = idx
 		apply_theme(themes[current_theme_idx])
 
-func pick_random_theme() -> void:
+func pick_random_theme(instant: bool = false) -> void:
 	if theme_locked:
 		return
 	if themes.size() <= 1:
@@ -1472,15 +1568,18 @@ func pick_random_theme() -> void:
 	while next_idx == current_theme_idx:
 		next_idx = randi() % themes.size()
 	current_theme_idx = next_idx
-	apply_theme(themes[current_theme_idx])
+	apply_theme(themes[current_theme_idx], instant)
 
 func toggle_theme_lock() -> bool:
 	theme_locked = !theme_locked
 	save_lock()
 	if theme_locked:
+		_suppress_config_save = true
 		save_shape()
 		save_style()
 		save_theme()
+		_suppress_config_save = false
+		_save_config()
 	theme_lock_changed.emit(theme_locked)
 	if is_palette_overlay_visible:
 		_update_palette_overlay()
@@ -1493,8 +1592,7 @@ func get_contrasting_cursor_color(theme: Dictionary) -> Color:
 	else:
 		return Color.BLACK
 
-
-func apply_theme(theme: Dictionary) -> void:
+func apply_theme(theme: Dictionary, instant: bool = false) -> void:
 	if is_palette_overlay_visible:
 		_update_palette_overlay()
 	var final_theme = get_theme_for_style(theme, current_style)
@@ -1502,7 +1600,6 @@ func apply_theme(theme: Dictionary) -> void:
 	if color_tween and color_tween.is_running():
 		color_tween.kill()
 
-	# Filter and deduplicate shadow targets once per switch instead of per-frame
 	var valid_shadow_nodes: Array = []
 	_active_shadow_targets.clear()
 	for tm in shadow_tilemaps:
@@ -1519,7 +1616,28 @@ func apply_theme(theme: Dictionary) -> void:
 		palette_shader.set_shader_parameter(&"hatch_lava", do_hatch)
 		hatch_theme_changed.emit(do_hatch)
 
-	# Build compact list of only colors that actually differ from current values
+	if instant:
+		var has_shader: bool = is_instance_valid(palette_shader)
+		var update_clear_col: bool = (current_style == "default" and not pixelated)
+		for key in NEW_SHADER_PARAMS.keys():
+			if final_theme.has(key):
+				var target_col: Color = final_theme[key]
+				var uniform_name: StringName = NEW_SHADER_PARAMS[key]
+				current_theme_colors[key] = target_col
+				if has_shader:
+					palette_shader.set_shader_parameter(uniform_name, target_col)
+				if update_clear_col and key == "bg":
+					RenderingServer.set_default_clear_color(target_col)
+				for target in _active_shadow_targets:
+					if is_instance_valid(target):
+						target.set_shader_parameter(uniform_name, target_col)
+				theme_color_changed.emit(key, target_col)
+
+		current_mouse_color = get_contrasting_cursor_color(final_theme)
+		if is_instance_valid(mouse_instance) and mouse_instance.has_method("set_cursor_color"):
+			mouse_instance.set_cursor_color(current_mouse_color)
+		return
+
 	_active_theme_lerps.clear()
 	for key in NEW_SHADER_PARAMS.keys():
 		if final_theme.has(key):
@@ -1541,7 +1659,6 @@ func apply_theme(theme: Dictionary) -> void:
 	color_tween = create_tween()
 	color_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	color_tween.tween_method(_step_theme_transition, 0.0, 1.0, THEME_TRANSITION_DURATION).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-
 
 func _step_theme_transition(progress: float) -> void:
 	if progress > 0.0 and progress < 1.0:
@@ -1580,7 +1697,7 @@ var shadow_tilemaps: Array = []
 func register_shadow_tilemap(tm) -> void:
 	if not shadow_tilemaps.has(tm):
 		shadow_tilemaps.append(tm)
-		
+
 	for key in BASE_SHADER_PARAMS.keys():
 		tm.set_shader_parameter(BASE_SHADER_PARAMS[key], BASE_REFERENCE_COLORS[key])
 		var color = current_theme_colors.get(key, BASE_REFERENCE_COLORS[key])
@@ -1592,10 +1709,10 @@ var level_path: String = ""
 func register_death(position: Vector2) -> void:
 	if level_path.is_empty():
 		return
-		
+
 	if not death_markers.has(level_path):
 		death_markers[level_path] = []
-	
+
 	death_markers[level_path].append(position)
 
 var is_scene_transitioning: bool = false
@@ -1603,11 +1720,14 @@ var is_scene_transitioning: bool = false
 func resolve_scene_path(path: String) -> String:
 	if path.is_empty():
 		return path
+	if _resolved_paths_cache.has(path):
+		return _resolved_paths_cache[path]
 	if path.begins_with("uid://"):
 		var id = ResourceUID.text_to_id(path)
 		if ResourceUID.has_id(id):
 			var res_path = ResourceUID.get_id_path(id)
 			if not res_path.is_empty():
+				_resolved_paths_cache[path] = res_path
 				return res_path
 		var dir = DirAccess.open("res://Scenes/Levels")
 		if dir:
@@ -1620,8 +1740,10 @@ func resolve_scene_path(path: String) -> String:
 					if f:
 						var first_line = f.get_line()
 						if path in first_line:
+							_resolved_paths_cache[path] = full_p
 							return full_p
 				fn = dir.get_next()
+	_resolved_paths_cache[path] = path
 	return path
 
 func is_campaign_level_path(path: String) -> bool:
@@ -1631,57 +1753,79 @@ func is_campaign_level_path(path: String) -> bool:
 		return true
 	return false
 
+func _swap_to_packed_scene(packed_scene: PackedScene, fallback_path: String) -> void:
+	get_tree().paused = false
+	if packed_scene == null:
+		get_tree().change_scene_to_file(fallback_path)
+		await get_tree().process_frame
+		return
+
+	var old_scene := get_tree().current_scene
+	if is_instance_valid(old_scene):
+		old_scene.queue_free()
+	await get_tree().process_frame
+
+	var new_scene: Node = packed_scene.instantiate()
+	await get_tree().process_frame
+
+	get_tree().root.add_child(new_scene)
+	get_tree().current_scene = new_scene
+	await get_tree().process_frame
+
 func change_scene_smooth(target_path: String, duration: float = 0.45, use_cache: bool = true, is_reload: bool = false) -> void:
 	if is_scene_transitioning:
 		return
 	is_scene_transitioning = true
-	
+
+	if not is_instance_valid(_transition_canvas):
+		_setup_transition_overlay()
+
 	target_path = resolve_scene_path(target_path)
 	var is_campaign_level = is_campaign_level_path(target_path) and not is_reload
 	var cache_mode = ResourceLoader.CACHE_MODE_REUSE if use_cache else ResourceLoader.CACHE_MODE_IGNORE
-	var req_err = ResourceLoader.load_threaded_request(target_path, "", false, cache_mode)
-	
-	var canvas = CanvasLayer.new()
-	canvas.layer = 210
-	canvas.process_mode = Node.PROCESS_MODE_ALWAYS
-	
-	var rect = ColorRect.new()
-	rect.mouse_filter = Control.MOUSE_FILTER_STOP
-	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-	rect.color = current_theme_colors.get("bg", Color.BLACK)
-	rect.modulate.a = 0.0
-	rect.process_mode = Node.PROCESS_MODE_ALWAYS
-	
-	canvas.add_child(rect)
-	add_child(canvas)
-	
+
+	var has_cached: bool = use_cache and _scene_cache.has(target_path)
+	var threaded_started: bool = false
+	if not has_cached:
+		threaded_started = (ResourceLoader.load_threaded_request(target_path, "PackedScene", true, cache_mode) == OK)
+
+	_transition_rect.mouse_filter = Control.MOUSE_FILTER_STOP
+	_transition_rect.color = current_theme_colors.get("bg", Color.BLACK)
+	_transition_rect.modulate.a = 0.0
+	_transition_canvas.visible = true
+
 	var fade_in = create_tween()
 	fade_in.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	fade_in.tween_property(rect, "modulate:a", 1.0, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	fade_in.tween_property(_transition_rect, "modulate:a", 1.0, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	await fade_in.finished
-	
-	var packed_scene = null
-	if req_err == OK:
-		while ResourceLoader.load_threaded_get_status(target_path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-			await get_tree().process_frame
-		if ResourceLoader.load_threaded_get_status(target_path) == ResourceLoader.THREAD_LOAD_LOADED:
-			packed_scene = ResourceLoader.load_threaded_get(target_path)
-	if packed_scene == null:
-		packed_scene = ResourceLoader.load(target_path, "", cache_mode)
-		
-	get_tree().paused = false
-	if packed_scene is PackedScene:
-		get_tree().change_scene_to_packed(packed_scene)
+
+	var packed_scene: PackedScene = null
+	if has_cached:
+		packed_scene = _scene_cache[target_path]
 	else:
-		get_tree().change_scene_to_file(target_path)
-		
-	await get_tree().process_frame
-	
+		if not threaded_started:
+			threaded_started = (ResourceLoader.load_threaded_request(target_path, "PackedScene", true, cache_mode) == OK)
+		if threaded_started:
+			while true:
+				var status = ResourceLoader.load_threaded_get_status(target_path)
+				if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+					await get_tree().process_frame
+				elif status == ResourceLoader.THREAD_LOAD_LOADED:
+					packed_scene = ResourceLoader.load_threaded_get(target_path) as PackedScene
+					break
+				else:
+					break
+		if packed_scene == null:
+			packed_scene = ResourceLoader.load(target_path, "PackedScene", cache_mode) as PackedScene
+		if packed_scene != null:
+			_scene_cache[target_path] = packed_scene
+
 	if is_campaign_level and not theme_locked:
-		pick_random_theme()
-	
-	rect.color = current_theme_colors.get("bg", Color.BLACK)
-	
+		pick_random_theme(true)
+	_transition_rect.color = current_theme_colors.get("bg", Color.BLACK)
+
+	await _swap_to_packed_scene(packed_scene, target_path)
+
 	if is_campaign_level:
 		var info = get_level_info(target_path)
 		var lvl_num = info.get("number", "")
@@ -1694,7 +1838,7 @@ func change_scene_smooth(target_path: String, duration: float = 0.45, use_cache:
 			if is_paper:
 				text_color = Color(0.88, 0.86, 0.90)
 				sub_color = Color("#b33939")
-			
+
 			var container = VBoxContainer.new()
 			container.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			container.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -1708,7 +1852,7 @@ func change_scene_smooth(target_path: String, duration: float = 0.45, use_cache:
 			container.offset_top = base_y
 			container.offset_bottom = base_y + 42.0
 			container.modulate.a = 0.0
-			
+
 			if not lvl_num.is_empty():
 				var num_lbl = Label.new()
 				num_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1718,10 +1862,10 @@ func change_scene_smooth(target_path: String, duration: float = 0.45, use_cache:
 				num_lbl.add_theme_font_size_override("font_size", 10 if is_paper else 16)
 				num_lbl.add_theme_color_override("font_color", text_color)
 				if is_paper:
-					num_lbl.material = preload("res://Assets/Textures/Paper/mat_paper_text.tres")
+					num_lbl.material = MAT_PAPER_TEXT
 				num_lbl.text = lvl_num.to_lower()
 				container.add_child(num_lbl)
-				
+
 			if not lvl_title.is_empty():
 				var title_lbl = RichTextLabel.new()
 				title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1733,7 +1877,7 @@ func change_scene_smooth(target_path: String, duration: float = 0.45, use_cache:
 				title_lbl.add_theme_font_override("normal_font", font)
 				title_lbl.add_theme_font_size_override("normal_font_size", 13 if is_paper else 16)
 				if is_paper:
-					title_lbl.material = preload("res://Assets/Textures/Paper/mat_paper_text.tres")
+					title_lbl.material = MAT_PAPER_TEXT
 				var hex_text = text_color.to_html(false)
 				var hex_sub = sub_color.to_html(false)
 				var raw_title = lvl_title.strip_edges().to_lower()
@@ -1745,128 +1889,119 @@ func change_scene_smooth(target_path: String, duration: float = 0.45, use_cache:
 					var first_words = " ".join(words.slice(0, words.size() - 1))
 					title_lbl.text = "[center][color=#%s]%s[/color] [color=#%s]%s[/color][/center]" % [hex_text, first_words, hex_sub, last_word]
 				container.add_child(title_lbl)
-				
-			canvas.add_child(container)
-			
+
+			_transition_canvas.add_child(container)
+
 			if SFX_DASH:
 				var snd = AudioStreamPlayer.new()
 				snd.stream = SFX_DASH
 				snd.pitch_scale = randf_range(1.65, 1.85)
 				snd.volume_db = -19.0
 				snd.set_meta("_sfx_boosted", true)
-				canvas.add_child(snd)
+				_transition_canvas.add_child(snd)
 				snd.play()
 				snd.finished.connect(snd.queue_free)
-				
+
 			container.position.y = base_y - 3.0
 			var tw_in = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 			tw_in.set_parallel(true).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-			tw_in.tween_property(container, "modulate:a", 1.0, 0.40)
-			tw_in.tween_property(container, "position:y", base_y, 0.40)
+			tw_in.tween_property(container, "modulate:a", 1.0, 0.30)
+			tw_in.tween_property(container, "position:y", base_y, 0.30)
 			await tw_in.finished
-			
-			var total_wait_time = 0.8
+
+			var total_wait_time = 0.65
 			var elapsed = 0.0
-			
 			while elapsed < total_wait_time:
 				await get_tree().process_frame
 				elapsed += get_process_delta_time()
-				
 				if Input.is_anything_pressed():
 					break
-			
+
 			if is_instance_valid(container):
 				var tw_out = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 				tw_out.set_parallel(true).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
-				tw_out.tween_property(container, "modulate:a", 0.0, 0.35)
-				tw_out.tween_property(container, "position:y", base_y + 2.0, 0.35)
+				tw_out.tween_property(container, "modulate:a", 0.0, 0.25)
+				tw_out.tween_property(container, "position:y", base_y + 2.0, 0.25)
 				await tw_out.finished
 				container.queue_free()
 
 	var fade_out = create_tween()
 	fade_out.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	fade_out.tween_property(rect, "modulate:a", 0.0, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	fade_out.tween_property(_transition_rect, "modulate:a", 0.0, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	await fade_out.finished
-	
-	canvas.queue_free()
+
+	_transition_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_transition_canvas.visible = false
 	is_scene_transitioning = false
 
-func reload_scene_smooth(duration: float = 0.40) -> void:
+func reload_scene_smooth(duration: float = 0.25) -> void:
 	var curr_scene = get_tree().current_scene
 	var curr_path = curr_scene.scene_file_path if is_instance_valid(curr_scene) else level_path
 	if not curr_path.is_empty():
-		change_scene_smooth(curr_path, duration, false, true)
+		change_scene_smooth(curr_path, duration, true, true)
 		return
 	if is_scene_transitioning:
 		return
 	is_scene_transitioning = true
-	
-	var canvas = CanvasLayer.new()
-	canvas.layer = 210
-	canvas.process_mode = Node.PROCESS_MODE_ALWAYS
-	
-	var rect = ColorRect.new()
-	rect.mouse_filter = Control.MOUSE_FILTER_STOP
-	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-	rect.color = current_theme_colors.get("bg", Color.BLACK)
-	rect.modulate.a = 0.0
-	rect.process_mode = Node.PROCESS_MODE_ALWAYS
-	
-	canvas.add_child(rect)
-	add_child(canvas)
-	
+
+	if not is_instance_valid(_transition_canvas):
+		_setup_transition_overlay()
+
+	_transition_rect.mouse_filter = Control.MOUSE_FILTER_STOP
+	_transition_rect.color = current_theme_colors.get("bg", Color.BLACK)
+	_transition_rect.modulate.a = 0.0
+	_transition_canvas.visible = true
+
 	var fade_in = create_tween()
 	fade_in.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	fade_in.tween_property(rect, "modulate:a", 1.0, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	fade_in.tween_property(_transition_rect, "modulate:a", 1.0, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	await fade_in.finished
-	
+
 	get_tree().paused = false
 	get_tree().reload_current_scene()
-	
+
 	await get_tree().process_frame
-	
-	rect.color = current_theme_colors.get("bg", Color.BLACK)
-	
+
+	_transition_rect.color = current_theme_colors.get("bg", Color.BLACK)
+
 	var fade_out = create_tween()
 	fade_out.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	fade_out.tween_property(rect, "modulate:a", 0.0, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	fade_out.tween_property(_transition_rect, "modulate:a", 0.0, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	await fade_out.finished
-	
-	canvas.queue_free()
+
+	_transition_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_transition_canvas.visible = false
 	is_scene_transitioning = false
 
 func play_level_start_transition(duration: float = 0.45) -> void:
 	if is_scene_transitioning:
 		return
 	is_scene_transitioning = true
-	
-	var canvas = CanvasLayer.new()
-	canvas.layer = 210
-	canvas.process_mode = Node.PROCESS_MODE_ALWAYS
-	
-	var rect = ColorRect.new()
-	rect.mouse_filter = Control.MOUSE_FILTER_STOP
-	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-	rect.color = current_theme_colors.get("bg", Color.BLACK)
-	rect.modulate.a = 1.0
-	rect.process_mode = Node.PROCESS_MODE_ALWAYS
-	
-	canvas.add_child(rect)
-	add_child(canvas)
-	
+
+	if not is_instance_valid(_transition_canvas):
+		_setup_transition_overlay()
+
+	_transition_rect.mouse_filter = Control.MOUSE_FILTER_STOP
+	_transition_rect.color = current_theme_colors.get("bg", Color.BLACK)
+	_transition_rect.modulate.a = 1.0
+	_transition_canvas.visible = true
+
 	await get_tree().process_frame
-	
+
 	var fade_out = create_tween()
 	fade_out.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	fade_out.tween_property(rect, "modulate:a", 0.0, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	fade_out.tween_property(_transition_rect, "modulate:a", 0.0, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	await fade_out.finished
-	
-	canvas.queue_free()
+
+	_transition_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_transition_canvas.visible = false
 	is_scene_transitioning = false
 
 func get_level_info(path: String) -> Dictionary:
-	var regex_num = RegEx.create_from_string("Level(\\d+)")
-	var m = regex_num.search(path)
+	if _level_info_cache.has(path):
+		return _level_info_cache[path]
+
+	var m = _regex_level_num.search(path)
 	var num_str = ""
 	if m:
 		num_str = "level " + m.get_string(1)
@@ -1895,12 +2030,13 @@ func get_level_info(path: String) -> Dictionary:
 		var f = FileAccess.open(path, FileAccess.READ)
 		if f:
 			var content = f.get_as_text()
-			var regex_title = RegEx.create_from_string('level_title\\s*=\\s*"([^"]+)"')
-			var m_title = regex_title.search(content)
+			var m_title = _regex_level_title.search(content)
 			if m_title:
 				title_str = m_title.get_string(1)
 
-	return {
+	var result := {
 		"number": num_str,
 		"title": title_str
 	}
+	_level_info_cache[path] = result
+	return result

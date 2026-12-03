@@ -70,22 +70,33 @@ func _ready():
 	update_shadow_style()
 
 func _apply_clipped_shadow_polygons(shadow: Polygon2D, bands: Array[PackedVector2Array]) -> void:
+	var existing_extras: Array[Polygon2D] = []
 	for c in shadow.get_children():
-		if c.name.begins_with("ExtraHatchBand"):
-			shadow.remove_child(c)
-			c.queue_free()
+		if c is Polygon2D and c.name.begins_with("ExtraHatchBand"):
+			existing_extras.append(c)
 	if bands.is_empty():
 		shadow.visible = false
+		for ex in existing_extras:
+			ex.visible = false
 		return
 	shadow.visible = true
 	shadow.polygon = bands[0]
-	for i in range(1, bands.size()):
+	var needed = bands.size() - 1
+	while existing_extras.size() < needed:
 		var extra = Polygon2D.new()
-		extra.name = "ExtraHatchBand" + str(i)
-		extra.polygon = bands[i]
-		extra.color = shadow.color
-		extra.material = shadow.material
+		extra.name = "ExtraHatchBand" + str(existing_extras.size() + 1)
 		shadow.add_child(extra)
+		existing_extras.append(extra)
+	for idx in range(existing_extras.size()):
+		var ex = existing_extras[idx]
+		var b_idx = idx + 1
+		if b_idx < bands.size() and bands[b_idx].size() >= 3:
+			ex.polygon = bands[b_idx]
+			ex.color = shadow.color
+			ex.material = shadow.material
+			ex.visible = true
+		else:
+			ex.visible = false
 
 var cached_lavas: Array[TileMapLayer] = []
 
@@ -123,19 +134,20 @@ func update_shadows(offset, delta: float) -> void:
 		return
 	if is_instance_valid(shadow_canvas):
 		shadow_canvas.visible = true
-	var global_node = get_node_or_null("/root/Global")
+	var global_node = Global
 	var is_hatch = is_instance_valid(global_node) and global_node.has_method("is_hatch_theme") and global_node.is_hatch_theme()
 	if cached_lavas.is_empty() or not is_instance_valid(cached_lavas[0]):
 		_update_cached_lavas()
 	if cached_col_tilemaps.is_empty() or not is_instance_valid(cached_col_tilemaps[0]):
 		_update_cached_col_tilemaps()
 	var j_scale = player.jump_scale if ("jump_scale" in player and player.jump_scale > 0.001) else 1.0
+	var fg_vis = player.foreground_visuals if ("foreground_visuals" in player and is_instance_valid(player.foreground_visuals)) else player.get_node_or_null("PlayerCanvas/ForegroundVisuals")
 
 	for shadow in get_children():
 		if not (shadow is Polygon2D):
 			continue
 		var shape_name = shadow.name.replace("Shadow", "")
-		var shape_node = player.get_node("PlayerCanvas/ForegroundVisuals").get_node_or_null(shape_name)
+		var shape_node = fg_vis.get_node_or_null(shape_name) if is_instance_valid(fg_vis) else null
 		if shape_node and shape_node.visible:
 			shadow.visible = true
 			shadow.global_rotation = shape_node.global_rotation
@@ -238,19 +250,10 @@ func update_shadows(offset, delta: float) -> void:
 										wall_spans.append(PackedVector2Array([p0, p1, p2, p3]))
 
 						if not wall_spans.is_empty():
-							var merged_walls: Array[PackedVector2Array] = []
 							for sp in wall_spans:
-								if merged_walls.is_empty():
-									merged_walls.append(sp)
-								else:
-									var new_merged: Array[PackedVector2Array] = []
-									for mw in merged_walls:
-										new_merged.append_array(Geometry2D.merge_polygons(mw, sp))
-									merged_walls = new_merged
-							for mw in merged_walls:
 								var next_bands: Array[PackedVector2Array] = []
 								for b in bands:
-									next_bands.append_array(Geometry2D.clip_polygons(b, mw))
+									next_bands.append_array(Geometry2D.clip_polygons(b, sp))
 								bands = next_bands
 								if bands.is_empty():
 									break
