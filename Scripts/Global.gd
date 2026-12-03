@@ -3,13 +3,15 @@ extends Node
 var current_theme_idx: int = 0
 const SAVE_PATH: String = "user://settings.cfg"
 
-const MUSIC_VOLUME_DB: float = -9.5
-const MUSIC_PAUSED_VOLUME_DB: float = -15.5
+const MUSIC_VOLUME_DB: float = -12.0
+const MUSIC_LEADERBOARD_VOLUME_DB: float = -14.5
+const MUSIC_PAUSED_VOLUME_DB: float = -18.0
 const MUSIC_LAUNCH_START_DB: float = -38.0
 const MUSIC_LAUNCH_FADE_DURATION: float = 3.2
 const MUSIC_CUTOFF_NORMAL_HZ: float = 20500.0
+const MUSIC_CUTOFF_LEADERBOARD_HZ: float = 1500.0
 const MUSIC_CUTOFF_PAUSED_HZ: float = 650.0
-const SFX_BOOST_DB: float = 3.0
+const SFX_BOOST_DB: float = 0.0
 
 # ~36 Hz uniform update cadence during 1.5s color fades (54 smooth steps; ~60-70% fewer mobile GPU uploads)
 const THEME_TRANSITION_DURATION: float = 1.5
@@ -1181,7 +1183,10 @@ var mouse_instance: Node
 var music_player: AudioStreamPlayer
 var music_lowpass_filter: AudioEffectLowPassFilter
 var music_tween: Tween
-var _was_paused: bool = false
+var is_leaderboard_open: bool = false
+var _was_leaderboard_open: bool = false
+var _music_muffle_state: int = 0
+var _tracked_leaderboards: Array[Node] = []
 var current_theme_colors: Dictionary = {}
 var current_mouse_color: Color = Color.WHITE
 var color_tween: Tween
@@ -1213,6 +1218,10 @@ func _boost_existing_audio_nodes(node: Node) -> void:
 
 
 func _on_node_added(node: Node) -> void:
+	if (node is CanvasLayer or node is CanvasItem) and (node.has_method("show_leaderboards_browser") or "LevelCompleteUI" in str(node.name)):
+		if not _tracked_leaderboards.has(node):
+			_tracked_leaderboards.append(node)
+
 	if node == music_player or node.has_meta("_sfx_boosted"):
 		return
 	var lower_name: String = node.name.to_lower()
@@ -1293,13 +1302,54 @@ func _ready():
 	_setup_music()
 	_setup_sfx_boost()
 
+func set_leaderboard_open(open: bool) -> void:
+	is_leaderboard_open = open
+
+func _is_leaderboard_open() -> bool:
+	if is_leaderboard_open:
+		return true
+	for i in range(_tracked_leaderboards.size() - 1, -1, -1):
+		var lb := _tracked_leaderboards[i]
+		if not is_instance_valid(lb):
+			_tracked_leaderboards.remove_at(i)
+		elif lb is CanvasItem:
+			if lb.is_visible_in_tree():
+				return true
+		elif "visible" in lb and lb.visible:
+			return true
+	return false
+
+func _is_on_main_menu() -> bool:
+	if not is_inside_tree():
+		return false
+	var curr := get_tree().current_scene
+	if not is_instance_valid(curr):
+		return false
+	var scene_path := curr.scene_file_path
+	if not scene_path.is_empty():
+		return not is_campaign_level_path(scene_path) and not ("Infinite" in scene_path)
+	return "Main" in str(curr.name)
+
+func _get_music_muffle_state(is_paused: bool, lb_open: bool) -> int:
+	if lb_open:
+		return 1
+	if is_paused:
+		return 2
+	return 0
+
 func _process(_delta: float) -> void:
 	if not is_inside_tree():
 		return
+	var lb_open_now: bool = _is_leaderboard_open()
+	if _was_leaderboard_open and not lb_open_now and _is_on_main_menu() and get_tree().paused:
+		get_tree().paused = false
+	_was_leaderboard_open = lb_open_now
+
 	var paused_now: bool = get_tree().paused
-	if paused_now != _was_paused:
-		_was_paused = paused_now
-		_on_pause_state_changed(paused_now)
+	var target_state: int = _get_music_muffle_state(paused_now, lb_open_now)
+	if target_state != _music_muffle_state:
+		_music_muffle_state = target_state
+		_apply_music_muffle_state(target_state)
 
 func _setup_music() -> void:
 	var intro_stream = load("res://Assets/Music/polyhop_Intro.wav") as AudioStreamWAV
@@ -1340,26 +1390,46 @@ func _setup_music() -> void:
 	add_child(music_player)
 	music_player.play()
 
-	_was_paused = is_inside_tree() and get_tree().paused
-	var target_db: float = MUSIC_PAUSED_VOLUME_DB if _was_paused else MUSIC_VOLUME_DB
-	if _was_paused and is_instance_valid(music_lowpass_filter):
-		music_lowpass_filter.cutoff_hz = MUSIC_CUTOFF_PAUSED_HZ
-		music_lowpass_filter.resonance = 0.65
+	_was_leaderboard_open = _is_leaderboard_open()
+	var paused_now: bool = is_inside_tree() and get_tree().paused
+	_music_muffle_state = _get_music_muffle_state(paused_now, _was_leaderboard_open)
+
+	var target_db: float = MUSIC_VOLUME_DB
+	if _music_muffle_state == 1:
+		target_db = MUSIC_LEADERBOARD_VOLUME_DB
+		if is_instance_valid(music_lowpass_filter):
+			music_lowpass_filter.cutoff_hz = MUSIC_CUTOFF_LEADERBOARD_HZ
+			music_lowpass_filter.resonance = 0.52
+	elif _music_muffle_state == 2:
+		target_db = MUSIC_PAUSED_VOLUME_DB
+		if is_instance_valid(music_lowpass_filter):
+			music_lowpass_filter.cutoff_hz = MUSIC_CUTOFF_PAUSED_HZ
+			music_lowpass_filter.resonance = 0.65
 
 	music_tween = create_tween()
 	music_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	music_tween.tween_property(music_player, "volume_db", target_db, MUSIC_LAUNCH_FADE_DURATION).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
-func _on_pause_state_changed(is_paused: bool) -> void:
+func _apply_music_muffle_state(state: int) -> void:
 	if not is_instance_valid(music_player):
 		return
 	if music_tween and music_tween.is_running():
 		music_tween.kill()
 
-	var target_db: float = MUSIC_PAUSED_VOLUME_DB if is_paused else MUSIC_VOLUME_DB
-	var target_cutoff: float = MUSIC_CUTOFF_PAUSED_HZ if is_paused else MUSIC_CUTOFF_NORMAL_HZ
-	var target_res: float = 0.65 if is_paused else 0.5
-	var ease_dir := Tween.EASE_OUT if is_paused else Tween.EASE_IN
+	var target_db: float = MUSIC_VOLUME_DB
+	var target_cutoff: float = MUSIC_CUTOFF_NORMAL_HZ
+	var target_res: float = 0.5
+	if state == 1:
+		target_db = MUSIC_LEADERBOARD_VOLUME_DB
+		target_cutoff = MUSIC_CUTOFF_LEADERBOARD_HZ
+		target_res = 0.52
+	elif state == 2:
+		target_db = MUSIC_PAUSED_VOLUME_DB
+		target_cutoff = MUSIC_CUTOFF_PAUSED_HZ
+		target_res = 0.65
+
+	var current_cutoff: float = music_lowpass_filter.cutoff_hz if is_instance_valid(music_lowpass_filter) else MUSIC_CUTOFF_NORMAL_HZ
+	var ease_dir := Tween.EASE_OUT if target_cutoff < current_cutoff else Tween.EASE_IN
 
 	music_tween = create_tween()
 	music_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)

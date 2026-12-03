@@ -53,10 +53,7 @@ var is_in_theme_menu: bool = false
 var is_in_play_menu: bool = false
 var is_transitioning: bool = false
 var is_magnified: bool = false
-var is_mouse_over_player: bool = false
-var is_btn_shape_hovered: bool = false
 var is_btn_shape_focused: bool = false
-var is_shape_active: bool = false
 var sim_dash_timer: float = 1.0
 var sim_switch_timer: float = 3.5
 var roam_center: Vector2 = Vector2(-70.0, -10.0)
@@ -210,8 +207,6 @@ func _ready() -> void:
 		
 	if is_instance_valid(btn_shape):
 		btn_shape.pressed.connect(_on_shape_pressed)
-		btn_shape.mouse_entered.connect(_on_btn_shape_hover.bind(true))
-		btn_shape.mouse_exited.connect(_on_btn_shape_hover.bind(false))
 		btn_shape.focus_entered.connect(_on_btn_shape_focus.bind(true))
 		btn_shape.focus_exited.connect(_on_btn_shape_focus.bind(false))
 		_update_shape_button_text()
@@ -706,7 +701,6 @@ func _open_name_modal(is_mandatory: bool) -> void:
 	name_modal.open_prompt(is_mandatory)
 
 func _on_name_pressed() -> void:
-	is_shape_active = false
 	set_magnified(false)
 	_open_name_modal(false)
 
@@ -877,24 +871,14 @@ func _process(delta: float) -> void:
 		return
 
 	if not is_customizing:
-		is_mouse_over_player = false
-		is_btn_shape_hovered = false
 		is_btn_shape_focused = false
-		is_shape_active = false
 	else:
-		var global_mouse = get_global_mouse_position()
-		var threshold: float = 38.0 if is_magnified else 20.0
-		is_mouse_over_player = global_mouse.distance_to(player_preview.global_position) < threshold
-
 		if is_instance_valid(btn_shape) and btn_shape.is_visible_in_tree():
-			var local_mouse = btn_shape.get_local_mouse_position()
-			is_btn_shape_hovered = Rect2(Vector2.ZERO, btn_shape.size).has_point(local_mouse)
 			is_btn_shape_focused = btn_shape.has_focus()
 		else:
-			is_btn_shape_hovered = false
 			is_btn_shape_focused = false
 
-	var should_magnify: bool = is_customizing and (is_mouse_over_player or is_btn_shape_hovered or is_btn_shape_focused or is_shape_active)
+	var should_magnify: bool = is_customizing and is_btn_shape_focused
 	if should_magnify != is_magnified:
 		set_magnified(should_magnify)
 
@@ -943,29 +927,14 @@ func _update_simulated_player_input(delta: float) -> void:
 					last_spin_switch_time = now
 					player_preview.spin_dir = -player_preview.spin_dir
 
-func _on_btn_shape_hover(hovered: bool) -> void:
-	is_btn_shape_hovered = hovered
-	if not hovered:
-		is_shape_active = false
-		if is_instance_valid(btn_shape) and btn_shape.has_focus():
-			btn_shape.release_focus()
-			is_btn_shape_focused = false
-	var should_magnify: bool = is_customizing and (is_mouse_over_player or is_btn_shape_hovered or is_btn_shape_focused or is_shape_active)
-	if should_magnify != is_magnified:
-		set_magnified(should_magnify)
-
 func _on_btn_shape_focus(focused: bool) -> void:
 	is_btn_shape_focused = focused
-	if not focused:
-		is_shape_active = false
-	var should_magnify: bool = is_customizing and (is_mouse_over_player or is_btn_shape_hovered or is_btn_shape_focused or is_shape_active)
+	var should_magnify: bool = is_customizing and is_btn_shape_focused
 	if should_magnify != is_magnified:
 		set_magnified(should_magnify)
 
 func set_magnified(magnify: bool) -> void:
 	is_magnified = magnify
-	if not magnify:
-		is_shape_active = false
 	if not is_instance_valid(player_preview):
 		return
 
@@ -1008,6 +977,8 @@ func set_magnified(magnify: bool) -> void:
 		)
 
 func _on_shape_pressed() -> void:
+	if is_customizing and is_instance_valid(btn_shape) and btn_shape.is_visible_in_tree() and not btn_shape.has_focus():
+		btn_shape.grab_focus()
 	_cycle_player_shape()
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -1131,7 +1102,6 @@ func _update_style_button_text() -> void:
 
 func _on_theme_pressed() -> void:
 	is_in_theme_menu = true
-	is_shape_active = false
 	set_magnified(false)
 	if is_instance_valid(options_buttons_container):
 		options_buttons_container.hide()
@@ -1261,10 +1231,7 @@ func _on_back_from_levels() -> void:
 	is_customizing = false
 	is_in_theme_menu = false
 	is_in_play_menu = true
-	is_btn_shape_hovered = false
 	is_btn_shape_focused = false
-	is_mouse_over_player = false
-	is_shape_active = false
 	set_magnified(false)
 
 	if is_instance_valid(level_select) and level_select.has_method("close"):
@@ -1346,7 +1313,6 @@ func _on_options_pressed() -> void:
 	is_customizing = true
 	is_in_theme_menu = false
 	is_in_play_menu = false
-	is_shape_active = false
 	if is_instance_valid(main_buttons_container):
 		main_buttons_container.hide()
 	if is_instance_valid(play_buttons_container):
@@ -1391,17 +1357,14 @@ func _enter_customization_view() -> void:
 	if is_instance_valid(dir_shadow):
 		dir_shadow.visible = true
 
-	is_shape_active = false
-	set_magnified(is_btn_shape_hovered or is_btn_shape_focused or is_mouse_over_player)
+	is_btn_shape_focused = is_instance_valid(btn_shape) and btn_shape.has_focus()
+	set_magnified(is_customizing and is_btn_shape_focused)
 
 func _on_back_to_main() -> void:
 	is_customizing = false
 	is_in_theme_menu = false
 	is_in_play_menu = false
-	is_btn_shape_hovered = false
 	is_btn_shape_focused = false
-	is_mouse_over_player = false
-	is_shape_active = false
 	set_magnified(false)
 
 	if is_instance_valid(level_select) and level_select.has_method("close"):
@@ -1427,7 +1390,6 @@ func _on_back_to_main() -> void:
 		btn_play.grab_focus()
 
 func _exit_customization_view() -> void:
-	is_shape_active = false
 	if is_instance_valid(player_preview):
 		player_preview.visible = true
 		player_preview.modulate.a = 1.0

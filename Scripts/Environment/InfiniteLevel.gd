@@ -40,6 +40,7 @@ var start_prompt_canvas: CanvasLayer = null
 var start_prompt_container: Control = null
 var start_prompt_label: Label = null
 var start_prompt_tween: Tween = null
+var _death_audio_tween: Tween = null
 
 var floor_event_timer: float = 2.4
 var ball_event_timer: float = 5.2
@@ -1720,6 +1721,7 @@ func _play_laser_fire_sfx(is_rotating: bool = false) -> void:
 
 func _exit_tree() -> void:
 	Engine.time_scale = 1.0
+	_reset_death_music_effect()
 	var cam = get_node_or_null("Camera")
 	if is_instance_valid(cam):
 		cam.zoom = Vector2.ONE
@@ -1730,7 +1732,9 @@ func _shake_camera(duration: float, magnitude: float) -> void:
 		cam.shake(magnitude, 12.0)
 
 func on_player_died() -> void:
-	is_game_over = true
+	if not is_game_over:
+		is_game_over = true
+		_play_death_music_effect()
 
 func start_custom_player_death(dead_player: Player) -> bool:
 	if is_game_over:
@@ -1777,6 +1781,7 @@ func start_custom_player_death(dead_player: Player) -> bool:
 		cam_tw.tween_property(cam, "position", (death_pos * 0.20).round(), 0.50)
 
 	_play_dramatic_death_sfx(dead_player)
+	_play_death_music_effect()
 	_spawn_death_shards(death_pos)
 
 	Engine.time_scale = 0.22
@@ -1862,6 +1867,47 @@ func _play_dramatic_death_sfx(dead_player: Player = null) -> void:
 		sub_tw.tween_property(sub_snd, "pitch_scale", 0.10, 1.85).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 		sub_tw.parallel().tween_property(sub_snd, "volume_db", -20.0, 1.85)
 		sub_snd.finished.connect(sub_snd.queue_free)
+
+func _play_death_music_effect() -> void:
+	if not ("music_player" in Global) or not is_instance_valid(Global.music_player):
+		return
+
+	if _death_audio_tween and _death_audio_tween.is_valid():
+		_death_audio_tween.kill()
+	if "music_tween" in Global and Global.music_tween and Global.music_tween.is_running():
+		Global.music_tween.kill()
+
+	var lp: AudioEffectLowPassFilter = Global.music_lowpass_filter if ("music_lowpass_filter" in Global and is_instance_valid(Global.music_lowpass_filter)) else null
+	var lb_cutoff: float = Global.MUSIC_CUTOFF_LEADERBOARD_HZ if "MUSIC_CUTOFF_LEADERBOARD_HZ" in Global else 2200.0
+	var lb_db: float = Global.MUSIC_LEADERBOARD_VOLUME_DB if "MUSIC_LEADERBOARD_VOLUME_DB" in Global else -13.5
+
+	_death_audio_tween = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+
+	# 1. Slow-mo tape brake + deep underwater muffle on impact (0.18s)
+	_death_audio_tween.set_parallel(true)
+	_death_audio_tween.tween_property(Global.music_player, "pitch_scale", 0.42, 0.18).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	_death_audio_tween.tween_property(Global.music_player, "volume_db", -17.5, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if lp:
+		_death_audio_tween.tween_property(lp, "cutoff_hz", 320.0, 0.18).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+		_death_audio_tween.tween_property(lp, "resonance", 0.78, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+	# 2. Ramp pitch back to 1.0 as Engine.time_scale recovers, handing off smoothly to the leaderboard muffle (0.87s)
+	_death_audio_tween.chain().set_parallel(true)
+	_death_audio_tween.tween_property(Global.music_player, "pitch_scale", 1.0, 0.87).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	_death_audio_tween.tween_property(Global.music_player, "volume_db", lb_db, 0.87).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	if lp:
+		_death_audio_tween.tween_property(lp, "cutoff_hz", lb_cutoff, 0.87).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
+		_death_audio_tween.tween_property(lp, "resonance", 0.52, 0.87).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+func _reset_death_music_effect() -> void:
+	if _death_audio_tween and _death_audio_tween.is_valid():
+		_death_audio_tween.kill()
+	if "music_player" in Global and is_instance_valid(Global.music_player):
+		Global.music_player.pitch_scale = 1.0
+		Global.music_player.volume_db = Global.MUSIC_VOLUME_DB if "MUSIC_VOLUME_DB" in Global else -12.0
+	if "music_lowpass_filter" in Global and is_instance_valid(Global.music_lowpass_filter):
+		Global.music_lowpass_filter.cutoff_hz = Global.MUSIC_CUTOFF_NORMAL_HZ if "MUSIC_CUTOFF_NORMAL_HZ" in Global else 20500.0
+		Global.music_lowpass_filter.resonance = 0.5
 
 func _spawn_death_shards(center: Vector2) -> void:
 	var shard_canvas = CanvasLayer.new()
@@ -1991,6 +2037,7 @@ func _cycle_palette_on_retry() -> void:
 
 func reset_timer() -> void:
 	Engine.time_scale = 1.0
+	_reset_death_music_effect()
 	var cam = get_node_or_null("Camera")
 	if is_instance_valid(cam):
 		cam.zoom = Vector2.ONE
