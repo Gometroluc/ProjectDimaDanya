@@ -6,6 +6,8 @@ var target_dir: Vector2 = Vector2.ZERO
 var tween: Tween = null
 
 func enter():
+	Haptics.play("click")
+	
 	player.spin_velocity = 0.04
 	player.is_jumping = true
 	bounce_timer = 0.6

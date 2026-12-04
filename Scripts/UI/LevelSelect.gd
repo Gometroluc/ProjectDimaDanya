@@ -518,6 +518,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _cycle_level(dir: int) -> void:
 	if levels.is_empty() or is_launching:
 		return
+		
+	Haptics.play("tick")
 
 	current_idx = (current_idx + dir + levels.size()) % levels.size()
 
@@ -664,6 +666,9 @@ func _launch_level() -> void:
 		return
 
 	is_launching = true
+	
+	Haptics.play("double_click")
+	
 	var current_data: Dictionary = levels[current_idx]
 	var path: String = current_data["path"]
 

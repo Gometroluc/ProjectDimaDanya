@@ -375,6 +375,8 @@ func _on_button_down() -> void:
 	if is_transitioning:
 		release_focus()
 		return
+		
+	Haptics.play("tick")
 	play_press_sound()
 	var off := shift_offset if enable_slide else Vector2.ZERO
 	animate_state(off, Vector2(0.95, 0.95), Color(0.92, 0.92, 0.92, 1.0))

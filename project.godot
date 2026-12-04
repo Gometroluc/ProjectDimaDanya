@@ -27,8 +27,9 @@ driver/mix_rate=48000
 
 [autoload]
 
-Global="*res://Scripts/Global.gd"
+Global="*res://Scripts/Autoload/Global.gd"
 LootLockerManager="*res://Scripts/System/LootLockerManager.gd"
+Haptics="*uid://ckvryw7qhd5sh"
 
 [display]
 

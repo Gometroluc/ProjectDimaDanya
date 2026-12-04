@@ -634,6 +634,8 @@ func explode(delay := 0.0):
 		if not is_instance_valid(self) or is_exploded:
 			return
 
+	Haptics.play("vibrate", 80)
+
 	if is_instance_valid(shadow_generator):
 		shadow_generator.hide_shadow()
 	

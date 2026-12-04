@@ -5,6 +5,8 @@ var jump_velocity: float = 180.0
 var tween: Tween = null
 
 func enter():
+	Haptics.play("click")
+	
 	player.spin_velocity = 0.08
 	player.is_jumping = true
 	player.friction = 2.0

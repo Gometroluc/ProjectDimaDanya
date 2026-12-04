@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" uid="uid://qtfy2qjhf26" path="res://Scenes/GameObjects/Walls.tscn" id="8_0655s"]
 [ext_resource type="PackedScene" uid="uid://c8v412j81703a" path="res://Scenes/GameObjects/Environment/Portal.tscn" id="9_luw72"]
 [ext_resource type="PackedScene" uid="uid://tx6n1pcatedh" path="res://Scenes/GameObjects/Environment/portal_key.tscn" id="10_656s7"]
+[ext_resource type="PackedScene" uid="uid://20e5wuaix7tk" path="res://Scenes/GameObjects/Teleporter.tscn" id="11_lbk1i"]
 [ext_resource type="Script" uid="uid://cs57yb4ap8guy" path="res://Scripts/Hazards/Laser.gd" id="13_yl5eq"]
 [ext_resource type="PackedScene" uid="uid://o58wk21voyow" path="res://Scenes/GameObjects/Hazards/Lava.tscn" id="14_6yj2k"]
 [ext_resource type="PackedScene" uid="uid://dq77tuq3jx0am" path="res://Scenes/GameObjects/Hazards/Laser.tscn" id="15_8rme7"]
@@ -62,6 +63,14 @@ next_level_path = "res://Scenes/Levels/Level8.tscn"
 
 [node name="Portal_Key" parent="Environment" unique_id=721750055 instance=ExtResource("10_656s7")]
 position = Vector2(-59, 15)
+
+[node name="Teleporter" parent="Environment" unique_id=1598179499 node_paths=PackedStringArray("target_teleporter") instance=ExtResource("11_lbk1i")]
+position = Vector2(-13, 23)
+target_teleporter = NodePath("../Teleporter2")
+
+[node name="Teleporter2" parent="Environment" unique_id=154255047 node_paths=PackedStringArray("target_teleporter") instance=ExtResource("11_lbk1i")]
+position = Vector2(41, -15)
+target_teleporter = NodePath("../Teleporter")
 
 [node name="Pads" type="Node2D" parent="." unique_id=14542075]
 position = Vector2(14, 11)

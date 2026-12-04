@@ -2006,6 +2006,8 @@ func _collect_bonus_key(bk: Dictionary) -> void:
 	if bk.get("collecting", false):
 		return
 	bk["collecting"] = true
+	
+	Haptics.play("double_click")
 
 	var root = bk.get("root", null)
 	var body = bk.get("body", null)

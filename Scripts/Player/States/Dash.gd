@@ -5,13 +5,16 @@ var dash_timer: float = 0.3
 var tween: Tween = null
 
 func enter():
+	if not player.is_preview:
+		Haptics.play("tick")
+		player.dash_sound.pitch_scale = randf_range(0.6, 0.7)
+		player.dash_sound.play()
+	
 	player.dash_buffer_timer = 0.0
 	player.spin_velocity = 0.03
 	player.is_dashing = true
 	dash_timer = 0.3
 	player.velocity = dash_velocity * player.direction
-	player.dash_sound.pitch_scale = randf_range(0.6, 0.7)
-	player.dash_sound.play()
 	
 	if tween and tween.is_valid():
 		tween.kill()

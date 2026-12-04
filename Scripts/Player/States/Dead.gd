@@ -7,6 +7,9 @@ var balls: Array = []
 var teleporters: Array = []
 
 func enter():
+	if player.owner is InfiniteLevel:
+		Haptics.play("vibrate", 240)
+	
 	death_timer = 0.7
 	player.dead = true
 	player.friction = 6.0

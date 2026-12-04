@@ -61,6 +61,7 @@ width = 2.0
 
 [node name="ShadowGenerator" type="Node" parent="." unique_id=2132402983]
 script = ExtResource("2_ndxg7")
+shadow_scale_mult = 1.6
 
 [connection signal="area_entered" from="DetonationArea" to="." method="_on_detonation_area_area_entered"]
 [connection signal="body_entered" from="ShockwaveArea" to="." method="_on_area_body_entered"]

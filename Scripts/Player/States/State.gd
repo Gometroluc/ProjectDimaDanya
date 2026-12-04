@@ -1,6 +1,6 @@
 class_name State extends Node
 
-@onready var player: CharacterBody2D
+@onready var player: Player
 @onready var fsm: FiniteStateMachine
 
 func enter():

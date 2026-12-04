@@ -272,6 +272,8 @@ func _on_body_entered(body: Node2D) -> void:
 		if _is_locked:
 			_play_closed_bump()
 			return
+		
+		Haptics.play("double_click")
 
 		var lvl = get_tree().current_scene
 		if is_instance_valid(lvl) and "is_level_completed" in lvl and lvl.is_level_completed:
