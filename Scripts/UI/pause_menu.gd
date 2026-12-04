@@ -24,8 +24,13 @@ func _ready() -> void:
 	
 	await get_tree().process_frame
 	
+	# Restart is not part of the pause menu anymore.
+	if is_instance_valid(btn_restart):
+		btn_restart.hide()
+	_update_mode_buttons()
+
 	var all_buttons = [
-		btn_continue, btn_leaderboard, btn_restart, btn_levels, btn_tomain
+		btn_continue, btn_leaderboard, btn_levels, btn_tomain
 	]
 	for btn in all_buttons:
 		if is_instance_valid(btn):
@@ -40,8 +45,6 @@ func _ready() -> void:
 		btn_continue.pressed.connect(_on_continue_pressed)
 	if is_instance_valid(btn_leaderboard):
 		btn_leaderboard.pressed.connect(_on_leaderboard_pressed)
-	if is_instance_valid(btn_restart):
-		btn_restart.pressed.connect(_on_restart_pressed)
 	if is_instance_valid(btn_levels):
 		btn_levels.pressed.connect(_on_levels_pressed)
 	if is_instance_valid(btn_tomain):
@@ -63,6 +66,15 @@ func _ready() -> void:
 			_update_theme_colors(global_node.current_theme_colors)
 	
 	interface.scale = Vector2.ONE
+
+func _update_mode_buttons() -> void:
+	# The Levels button is only available in regular, selectable levels.
+	if is_instance_valid(btn_restart):
+		btn_restart.hide()
+	if is_instance_valid(btn_levels):
+		var current_scene: Node = get_tree().current_scene
+		var is_infinite_mode: bool = current_scene is InfiniteLevel
+		btn_levels.visible = not is_infinite_mode
 
 func _exit_tree() -> void:
 	if get_tree():
@@ -137,6 +149,7 @@ func toggle_pause(pause_only: bool = false) -> void:
 			return
 		
 		_is_transitioning = true
+		_update_mode_buttons()
 		get_tree().paused = true
 		visible = true
 		modulate.a = 0.0
@@ -208,6 +221,8 @@ func _on_leaderboard_pressed() -> void:
 
 func _on_levels_pressed() -> void:
 	var curr = get_tree().current_scene
+	if curr is InfiniteLevel:
+		return
 	if is_instance_valid(curr) and curr.has_method("open_level_select"):
 		visible = false
 		curr.open_level_select(func():
@@ -267,17 +282,6 @@ func _play_return_animation(focus_target: Button = null) -> void:
 		focus_target.grab_focus()
 	else:
 		_clear_focus()
-
-func _on_restart_pressed() -> void:
-	if _is_transitioning:
-		return
-	_is_transitioning = true
-	var global_node = get_node_or_null("/root/Global")
-	if is_instance_valid(global_node) and global_node.has_method("reload_scene_smooth"):
-		global_node.reload_scene_smooth()
-	else:
-		get_tree().paused = false
-		get_tree().reload_current_scene()
 
 func _on_tomain_pressed() -> void:
 	if _is_transitioning:

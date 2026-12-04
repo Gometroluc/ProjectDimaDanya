@@ -1031,16 +1031,16 @@ var themes = [
 	},
 	{
 		"name": "strawberry",
-		"bg": Color("#361019"),
+		"bg": Color("#3d131c"),
 		"main": Color("#ff9eb5"),
-		"caret": Color("#fff5cc"),
-		"sub": Color("#cf3652"),
-		"subAlt": Color("#240910"),
-		"text": Color("#fcfaf7"),
-		"error": Color("#ffbe2e"),
-		"errorExtra": Color("#e85d75"),
-		"colorfulError": Color("#ffbe2e"),
-		"colorfulErrorExtra": Color("#e85d75")
+		"caret": Color("#fff3b0"),
+		"sub": Color("#d93854"),
+		"subAlt": Color("#2b0c13"),
+		"text": Color("#fcfcf8"),
+		"error": Color("#fcd23f"),
+		"errorExtra": Color("#eb6e76"),
+		"colorfulError": Color("#fcd23f"),
+		"colorfulErrorExtra": Color("#eb6e76")
 	},
 	{
 		"name": "terra",

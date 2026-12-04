@@ -28,7 +28,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 1
 script = ExtResource("1_script")
-final_level_index = 15
+final_level_index = 18
 
 [node name="Background" type="ColorRect" parent="." unique_id=1249040721]
 z_index = -5

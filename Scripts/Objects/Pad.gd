@@ -39,21 +39,32 @@ enum LengthAxis { X, Y }
 			_recapture_base()
 		recapture_base = false
 
+const PIN_STRENGTH: float = 0.7  
+
 @export_storage var _base_poly: PackedVector2Array = PackedVector2Array()
 @export_storage var _base_arrow: PackedVector2Array = PackedVector2Array()
 @export_storage var _base_shapes: Dictionary = {}
 @export_storage var _base_captured: bool = false
 
 var _runtime_poly: PackedVector2Array = PackedVector2Array()
+var _rest_poly: PackedVector2Array = PackedVector2Array()
+var _rest_arrow: PackedVector2Array = PackedVector2Array()
+
 var _shape_variant: int = -1
 var _is_vanishing: bool = false
 var _is_vanished: bool = false
 var _waiting_for_respawn: bool = false
 var _vanish_spin_speed: float = 0.0
 var _active_tween: Tween = null
+var _squish_tween: Tween = null
 var _player_ref: Node2D = null
 var _last_player_pos: Vector2 = Vector2.ZERO
 var _has_last_player_pos: bool = false
+
+var _hit_dir: Vector2 = Vector2.DOWN
+var _squish_along: float = 1.0
+var _squish_perp: float = 1.0
+var _has_active_squish: bool = false
 
 var _init_poly_scale: Vector2 = Vector2.ONE
 var _init_arrow_scale: Vector2 = Vector2.ONE
@@ -64,6 +75,7 @@ var _init_arrow_rotation: float = 0.0
 @onready var poly = $PadCanvas/Visuals/Polygon
 @onready var shadow_generator: Node = $ShadowGenerator
 @onready var arrow: Polygon2D = get_node_or_null("PadCanvas/Visuals/ArrowPolygon")
+
 
 func _ready():
 	_capture_base()
@@ -88,7 +100,7 @@ func _ready():
 		if is_instance_valid(shadow_generator) and shadow_generator is Node2D:
 			_init_shadow_scale = shadow_generator.scale
 
-		if vanish_on_use and not body_entered.is_connected(_on_body_entered):
+		if not body_entered.is_connected(_on_body_entered):
 			body_entered.connect(_on_body_entered)
 
 		call_deferred("_cache_player")
@@ -116,6 +128,7 @@ func _ready():
 		if arrow:
 			arrow.visible = false
 
+
 func _cache_player() -> void:
 	if not is_instance_valid(_player_ref) and get_tree():
 		var found = get_tree().get_first_node_in_group("player")
@@ -125,19 +138,23 @@ func _cache_player() -> void:
 			_has_last_player_pos = true
 			_connect_death_signals(found)
 
+
 func _is_player_dead() -> bool:
 	_cache_player()
 	if not is_instance_valid(_player_ref):
 		return false
 	return ("dead" in _player_ref and _player_ref.dead == true) or ("is_dead" in _player_ref and _player_ref.is_dead == true)
 
+
 func is_available() -> bool:
 	return not _is_vanishing and not _is_vanished and not _waiting_for_respawn and not _is_player_dead()
+
 
 func _set_colliders_disabled(disabled: bool) -> void:
 	for child in get_children():
 		if child is CollisionShape2D or child is CollisionPolygon2D:
 			child.set_deferred("disabled", disabled)
+
 
 func _connect_death_signals(target: Object) -> void:
 	if not is_instance_valid(target):
@@ -146,34 +163,160 @@ func _connect_death_signals(target: Object) -> void:
 		if target.has_signal(sig_name) and not target.is_connected(sig_name, _on_player_death_or_reset):
 			target.connect(sig_name, _on_player_death_or_reset)
 
+
 func _on_player_death_or_reset(_arg1 = null, _arg2 = null) -> void:
 	if _is_player_dead():
 		_hold_vanished_until_respawn()
 	else:
 		reappear()
 
+
+func _compute_hit_direction(body: Node2D = null) -> Vector2:
+	var target_body: Node2D = body if is_instance_valid(body) else _player_ref
+	if not is_instance_valid(target_body):
+		return Vector2.DOWN
+
+	var to_pad_world: Vector2 = global_position - target_body.global_position
+	var world_dir: Vector2 = to_pad_world.normalized() if to_pad_world.length_squared() > 0.0001 else Vector2.DOWN
+
+	if "velocity" in target_body and target_body.velocity is Vector2:
+		var vel: Vector2 = target_body.velocity
+		if vel.length_squared() > 25.0 and vel.dot(world_dir) > 0.0:
+			world_dir = (world_dir * 0.65 + vel.normalized() * 0.35).normalized()
+
+	var local_dir: Vector2 = global_transform.basis_xform_inv(world_dir)
+	if local_dir.length_squared() <= 0.0001:
+		return Vector2.DOWN
+	return local_dir.normalized()
+
+
+func _apply_directional_squish() -> void:
+	if not is_instance_valid(poly) or _rest_poly.is_empty():
+		return
+
+	if not _has_active_squish and is_equal_approx(_squish_along, 1.0) and is_equal_approx(_squish_perp, 1.0):
+		poly.polygon = _rest_poly
+		if is_instance_valid(arrow) and not _rest_arrow.is_empty():
+			arrow.polygon = _rest_arrow
+		return
+
+	var axis_poly: Vector2 = _hit_dir.rotated(-poly.rotation).normalized()
+	poly.polygon = _deform_points_along_axis(_rest_poly, axis_poly, _squish_along, _squish_perp)
+
+	if is_instance_valid(arrow) and not _rest_arrow.is_empty():
+		var axis_arrow: Vector2 = _hit_dir.rotated(-arrow.rotation).normalized()
+		arrow.polygon = _deform_points_along_axis(_rest_arrow, axis_arrow, _squish_along, _squish_perp)
+
+
+func _deform_points_along_axis(pts: PackedVector2Array, axis: Vector2, along_scale: float, perp_scale: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	out.resize(pts.size())
+
+	var pivot: float = 0.0
+	if not is_in_group("jump_pad"):
+		var far_edge: float = -INF
+		for p in pts:
+			far_edge = maxf(far_edge, p.dot(axis))
+		pivot = far_edge * PIN_STRENGTH
+
+	for i in range(pts.size()):
+		var p: Vector2 = pts[i]
+		var proj: float = p.dot(axis)
+		var perp: Vector2 = (p - axis * proj) * perp_scale
+		var new_proj: float = pivot + (proj - pivot) * along_scale
+		out[i] = axis * new_proj + perp
+	return out
+
+
+func _reset_directional_squish() -> void:
+	if is_instance_valid(_squish_tween):
+		_squish_tween.kill()
+	_has_active_squish = false
+	_squish_along = 1.0
+	_squish_perp = 1.0
+	_apply_directional_squish()
+
+
 func _on_body_entered(body: Node2D) -> void:
-	if not vanish_on_use or not is_available():
+	if not is_available():
 		return
 	if ("dead" in body and body.dead == true) or ("is_dead" in body and body.is_dead == true):
 		return
 	if body.is_in_group("player") or body is CharacterBody2D:
 		_player_ref = body
 		_connect_death_signals(body)
-		use_pad()
+		var dir := _compute_hit_direction(body)
+		if vanish_on_use:
+			use_pad(dir)
+		else:
+			squish_pad(dir)
 
-func use_pad() -> void:
-	if not vanish_on_use or not is_available():
+
+func squish_pad(hit_direction: Vector2 = Vector2.ZERO) -> void:
+	if not is_available():
+		return
+	_cache_player()
+	if hit_direction.length_squared() > 0.0001:
+		_hit_dir = hit_direction.normalized()
+	else:
+		_hit_dir = _compute_hit_direction(_player_ref)
+
+	if is_instance_valid(_squish_tween):
+		_squish_tween.kill()
+
+	_has_active_squish = true
+	_squish_tween = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_STOP)
+
+	_squish_tween.set_parallel(true)
+	_squish_tween.tween_property(self, "_squish_along", 0.56, 0.09)\
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_squish_tween.tween_property(self, "_squish_perp", 1.36, 0.09)\
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+	_squish_tween.chain().set_parallel(true)
+	_squish_tween.tween_property(self, "_squish_along", 1.22, 0.12)\
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_squish_tween.tween_property(self, "_squish_perp", 0.86, 0.12)\
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+	_squish_tween.chain().set_parallel(true)
+	_squish_tween.tween_property(self, "_squish_along", 1.0, 0.14)\
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_squish_tween.tween_property(self, "_squish_perp", 1.0, 0.14)\
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+	_squish_tween.chain().tween_callback(func():
+		_has_active_squish = false
+		_squish_along = 1.0
+		_squish_perp = 1.0
+		_apply_directional_squish()
+	)
+
+
+func use_pad(hit_direction: Vector2 = Vector2.ZERO) -> void:
+	if not is_available():
 		return
 	_cache_player()
 
+	if hit_direction.length_squared() > 0.0001:
+		_hit_dir = hit_direction.normalized()
+	else:
+		_hit_dir = _compute_hit_direction(_player_ref)
+
+	if not vanish_on_use:
+		squish_pad(_hit_dir)
+		return
+
 	_is_vanishing = true
 	_vanish_spin_speed = spin_speed
+	_has_active_squish = true
 
 	set_deferred("monitoring", false)
 	set_deferred("monitorable", false)
 	_set_colliders_disabled(true)
 
+	if is_instance_valid(_squish_tween):
+		_squish_tween.kill()
 	if is_instance_valid(_active_tween):
 		_active_tween.kill()
 
@@ -182,32 +325,26 @@ func use_pad() -> void:
 	_active_tween.set_parallel(true)
 	_active_tween.tween_property(self, "_vanish_spin_speed", -4.5, 0.11)\
 		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	if is_instance_valid(poly):
-		_active_tween.tween_property(poly, "scale", Vector2(_init_poly_scale.x * 1.42, _init_poly_scale.y * 0.62), 0.11)\
-			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	if is_instance_valid(arrow):
-		_active_tween.tween_property(arrow, "scale", Vector2(_init_arrow_scale.x * 1.42, _init_arrow_scale.y * 0.62), 0.11)\
-			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	if is_instance_valid(shadow_generator) and shadow_generator is Node2D:
-		_active_tween.tween_property(shadow_generator, "scale", Vector2(_init_shadow_scale.x * 1.42, _init_shadow_scale.y * 0.62), 0.11)\
-			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_active_tween.tween_property(self, "_squish_along", 0.56, 0.11)\
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_active_tween.tween_property(self, "_squish_perp", 1.38, 0.11)\
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 	_active_tween.chain().set_parallel(true)
 	_active_tween.tween_property(self, "_vanish_spin_speed", 9.0, 0.14)\
 		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	if is_instance_valid(poly):
-		_active_tween.tween_property(poly, "scale", Vector2(_init_poly_scale.x * 0.8, _init_poly_scale.y * 1.35), 0.14)\
-			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	if is_instance_valid(arrow):
-		_active_tween.tween_property(arrow, "scale", Vector2(_init_arrow_scale.x * 0.8, _init_arrow_scale.y * 1.35), 0.14)\
-			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	if is_instance_valid(shadow_generator) and shadow_generator is Node2D:
-		_active_tween.tween_property(shadow_generator, "scale", Vector2(_init_shadow_scale.x * 0.8, _init_shadow_scale.y * 1.35), 0.14)\
-			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_active_tween.tween_property(self, "_squish_along", 1.32, 0.14)\
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_active_tween.tween_property(self, "_squish_perp", 0.80, 0.14)\
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 	_active_tween.chain().set_parallel(true)
 	_active_tween.tween_property(self, "_vanish_spin_speed", 18.0, 0.14)\
 		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_active_tween.tween_property(self, "_squish_along", 1.0, 0.14)\
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_active_tween.tween_property(self, "_squish_perp", 1.0, 0.14)\
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if is_instance_valid(poly):
 		_active_tween.tween_property(poly, "scale", _init_poly_scale * 1.12, 0.14)\
 			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -233,10 +370,12 @@ func use_pad() -> void:
 
 	_active_tween.chain().tween_callback(_finish_vanish)
 
+
 func _finish_vanish() -> void:
 	_is_vanishing = false
 	_is_vanished = true
 	_vanish_spin_speed = 0.0
+	_reset_directional_squish()
 	if is_instance_valid(poly):
 		poly.visible = false
 		poly.scale = Vector2.ZERO
@@ -249,6 +388,7 @@ func _finish_vanish() -> void:
 		if shadow_generator is Node2D:
 			shadow_generator.scale = Vector2.ZERO
 
+
 func _hold_vanished_until_respawn() -> void:
 	if not _is_vanishing and not _is_vanished and not _waiting_for_respawn:
 		return
@@ -260,6 +400,7 @@ func _hold_vanished_until_respawn() -> void:
 	_is_vanished = true
 	_waiting_for_respawn = true
 	_vanish_spin_speed = 0.0
+	_reset_directional_squish()
 
 	set_deferred("monitoring", false)
 	set_deferred("monitorable", false)
@@ -277,6 +418,7 @@ func _hold_vanished_until_respawn() -> void:
 		if shadow_generator is Node2D:
 			shadow_generator.scale = Vector2.ZERO
 
+
 func reappear() -> void:
 	if _is_player_dead():
 		_hold_vanished_until_respawn()
@@ -292,6 +434,7 @@ func reappear() -> void:
 	_is_vanished = false
 	_waiting_for_respawn = false
 	_vanish_spin_speed = 0.0
+	_reset_directional_squish()
 
 	if is_in_group("jump_pad"):
 		_randomize_jump_pad_shape()
@@ -332,8 +475,10 @@ func reappear() -> void:
 		_active_tween.tween_property(shadow_generator, "scale", _init_shadow_scale, 0.28)\
 			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
+
 func _axis_index() -> int:
 	return 0 if length_axis == LengthAxis.X else 1
+
 
 func _get_extent(pts: PackedVector2Array, ax: int) -> float:
 	if pts.is_empty():
@@ -345,6 +490,7 @@ func _get_extent(pts: PackedVector2Array, ax: int) -> float:
 		hi = maxf(hi, p[ax])
 	return hi - lo
 
+
 func _get_center(pts: PackedVector2Array, ax: int) -> float:
 	if pts.is_empty():
 		return 0.0
@@ -355,6 +501,7 @@ func _get_center(pts: PackedVector2Array, ax: int) -> float:
 		hi = maxf(hi, p[ax])
 	return (lo + hi) * 0.5
 
+
 func _stretch_points(pts: PackedVector2Array, factor: float, ax: int, center: float) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	out.resize(pts.size())
@@ -363,6 +510,7 @@ func _stretch_points(pts: PackedVector2Array, factor: float, ax: int, center: fl
 		p[ax] = center + (p[ax] - center) * factor
 		out[i] = p
 	return out
+
 
 func _capture_base() -> void:
 	if _base_captured or not is_instance_valid(poly):
@@ -378,6 +526,7 @@ func _capture_base() -> void:
 	if pad_length <= 0.0:
 		pad_length = _get_extent(_base_poly, _axis_index())
 
+
 func _restore_base() -> void:
 	if not _base_captured:
 		return
@@ -391,11 +540,13 @@ func _restore_base() -> void:
 			child.scale = b["scale"]
 			child.position = b["position"]
 
+
 func _recapture_base() -> void:
 	_restore_base()
 	_base_captured = false
 	pad_length = 0.0
 	_capture_base()
+
 
 func _apply_length() -> void:
 	if not is_node_ready() or not _base_captured:
@@ -412,13 +563,15 @@ func _apply_length() -> void:
 	var center: float = _get_center(_base_poly, ax)
 
 	var source_poly: PackedVector2Array = _runtime_poly if not _runtime_poly.is_empty() else _base_poly
-	poly.polygon = _stretch_points(source_poly, factor, ax, center)
+	_rest_poly = _stretch_points(source_poly, factor, ax, center)
+	poly.polygon = _rest_poly
 
 	if is_instance_valid(arrow) and not _base_arrow.is_empty():
 		if stretch_arrow:
-			arrow.polygon = _stretch_points(_base_arrow, factor, ax, center)
+			_rest_arrow = _stretch_points(_base_arrow, factor, ax, center)
 		else:
-			arrow.polygon = _base_arrow
+			_rest_arrow = _base_arrow
+		arrow.polygon = _rest_arrow
 
 	for child in get_children():
 		if child is CollisionShape2D and _base_shapes.has(str(child.name)):
@@ -430,7 +583,9 @@ func _apply_length() -> void:
 			child.scale = sc
 			child.position = pos
 
+	_apply_directional_squish()
 	queue_redraw()
+
 
 func _randomize_jump_pad_shape() -> void:
 	if not is_instance_valid(poly):
@@ -499,8 +654,10 @@ func _randomize_jump_pad_shape() -> void:
 	if not pts.is_empty():
 		poly.polygon = pts
 
+
 var spin_dir: float = 1.0
 var hatch_mat: ShaderMaterial = null
+
 
 func _get_or_create_hatch_mat() -> ShaderMaterial:
 	if hatch_mat == null:
@@ -511,8 +668,10 @@ func _get_or_create_hatch_mat() -> ShaderMaterial:
 		hatch_mat.set_shader_parameter("transparent_bg", true)
 	return hatch_mat
 
+
 func _on_hatch_theme_changed(_is_hatch: bool) -> void:
 	_update_style(Global.current_style)
+
 
 func _update_style(style: String) -> void:
 	if is_instance_valid(poly):
@@ -525,7 +684,7 @@ func _update_style(style: String) -> void:
 				poly.material = null
 		if Global.current_theme_colors.has(color_key):
 			poly.color = Global.current_theme_colors[color_key]
-	
+
 	if is_instance_valid(arrow):
 		if style == "paper":
 			arrow.material = preload("res://Assets/Textures/Paper/mat_paper_pads.tres")
@@ -536,6 +695,7 @@ func _update_style(style: String) -> void:
 				arrow.material = null
 		if Global.current_theme_colors.has(arrow_color_key):
 			arrow.color = Global.current_theme_colors[arrow_color_key]
+
 
 func _process(delta):
 	if Engine.is_editor_hint():
@@ -569,20 +729,25 @@ func _process(delta):
 		if spin_speed != 0.0 and is_instance_valid(poly):
 			poly.rotation += spin_speed * spin_dir * delta
 
+	if _has_active_squish and not _is_vanished and not _waiting_for_respawn:
+		_apply_directional_squish()
+
+
 func _draw():
 	if not Engine.is_editor_hint(): return
-	
+
 	if has_node("PadCanvas/Visuals/Polygon"):
 		var p = $PadCanvas/Visuals/Polygon
 		draw_colored_polygon(p.polygon, p.color)
-	
+
 	if has_node("PadCanvas/Visuals/ArrowPolygon"):
 		var a = $PadCanvas/Visuals/ArrowPolygon
 		draw_colored_polygon(a.polygon, a.color)
 
+
 func _on_theme_color_changed(key: String, color: Color) -> void:
 	if key == color_key and is_instance_valid(poly):
 		poly.color = color
-	
+
 	if key == arrow_color_key and is_instance_valid(arrow):
 		arrow.color = color
