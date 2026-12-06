@@ -100,9 +100,12 @@ rotation = 0.5607581
 
 [node name="JumpPad" parent="." unique_id=134614378 instance=ExtResource("14_kw7an")]
 position = Vector2(-221, 6)
+vanish_on_use = false
 
 [node name="JumpPad2" parent="." unique_id=1092104508 instance=ExtResource("14_kw7an")]
 position = Vector2(-158, 48)
+vanish_on_use = false
 
 [node name="JumpPad3" parent="." unique_id=2001291967 instance=ExtResource("14_kw7an")]
 position = Vector2(-97, 12)
+vanish_on_use = false
