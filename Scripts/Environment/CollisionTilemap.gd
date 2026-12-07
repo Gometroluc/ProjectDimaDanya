@@ -173,6 +173,8 @@ func _create_paper_shadows() -> void:
 		_update_shadow_visibilities(global_node.current_style)
 
 func _process(_delta: float) -> void:
+	if Engine.is_editor_hint(): return
+	
 	var global_node = Global
 	var is_paper = false
 	var is_pix = true

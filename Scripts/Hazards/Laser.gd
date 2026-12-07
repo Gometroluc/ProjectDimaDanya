@@ -379,13 +379,12 @@ func _handle_player_collision(player: Node2D, hit_world_pos: Vector2 = Vector2.I
 	last_trigger_time = time
 
 	var is_jumping_over: bool = false
-	if "is_jumping" in player and player.is_jumping:
-		if "fsm" in player and is_instance_valid(player.fsm) and player.fsm.current_state:
-			var state_name = player.fsm.current_state.name.to_lower()
-			if state_name == "jumped":
-				is_jumping_over = true
-		else:
+	if "fsm" in player and is_instance_valid(player.fsm) and player.fsm.current_state:
+		var state_name = player.fsm.current_state.name.to_lower()
+		if state_name in ["jumped", "teleporting"]:
 			is_jumping_over = true
+	else:
+		is_jumping_over = true
 
 	if is_jumping_over:
 		_play_pass_sound()

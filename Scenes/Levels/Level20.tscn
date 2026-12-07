@@ -94,16 +94,19 @@ target_teleporter = NodePath("../Teleporter")
 position = Vector2(-211, 1)
 point_a = Vector2(41, 1)
 point_b = Vector2(56, 48)
+beam_width = 1.5
 
 [node name="Laser2" parent="Hazards" unique_id=573807811 instance=ExtResource("13_s3p7u")]
 position = Vector2(-230, 6)
 point_a = Vector2(12, 14)
 point_b = Vector2(-19, -2)
+beam_width = 1.5
 
 [node name="Laser3" parent="Hazards" unique_id=1993185442 instance=ExtResource("13_s3p7u")]
 position = Vector2(-211, 1)
 point_a = Vector2(49, 78)
 point_b = Vector2(56, 48)
+beam_width = 1.5
 
 [node name="Player" parent="." unique_id=129384756 instance=ExtResource("3_player")]
 position = Vector2(-131, 27)

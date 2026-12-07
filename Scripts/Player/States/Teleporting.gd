@@ -28,8 +28,8 @@ func enter():
 	
 	animate_to_pos(teleporter_pos, target_pos, direction)
 	
-	Haptics.play("vibrate", 60)
-	await get_tree().create_timer(0.08).timeout
+	Haptics.play("vibrate", 160)
+	await get_tree().create_timer(0.22).timeout
 	Haptics.play("click")
 
 func update_process(delta: float):

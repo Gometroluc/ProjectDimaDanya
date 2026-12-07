@@ -98,7 +98,7 @@ scale = Vector2(0.99999994, 0.99999994)
 
 [node name="Portal" parent="." unique_id=741098231 instance=ExtResource("13_k8kvb")]
 position = Vector2(-25, 49)
-next_level_path = ""
+next_level_path = "uid://dfvce6c4mvj0e"
 
 [node name="Player" parent="." unique_id=129384756 instance=ExtResource("14_dojfk")]
 position = Vector2(-223, -43)
