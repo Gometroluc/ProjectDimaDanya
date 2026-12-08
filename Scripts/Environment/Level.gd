@@ -33,6 +33,9 @@ func _ready() -> void:
 	if Global.has_method("play_level_start_transition"):
 		Global.play_level_start_transition()
 	
+	Global.last_game_mode = "levels"
+	Global.save_last_game_mode()
+	
 	_show_level_intro_title()
 	load_touch_manager()
 	

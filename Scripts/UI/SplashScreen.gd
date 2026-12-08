@@ -195,7 +195,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if (event is InputEventKey and event.pressed and not event.echo) \
 		or (event is InputEventMouseButton and event.pressed) \
 		or (event is InputEventJoypadButton and event.pressed):
-		_skip_to_menu()
+		_skip_to_game()
 		get_viewport().set_input_as_handled()
 
 func _play_pop_sound(pitch: float) -> void:
@@ -288,19 +288,28 @@ func _animate_intro() -> void:
 
 	await get_tree().create_timer(0.70).timeout
 	if not is_skipping:
-		_finish_and_open_menu(false)
+		_load_game(false)
 
-func _skip_to_menu() -> void:
+func _skip_to_game() -> void:
 	if is_skipping:
 		return
 	is_skipping = true
-	_finish_and_open_menu(true)
+	_load_game(true)
 
-func _finish_and_open_menu(instant: bool = false) -> void:
+func _load_game(instant: bool = false) -> void:
 	if not is_instance_valid(self) or not is_inside_tree():
 		return
-	var global = get_node_or_null("/root/Global")
-	if is_instance_valid(global) and global.has_method("change_scene_smooth"):
-		global.change_scene_smooth("res://Scenes/UI/Menu.tscn", 0.25 if instant else 0.45)
+	
+	match Global.last_game_mode:
+		"none":
+			_change_scene("res://Scenes/UI/Menu.tscn", instant)
+		"levels":
+			_change_scene(Global.last_played_level_path, instant)
+		"infinite":
+			_change_scene("res://Scenes/Levels/InfiniteMode.tscn", instant)
+
+func _change_scene(scene, instant):
+	if Global.has_method("change_scene_smooth"):
+		Global.change_scene_smooth(scene, 0.25 if instant else 0.45, true, true)
 	else:
-		get_tree().change_scene_to_file("res://Scenes/UI/Menu.tscn")
+		get_tree().change_scene_to_file(scene)

@@ -83,11 +83,21 @@ var last_played_level_path: String = "res://Scenes/Levels/Level1.tscn"
 
 func save_last_played_level() -> void:
 	var cfg = _get_config()
-	cfg.set_value("level", "last_played", last_played_level_path)
+	cfg.set_value("game", "last_level_played", last_played_level_path)
 	_save_config()
 
 func load_last_played_level() -> void:
-	last_played_level_path = _get_config().get_value("level", "last_played", "res://Scenes/Levels/Level1.tscn")
+	last_played_level_path = _get_config().get_value("game", "last_level_played", "res://Scenes/Levels/Level1.tscn")
+
+var last_game_mode: String = "none"
+
+func save_last_game_mode() -> void:
+	var cfg = _get_config()
+	cfg.set_value("game", "last_mode", last_game_mode)
+	_save_config()
+
+func load_last_game_mode() -> void:
+	last_game_mode = _get_config().get_value("game", "last_mode", "none")
 
 func save_tutorial() -> void:
 	var cfg = _get_config()
@@ -1275,6 +1285,7 @@ func _ready():
 
 	load_tutorial()
 	load_last_played_level()
+	load_last_game_mode()
 	load_dash_trail()
 
 	if not DisplayServer.is_touchscreen_available():

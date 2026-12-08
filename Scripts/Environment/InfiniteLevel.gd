@@ -107,6 +107,9 @@ func _ready() -> void:
 		Global.style_changed.connect(_on_style_changed)
 
 	_refresh_all_visual_styles()
+	
+	Global.last_game_mode = "infinite"
+	Global.save_last_game_mode()
 
 	if Global.death_markers.has(scene_file_path):
 		spawn_death_markers()
