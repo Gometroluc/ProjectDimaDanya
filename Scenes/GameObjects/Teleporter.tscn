@@ -9,6 +9,12 @@ radius = 3.0
 [node name="Teleporter" type="Area2D" unique_id=1598179499 groups=["teleporter"]]
 collision_layer = 8
 script = ExtResource("1_ht0sc")
+main_color_key = null
+secondary_color_key = null
+bob_height = null
+bob_speed = null
+outer_spin_speed = null
+inner_spin_speed = null
 
 [node name="Shape" type="CollisionShape2D" parent="." unique_id=311240920]
 shape = SubResource("CircleShape2D_nyhde")
