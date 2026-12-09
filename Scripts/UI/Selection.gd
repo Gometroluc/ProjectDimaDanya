@@ -48,7 +48,7 @@ func _on_focus_changed(node: Control) -> void:
 		if current_target.action_triggered.is_connected(click):
 			current_target.action_triggered.disconnect(click)
 
-	if not node is UIButton:
+	if not node is UIButton or node.has_meta("no_selection_caret"):
 		current_target = null
 		visible = false
 		return

@@ -35,10 +35,9 @@ var _has_active_squish: bool = false
 
 var _bob_time: float = 0.0
 var _bob_phase: float = 0.0
+var _bob_offset: float = 0.0
 
-var _init_poly_pos: Vector2 = Vector2.ZERO
 var _init_poly_scale: Vector2 = Vector2.ONE
-var _init_shadow_scale: Vector2 = Vector2.ONE
 var _init_poly_rotation: float = 0.0
 
 var tween: Tween = null
@@ -56,16 +55,17 @@ func _ready() -> void:
 		center_node.visible = false
 
 	if is_instance_valid(polygon):
-		_init_poly_pos = polygon.position
 		_init_poly_scale = polygon.scale
 		_init_poly_rotation = polygon.rotation
-	if is_instance_valid(shadow_generator) and shadow_generator is Node2D:
-		_init_shadow_scale = shadow_generator.scale
 
 	if Engine.is_editor_hint():
+		if is_instance_valid(visuals):
+			visuals.visible = true
+			visuals.scale = Vector2.ONE
+			visuals.modulate.a = 1.0
 		if is_instance_valid(polygon):
-			polygon.visible = false
-		queue_redraw()
+			polygon.visible = true
+			polygon.scale = _init_poly_scale
 		return
 
 	_randomize_teleporter_shape()
@@ -152,7 +152,6 @@ func _restore_active_visuals() -> void:
 
 	if is_instance_valid(polygon):
 		polygon.visible = true
-		polygon.position = _init_poly_pos
 		polygon.scale = _init_poly_scale
 	if is_instance_valid(visuals):
 		visuals.visible = true
@@ -160,22 +159,17 @@ func _restore_active_visuals() -> void:
 		visuals.modulate.a = 1.0
 	if is_instance_valid(shadow_generator):
 		shadow_generator.show_shadow()
-		if shadow_generator is Node2D:
-			shadow_generator.scale = _init_shadow_scale
 
 
 func _process(delta: float) -> void:
 	if Engine.is_editor_hint():
-		queue_redraw()
 		return
 
 	if _player_dying and not _is_player_dead():
 		_player_dying = false
 
 	_bob_time += delta
-	var bob_offset := sin(_bob_time * bob_speed + _bob_phase) * bob_amplitude if bob_amplitude != 0.0 else 0.0
-	if is_instance_valid(polygon):
-		polygon.position.y = _init_poly_pos.y + bob_offset
+	_bob_offset = sin(_bob_time * bob_speed + _bob_phase) * bob_amplitude if bob_amplitude != 0.0 else 0.0
 
 	if _is_vanishing:
 		if is_instance_valid(polygon):
@@ -184,8 +178,8 @@ func _process(delta: float) -> void:
 		if spin_speed != 0.0 and is_instance_valid(polygon):
 			polygon.rotation += spin_speed * spin_dir * delta
 
-	if _has_active_squish and not _is_vanished:
-		_apply_directional_squish()
+	if not _is_vanished:
+		_update_deformed_polygon()
 
 
 func _build_shape_variant(variant: int) -> PackedVector2Array:
@@ -300,27 +294,31 @@ func _on_theme_color_changed(key: String, color: Color) -> void:
 		polygon.color = color
 
 
-func _apply_directional_squish() -> void:
+func _update_deformed_polygon() -> void:
 	if not is_instance_valid(polygon) or _rest_poly.is_empty():
 		return
 
-	if not _has_active_squish and is_equal_approx(_squish_along, 1.0) and is_equal_approx(_squish_perp, 1.0):
+	var has_squish := _has_active_squish or not is_equal_approx(_squish_along, 1.0) or not is_equal_approx(_squish_perp, 1.0)
+	var has_bob := not is_zero_approx(_bob_offset)
+
+	if not has_squish and not has_bob:
 		polygon.polygon = _rest_poly
 		return
 
+	var local_bob := Vector2(0.0, _bob_offset).rotated(-polygon.rotation)
 	var axis_poly := _hit_dir.rotated(-polygon.rotation).normalized()
-	polygon.polygon = _deform_points_along_axis(_rest_poly, axis_poly, _squish_along, _squish_perp)
-
-
-func _deform_points_along_axis(pts: PackedVector2Array, axis: Vector2, along_scale: float, perp_scale: float) -> PackedVector2Array:
 	var out := PackedVector2Array()
-	out.resize(pts.size())
-	for i in range(pts.size()):
-		var p := pts[i]
-		var proj := p.dot(axis)
-		var perp := (p - axis * proj) * perp_scale
-		out[i] = axis * (proj * along_scale) + perp
-	return out
+	out.resize(_rest_poly.size())
+
+	for i in range(_rest_poly.size()):
+		var p := _rest_poly[i]
+		if has_squish:
+			var proj := p.dot(axis_poly)
+			var perp := (p - axis_poly * proj) * _squish_perp
+			p = axis_poly * (proj * _squish_along) + perp
+		out[i] = p + local_bob
+
+	polygon.polygon = out
 
 
 func _reset_directional_squish() -> void:
@@ -329,7 +327,7 @@ func _reset_directional_squish() -> void:
 	_has_active_squish = false
 	_squish_along = 1.0
 	_squish_perp = 1.0
-	_apply_directional_squish()
+	_update_deformed_polygon()
 
 
 func squish_pad(hit_direction: Vector2 = Vector2.DOWN) -> void:
@@ -345,31 +343,31 @@ func squish_pad(hit_direction: Vector2 = Vector2.DOWN) -> void:
 	_squish_tween = create_tween()
 
 	_squish_tween.set_parallel(true)
-	_squish_tween.tween_property(self, "_squish_along", 0.56, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_squish_tween.tween_property(self, "_squish_perp", 1.36, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_squish_tween.tween_property(self, "_squish_along", 0.64, 0.11).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_squish_tween.tween_property(self, "_squish_perp", 1.28, 0.11).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 	_squish_tween.chain().set_parallel(true)
-	_squish_tween.tween_property(self, "_squish_along", 1.22, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_squish_tween.tween_property(self, "_squish_perp", 0.86, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_squish_tween.tween_property(self, "_squish_along", 1.14, 0.14).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_squish_tween.tween_property(self, "_squish_perp", 0.90, 0.14).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 	_squish_tween.chain().set_parallel(true)
-	_squish_tween.tween_property(self, "_squish_along", 1.0, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_squish_tween.tween_property(self, "_squish_perp", 1.0, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_squish_tween.tween_property(self, "_squish_along", 1.0, 0.16).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_squish_tween.tween_property(self, "_squish_perp", 1.0, 0.16).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 	_squish_tween.chain().tween_callback(func():
 		_has_active_squish = false
 		_squish_along = 1.0
 		_squish_perp = 1.0
-		_apply_directional_squish()
+		_update_deformed_polygon()
 	)
 
 
-func use_pad(hit_direction: Vector2 = Vector2.DOWN, duration: float = 0.65) -> void:
+func use_pad(hit_direction: Vector2 = Vector2.DOWN, duration: float = 0.85) -> void:
 	_was_used = true
 	_start_vanish(duration, hit_direction)
 
 
-func disappear(duration: float = 0.65, hit_direction: Vector2 = Vector2.DOWN) -> void:
+func disappear(duration: float = 0.85, hit_direction: Vector2 = Vector2.DOWN) -> void:
 	if _is_player_dead():
 		return
 	_was_used = true
@@ -395,41 +393,33 @@ func _start_vanish(duration: float, hit_direction: Vector2) -> void:
 	if tween and tween.is_valid():
 		tween.kill()
 
-	var t_scale := maxf(duration / 0.65, 0.35)
-	var d1 := 0.10 * t_scale
-	var d2 := 0.13 * t_scale
-	var d3 := 0.13 * t_scale
-	var d4 := 0.29 * t_scale
+	var t_scale := maxf(duration / 0.85, 0.1)
+	var d1 := 0.16 * t_scale
+	var d2 := 0.18 * t_scale
+	var d3 := 0.51 * t_scale
 
 	tween = create_tween()
 
 	tween.set_parallel(true)
-	tween.tween_property(self, "_vanish_spin_speed", -4.5, d1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tween.tween_property(self, "_squish_along", 0.56, d1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tween.tween_property(self, "_squish_perp", 1.38, d1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(self, "_vanish_spin_speed", spin_speed * 0.5, d1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tween.tween_property(self, "_squish_along", 0.72, d1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tween.tween_property(self, "_squish_perp", 1.24, d1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 	tween.chain().set_parallel(true)
-	tween.tween_property(self, "_vanish_spin_speed", 9.0, d2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tween.tween_property(self, "_squish_along", 1.32, d2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.tween_property(self, "_squish_perp", 0.80, d2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-
-	tween.chain().set_parallel(true)
-	tween.tween_property(self, "_vanish_spin_speed", 18.0, d3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tween.tween_property(self, "_squish_along", 1.0, d3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.tween_property(self, "_squish_perp", 1.0, d3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(self, "_vanish_spin_speed", 8.5, d2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_property(self, "_squish_along", 1.08, d2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_property(self, "_squish_perp", 0.94, d2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	if is_instance_valid(polygon):
-		tween.tween_property(polygon, "scale", _init_poly_scale * 1.15, d3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	if is_instance_valid(shadow_generator) and shadow_generator is Node2D:
-		tween.tween_property(shadow_generator, "scale", _init_shadow_scale * 1.15, d3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tween.tween_property(polygon, "scale", _init_poly_scale * 1.12, d2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 	tween.chain().set_parallel(true)
-	tween.tween_property(self, "_vanish_spin_speed", 42.0, d4).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tween.tween_property(self, "_vanish_spin_speed", 20.0, d3).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_property(self, "_squish_along", 1.0, d3 * 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tween.tween_property(self, "_squish_perp", 1.0, d3 * 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	if is_instance_valid(polygon):
-		tween.tween_property(polygon, "scale", Vector2.ZERO, d4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
-	if is_instance_valid(shadow_generator) and shadow_generator is Node2D:
-		tween.tween_property(shadow_generator, "scale", Vector2.ZERO, d4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+		tween.tween_property(polygon, "scale", Vector2.ZERO, d3).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	if is_instance_valid(visuals):
-		tween.tween_property(visuals, "modulate:a", 0.0, d4 * 0.65).set_delay(d4 * 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		tween.tween_property(visuals, "modulate:a", 0.0, d3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 	tween.chain().tween_callback(func():
 		_is_vanishing = false
@@ -468,12 +458,9 @@ func reset_teleporter() -> void:
 
 	if is_instance_valid(polygon):
 		polygon.visible = true
-		polygon.position = _init_poly_pos
 		polygon.scale = _init_poly_scale
 		if spin_speed == 0.0:
 			polygon.rotation = _init_poly_rotation
-	if is_instance_valid(shadow_generator) and shadow_generator is Node2D:
-		shadow_generator.scale = _init_shadow_scale
 	if is_instance_valid(visuals):
 		visuals.scale = Vector2.ZERO
 		visuals.modulate.a = 1.0
@@ -504,7 +491,6 @@ func spawn_appearance(force: bool = false) -> void:
 
 	if is_instance_valid(polygon):
 		polygon.visible = true
-		polygon.position = _init_poly_pos
 		polygon.scale = _init_poly_scale
 
 	visuals.scale = Vector2.ZERO
@@ -512,14 +498,10 @@ func spawn_appearance(force: bool = false) -> void:
 	visuals.visible = true
 	if is_instance_valid(shadow_generator):
 		shadow_generator.show_shadow()
-		if shadow_generator is Node2D:
-			shadow_generator.scale = Vector2.ZERO
 
 	tween = create_tween().set_parallel(true)
 	tween.tween_property(visuals, "scale", Vector2.ONE, 0.42).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tween.tween_property(visuals, "modulate:a", 1.0, 0.30).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	if is_instance_valid(shadow_generator) and shadow_generator is Node2D:
-		tween.tween_property(shadow_generator, "scale", _init_shadow_scale, 0.42).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func get_positions():
@@ -528,20 +510,3 @@ func get_positions():
 		return null
 
 	return [global_position, target_teleporter.global_position]
-
-
-func _draw() -> void:
-	if not Engine.is_editor_hint():
-		return
-
-	var outer_pts := _build_shape_variant(1)
-	var outer_color := Color.WHITE
-
-	if has_node("TeleporterCanvas/Visuals/Polygon"):
-		var p: Polygon2D = $TeleporterCanvas/Visuals/Polygon
-		outer_color = p.color
-		draw_set_transform(p.position, p.rotation, p.scale)
-		draw_colored_polygon(outer_pts, outer_color)
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	else:
-		draw_colored_polygon(outer_pts, outer_color)

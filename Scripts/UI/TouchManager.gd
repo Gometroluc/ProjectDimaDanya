@@ -1,7 +1,9 @@
 extends Control
 
 @onready var pause_poly: Polygon2D = $PauseContainer/Pause/Polygon
+@onready var buttons_container: Control = get_node_or_null("ButtonsContainer")
 var pause_tween: Tween = null
+var _last_paused_state: int = -1
 
 var pause_poly_bars: PackedVector2Array = PackedVector2Array([Vector2(6, -5), Vector2(6, 2), Vector2(4, 2), Vector2(4, -5), Vector2(2, -5), Vector2(2, 2), Vector2(0, 2), Vector2(0, -5)])
 var pause_offset_bars: Vector2 = Vector2(-3, 2)
@@ -27,10 +29,13 @@ func _ready() -> void:
 			_on_theme_color_changed(key, Global.current_theme_colors[key])
 
 func _process(_delta: float) -> void:
-	_update_pause_icon()
-	var bc = get_node_or_null("ButtonsContainer")
-	if is_instance_valid(bc):
-		bc.visible = not get_tree().paused
+	var is_paused: bool = get_tree().paused
+	var paused_state: int = 1 if is_paused else 0
+	if paused_state != _last_paused_state:
+		_last_paused_state = paused_state
+		_update_pause_icon()
+		if is_instance_valid(buttons_container):
+			buttons_container.visible = not is_paused
 
 func _update_pause_icon() -> void:
 	if not is_instance_valid(pause_poly):

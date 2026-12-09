@@ -592,6 +592,120 @@ position = Vector2(34, 8)
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)
 polygon = PackedVector2Array(-34, -8, 34, -8, 34, 8, -34, 8)
 
+[node name="LevelSelect" parent="MarginContainer/MenuContainer/ButtonsContainer" unique_id=2063135947 instance=ExtResource("7_level_select")]
+visible = false
+layout_mode = 1
+embedded_mode = true
+
+[node name="AboutButton" type="Button" parent="." unique_id=1894021101]
+texture_filter = 1
+custom_minimum_size = Vector2(14, 14)
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -20.0
+offset_top = -20.0
+offset_right = -6.0
+offset_bottom = -6.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(0.9384497, 0.9384497, 0.93844944, 1)
+theme_override_fonts/font = SubResource("FontVariation_28flt")
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBoxFlat_iukft")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_28flt")
+theme_override_styles/hover = SubResource("StyleBoxFlat_48xlc")
+theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
+text = "@"
+flat = true
+
+[node name="AboutOverlay" type="Control" parent="." unique_id=1894021103]
+visible = false
+z_index = 20
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+
+[node name="AboutBackground" type="ColorRect" parent="AboutOverlay" unique_id=1894021104]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+color = Color(0.15294118, 0.15686275, 0.13333334, 1)
+
+[node name="CenterContainer" type="CenterContainer" parent="AboutOverlay" unique_id=1894021105]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="AboutOverlay/CenterContainer" unique_id=1894021107]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="AboutTitle" type="Label" parent="AboutOverlay/CenterContainer/VBoxContainer" unique_id=1894021111]
+texture_filter = 1
+custom_minimum_size = Vector2(200, 20)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.4, 0.8509804, 0.9372549, 1)
+theme_override_fonts/font = ExtResource("2_awesome_font")
+theme_override_font_sizes/font_size = 16
+text = "about"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="AboutLabel" type="Label" parent="AboutOverlay/CenterContainer/VBoxContainer" unique_id=1894021108]
+texture_filter = 1
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9384497, 0.9384497, 0.93844944, 1)
+theme_override_fonts/font = SubResource("FontVariation_28flt")
+theme_override_font_sizes/font_size = 16
+text = "by Dima and Danya"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="AboutClose" type="Button" parent="AboutOverlay/CenterContainer/VBoxContainer" unique_id=1894021109]
+texture_filter = 1
+custom_minimum_size = Vector2(68, 16)
+layout_mode = 2
+size_flags_horizontal = 4
+offset_transform_enabled = true
+theme_override_colors/font_color = Color(0.9384497, 0.9384497, 0.93844944, 1)
+theme_override_fonts/font = SubResource("FontVariation_28flt")
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBoxFlat_iukft")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_28flt")
+theme_override_styles/hover = SubResource("StyleBoxFlat_48xlc")
+theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
+text = "back"
+script = ExtResource("1_nardx")
+enable_slide = true
+spinning_edges = true
+
+[node name="Polygon" type="Polygon2D" parent="AboutOverlay/CenterContainer/VBoxContainer/AboutClose" unique_id=1894021110]
+z_index = -1
+position = Vector2(34, 8)
+color = Color(0.15294118, 0.15686275, 0.13333334, 1)
+polygon = PackedVector2Array(-34, -8, 34, -8, 34, 8, -34, 8)
+
 [node name="Selection" type="Control" parent="." unique_id=1018753960]
 anchors_preset = 0
 offset_left = 94.0
@@ -609,7 +723,3 @@ unique_name_in_owner = true
 script = ExtResource("4_jm5y7")
 
 [node name="ShadowTilemapCanvas" parent="." unique_id=1751406468 instance=ExtResource("6_shadow_tm")]
-
-[node name="LevelSelect" parent="." unique_id=2063135947 instance=ExtResource("7_level_select")]
-visible = false
-layout_mode = 1

@@ -1,5 +1,7 @@
 extends Node2D
 
+@export_multiline var about_text: String = "by Dima and Danya"
+
 @onready var main_control: Control = get_node_or_null("UI/Main") if has_node("UI/Main") else find_child("Main", true, false)
 @onready var bg: Control = main_control.get_node_or_null("Background") if is_instance_valid(main_control) else null
 @onready var title: Label = main_control.find_child("Title", true, false) if is_instance_valid(main_control) else null
@@ -43,6 +45,25 @@ func _get_or_create_title_hatch_mat() -> ShaderMaterial:
 @onready var btn_lock: Button = main_control.find_child("LockTheme", true, false) if is_instance_valid(main_control) else null
 @onready var btn_back_theme: Button = main_control.find_child("BackTheme", true, false) if is_instance_valid(main_control) else null
 
+@onready var btn_about: Button = main_control.find_child("AboutButton", true, false) if is_instance_valid(main_control) else null
+@onready var about_overlay: Control = main_control.find_child("AboutOverlay", true, false) if is_instance_valid(main_control) else null
+@onready var about_background: ColorRect = main_control.find_child("AboutBackground", true, false) if is_instance_valid(main_control) else null
+@onready var about_title: Label = main_control.find_child("AboutTitle", true, false) if is_instance_valid(main_control) else null
+@onready var about_label: Label = main_control.find_child("AboutLabel", true, false) if is_instance_valid(main_control) else null
+@onready var btn_about_close: Button = main_control.find_child("AboutClose", true, false) if is_instance_valid(main_control) else null
+
+var _about_previous_focus: Control = null
+var _about_fade_tween: Tween
+var _about_is_open: bool = false
+var _about_title_letters_root: Control = null
+var _about_title_letter_labels: Array[Label] = []
+var _about_title_letter_shadows: Array[Label] = []
+var _about_title_letter_base_positions: Array[Vector2] = []
+var _about_title_letter_tweens: Array[Tween] = []
+var _last_about_title_size: Vector2 = Vector2(-1.0, -1.0)
+var _last_about_title_font: Font = null
+var _last_about_title_font_size: int = -1
+
 var level_select: Control = null
 var player_preview: Node2D = null
 var name_modal: NameEntryModal = null
@@ -51,6 +72,7 @@ var leaderboard_browser: LevelCompleteUI = null
 var is_customizing: bool = false
 var is_in_theme_menu: bool = false
 var is_in_play_menu: bool = false
+var is_in_levels_menu: bool = false
 var is_transitioning: bool = false
 var is_magnified: bool = false
 var is_btn_shape_focused: bool = false
@@ -149,6 +171,12 @@ func _ready() -> void:
 		btn_style = main_control.find_child("Style", true, false)
 		btn_lock = main_control.find_child("LockTheme", true, false)
 		btn_back_theme = main_control.find_child("BackTheme", true, false)
+		btn_about = main_control.find_child("AboutButton", true, false)
+		about_overlay = main_control.find_child("AboutOverlay", true, false)
+		about_background = main_control.find_child("AboutBackground", true, false)
+		about_title = main_control.find_child("AboutTitle", true, false)
+		about_label = main_control.find_child("AboutLabel", true, false)
+		btn_about_close = main_control.find_child("AboutClose", true, false)
 	
 	if is_instance_valid(bg):
 		bg.visible = false
@@ -231,6 +259,13 @@ func _ready() -> void:
 		btn_lock.pressed.connect(_on_lock_pressed)
 	if is_instance_valid(btn_back_theme):
 		btn_back_theme.pressed.connect(_on_back_theme)
+	if is_instance_valid(btn_about):
+		btn_about.pressed.connect(_on_about_pressed)
+	if is_instance_valid(btn_about_close):
+		btn_about_close.pressed.connect(_close_about_overlay)
+	if is_instance_valid(about_overlay):
+		about_overlay.visible = false
+	_sync_about_overlay_style()
 		
 	var global_node = get_node_or_null("/root/Global")
 	if is_instance_valid(global_node):
@@ -604,7 +639,7 @@ func _update_title_position() -> void:
 		_title_base_y_set = true
 
 	var active_buttons: Control = null
-	for container in [main_buttons_container, play_buttons_container, options_buttons_container, theme_buttons_container]:
+	for container in [main_buttons_container, play_buttons_container, options_buttons_container, theme_buttons_container, level_select]:
 		if is_instance_valid(container) and container.visible:
 			active_buttons = container
 			break
@@ -635,6 +670,7 @@ func _update_title_position() -> void:
 
 func _exit_tree() -> void:
 	_kill_title_letter_tweens()
+	_kill_about_title_letter_tweens()
 	if RenderingServer.frame_pre_draw.is_connected(_on_pre_draw):
 		RenderingServer.frame_pre_draw.disconnect(_on_pre_draw)
 
@@ -724,10 +760,12 @@ func _on_theme_color_changed(k: String, _c: Color) -> void:
 	if k == "bg" or k == "text":
 		_update_theme_button_text()
 		_update_title_contrast()
+	_sync_about_overlay_style()
 
 func _on_style_changed(new_style: String) -> void:
 	_update_style_button_text()
 	_update_style_visuals(new_style)
+	_sync_about_overlay_style()
 
 func _update_style_visuals(style: String) -> void:
 	var is_paper = (style == "paper")
@@ -983,6 +1021,11 @@ func _on_shape_pressed() -> void:
 	_cycle_player_shape()
 
 func _unhandled_input(event: InputEvent) -> void:
+	if is_instance_valid(about_overlay) and about_overlay.visible:
+		if event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE):
+			_close_about_overlay()
+			get_viewport().set_input_as_handled()
+		return
 	if is_instance_valid(leaderboard_browser) and leaderboard_browser.visible:
 		return
 	if is_instance_valid(level_select) and bool(level_select.get("is_active")):
@@ -1204,6 +1247,7 @@ func _load_level(path: String) -> void:
 	get_tree().change_scene_to_file(path)
 
 func _on_levels_pressed() -> void:
+	is_in_levels_menu = true
 	if is_instance_valid(main_buttons_container):
 		main_buttons_container.hide()
 	if is_instance_valid(play_buttons_container):
@@ -1212,26 +1256,24 @@ func _on_levels_pressed() -> void:
 		options_buttons_container.hide()
 	if is_instance_valid(theme_buttons_container):
 		theme_buttons_container.hide()
+	if is_instance_valid(level_select):
+		level_select.hide()
 	if is_instance_valid(title):
-		title.hide()
+		title.show()
 	if is_instance_valid(selection_indicator):
-		selection_indicator.hide()
-	if is_instance_valid(player_preview):
-		player_preview.visible = false
-		var player_canvas = player_preview.get_node_or_null("PlayerCanvas")
-		if is_instance_valid(player_canvas):
-			player_canvas.visible = false
-		var player_shadow_canvas = player_preview.get_node_or_null("PlayerShadowCanvas")
-		if is_instance_valid(player_shadow_canvas):
-			player_shadow_canvas.visible = false
+		selection_indicator.show()
+	if is_instance_valid(btn_about):
+		btn_about.show()
+	_clear_focus()
 	if is_instance_valid(level_select) and level_select.has_method("open"):
 		level_select.open()
-	_clear_focus()
+	call_deferred("_update_title_position")
 
 func _on_back_from_levels() -> void:
 	is_customizing = false
 	is_in_theme_menu = false
 	is_in_play_menu = true
+	is_in_levels_menu = false
 	is_btn_shape_focused = false
 	set_magnified(false)
 
@@ -1249,10 +1291,10 @@ func _on_back_from_levels() -> void:
 		title.show()
 	if is_instance_valid(selection_indicator):
 		selection_indicator.show()
+	if is_instance_valid(btn_about):
+		btn_about.show()
 	_clear_focus()
 	call_deferred("_update_title_position")
-
-	_exit_customization_view()
 
 	if not is_touch_screen and is_instance_valid(btn_levels):
 		btn_levels.grab_focus()
@@ -1266,10 +1308,15 @@ func _on_leaderboard_pressed() -> void:
 		options_buttons_container.hide()
 	if is_instance_valid(theme_buttons_container):
 		theme_buttons_container.hide()
+	if is_instance_valid(level_select):
+		level_select.hide()
 	if is_instance_valid(title):
 		title.hide()
 	if is_instance_valid(selection_indicator):
 		selection_indicator.hide()
+	if is_instance_valid(btn_about):
+		btn_about.hide()
+	_close_about_overlay()
 	if is_instance_valid(player_preview):
 		player_preview.visible = false
 		var player_canvas = player_preview.get_node_or_null("PlayerCanvas")
@@ -1289,11 +1336,329 @@ func _on_leaderboard_pressed() -> void:
 		leaderboard_browser.show_leaderboards_browser(0, _on_back_from_leaderboard)
 	_clear_focus()
 
+func _on_about_pressed() -> void:
+	if not is_instance_valid(about_overlay):
+		return
+	if _about_is_open:
+		_close_about_overlay()
+		return
+	_about_is_open = true
+	_about_previous_focus = get_viewport().gui_get_focus_owner()
+	set_magnified(false)
+	if _about_fade_tween and _about_fade_tween.is_valid():
+		_about_fade_tween.kill()
+	_sync_about_overlay_style()
+	if is_instance_valid(about_label):
+		about_label.text = about_text
+	about_overlay.modulate.a = 0.0
+	about_overlay.show()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if not _about_is_open or not is_instance_valid(about_overlay):
+		return
+	_setup_about_animated_title(true)
+	_about_fade_tween = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_about_fade_tween.tween_property(about_overlay, "modulate:a", 1.0, 0.28).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	await _about_fade_tween.finished
+	if not _about_is_open:
+		return
+	if is_instance_valid(main_buttons_container):
+		main_buttons_container.hide()
+	if is_instance_valid(play_buttons_container):
+		play_buttons_container.hide()
+	if is_instance_valid(options_buttons_container):
+		options_buttons_container.hide()
+	if is_instance_valid(theme_buttons_container):
+		theme_buttons_container.hide()
+	if is_instance_valid(level_select):
+		level_select.hide()
+	if is_instance_valid(title):
+		title.hide()
+	if is_instance_valid(selection_indicator):
+		selection_indicator.hide()
+	if is_instance_valid(btn_about):
+		btn_about.hide()
+	if is_instance_valid(player_preview):
+		player_preview.visible = false
+		var player_canvas = player_preview.get_node_or_null("PlayerCanvas")
+		if is_instance_valid(player_canvas):
+			player_canvas.visible = false
+		var player_shadow_canvas = player_preview.get_node_or_null("PlayerShadowCanvas")
+		if is_instance_valid(player_shadow_canvas):
+			player_shadow_canvas.visible = false
+	if not is_touch_screen and is_instance_valid(btn_about_close):
+		btn_about_close.call_deferred("grab_focus")
+
+func _close_about_overlay() -> void:
+	if not is_instance_valid(about_overlay) or (not _about_is_open and not about_overlay.visible):
+		return
+	_about_is_open = false
+	if _about_fade_tween and _about_fade_tween.is_valid():
+		_about_fade_tween.kill()
+	if is_instance_valid(selection_indicator):
+		selection_indicator.visible = false
+	if is_instance_valid(title):
+		title.show()
+	if is_instance_valid(btn_about):
+		btn_about.show()
+	if is_instance_valid(player_preview):
+		player_preview.visible = true
+		player_preview.modulate.a = 1.0
+		var player_canvas = player_preview.get_node_or_null("PlayerCanvas")
+		if is_instance_valid(player_canvas):
+			player_canvas.visible = true
+		var player_shadow_canvas = player_preview.get_node_or_null("PlayerShadowCanvas")
+		if is_instance_valid(player_shadow_canvas):
+			player_shadow_canvas.visible = true
+	if is_in_theme_menu:
+		if is_instance_valid(theme_buttons_container):
+			theme_buttons_container.show()
+	elif is_customizing:
+		if is_instance_valid(options_buttons_container):
+			options_buttons_container.show()
+	elif is_in_levels_menu:
+		if is_instance_valid(level_select):
+			level_select.show()
+	elif is_in_play_menu:
+		if is_instance_valid(play_buttons_container):
+			play_buttons_container.show()
+	else:
+		if is_instance_valid(main_buttons_container):
+			main_buttons_container.show()
+	call_deferred("_update_title_position")
+	_about_fade_tween = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_about_fade_tween.tween_property(about_overlay, "modulate:a", 0.0, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	await _about_fade_tween.finished
+	if _about_is_open or not is_instance_valid(about_overlay):
+		return
+	_kill_about_title_letter_tweens()
+	about_overlay.hide()
+	if is_instance_valid(selection_indicator):
+		selection_indicator.is_first = true
+	if is_in_levels_menu:
+		if is_instance_valid(level_select) and "back_button" in level_select and is_instance_valid(level_select.back_button):
+			level_select.back_button.call_deferred("grab_focus")
+	elif is_instance_valid(_about_previous_focus) and _about_previous_focus.is_visible_in_tree():
+		_about_previous_focus.call_deferred("grab_focus")
+	elif not is_touch_screen and is_instance_valid(btn_play) and btn_play.is_visible_in_tree():
+		btn_play.call_deferred("grab_focus")
+	_about_previous_focus = null
+
+func _kill_about_title_letter_tweens() -> void:
+	for tw in _about_title_letter_tweens:
+		if tw and tw.is_valid():
+			tw.kill()
+	_about_title_letter_tweens.clear()
+
+func _setup_about_animated_title(play_entrance: bool = true) -> void:
+	if not is_instance_valid(about_title):
+		return
+	if _is_paper_style_active():
+		_kill_about_title_letter_tweens()
+		if is_instance_valid(_about_title_letters_root):
+			_about_title_letters_root.visible = false
+		about_title.self_modulate.a = 1.0
+		return
+	var font: Font = about_title.get_theme_font("font")
+	var font_size: int = about_title.get_theme_font_size("font_size")
+	var text_str: String = about_title.text
+	if text_str.is_empty():
+		return
+	var needs_rebuild := (
+		not is_instance_valid(_about_title_letters_root)
+		or _about_title_letter_labels.size() != text_str.length()
+		or _last_about_title_font != font
+		or _last_about_title_font_size != font_size
+		or not about_title.size.is_equal_approx(_last_about_title_size)
+	)
+	if not is_instance_valid(_about_title_letters_root):
+		_about_title_letters_root = Control.new()
+		_about_title_letters_root.name = "AnimatedAboutTitleLetters"
+		_about_title_letters_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_about_title_letters_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+		about_title.add_child(_about_title_letters_root)
+	_about_title_letters_root.visible = true
+	about_title.self_modulate.a = 0.0
+	if needs_rebuild:
+		_kill_about_title_letter_tweens()
+		for child in _about_title_letters_root.get_children():
+			_about_title_letters_root.remove_child(child)
+			child.queue_free()
+		_about_title_letter_labels.clear()
+		_about_title_letter_shadows.clear()
+		_about_title_letter_base_positions.clear()
+		_last_about_title_size = about_title.size
+		_last_about_title_font = font
+		_last_about_title_font_size = font_size
+		var box_width := maxf(about_title.size.x, about_title.custom_minimum_size.x)
+		var box_height := maxf(about_title.size.y, about_title.custom_minimum_size.y)
+		var total_size: Vector2 = font.get_string_size(text_str, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size) if font else Vector2.ZERO
+		var start_x := (box_width - total_size.x) * 0.5
+		var start_y := (box_height - total_size.y) * 0.5
+		var shadow_offset := Vector2(3.0, 3.0)
+		for i in range(text_str.length()):
+			var ch := text_str.substr(i, 1)
+			var prefix := text_str.substr(0, i)
+			var prefix_x := font.get_string_size(prefix, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x if font else float(i * font_size)
+			var char_size := font.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size) if font else Vector2(font_size, font_size)
+			var base_pos := Vector2(start_x + prefix_x, start_y)
+			var sh_lbl := Label.new()
+			sh_lbl.name = "AboutCharShadow_%d" % i
+			sh_lbl.text = ch
+			sh_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			sh_lbl.size = char_size
+			sh_lbl.pivot_offset = char_size * 0.5
+			sh_lbl.position = base_pos + shadow_offset
+			_about_title_letters_root.add_child(sh_lbl)
+			var ch_lbl := Label.new()
+			ch_lbl.name = "AboutChar_%d" % i
+			ch_lbl.text = ch
+			ch_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			ch_lbl.size = char_size
+			ch_lbl.pivot_offset = char_size * 0.5
+			ch_lbl.position = base_pos
+			_about_title_letters_root.add_child(ch_lbl)
+			_about_title_letter_shadows.append(sh_lbl)
+			_about_title_letter_labels.append(ch_lbl)
+			_about_title_letter_base_positions.append(base_pos)
+		_about_title_letter_tweens.resize(text_str.length())
+	var font_color := about_title.get_theme_color("font_color") if about_title.has_theme_color_override("font_color") else Color.WHITE
+	var is_hatch := false
+	var global_node = get_node_or_null("/root/Global")
+	if is_instance_valid(global_node) and "current_style" in global_node:
+		is_hatch = (global_node.current_style == "hatched")
+	for i in range(_about_title_letter_labels.size()):
+		var lbl := _about_title_letter_labels[i]
+		if is_instance_valid(lbl):
+			lbl.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			if font:
+				lbl.add_theme_font_override("font", font)
+			lbl.add_theme_font_size_override("font_size", font_size)
+			lbl.add_theme_color_override("font_color", font_color)
+		var sh := _about_title_letter_shadows[i]
+		if is_instance_valid(sh):
+			sh.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			sh.material = _get_or_create_title_hatch_mat() if is_hatch else null
+			if font:
+				sh.add_theme_font_override("font", font)
+			sh.add_theme_font_size_override("font_size", font_size)
+			sh.add_theme_color_override("font_color", Color.BLACK)
+			sh.modulate = Color(0, 0, 0, 1.0 if is_hatch else 0.35)
+	if play_entrance:
+		_play_about_title_entrance()
+
+func _play_about_title_entrance() -> void:
+	if _about_title_letter_labels.is_empty() or _is_paper_style_active():
+		return
+	_kill_about_title_letter_tweens()
+	_about_title_letter_tweens.resize(_about_title_letter_labels.size())
+	var shadow_offset := Vector2(3.0, 3.0)
+	var shadow_alpha := 1.0 if (is_instance_valid(get_node_or_null("/root/Global")) and get_node_or_null("/root/Global").get("current_style") == "hatched") else 0.35
+	for i in range(_about_title_letter_labels.size()):
+		var lbl := _about_title_letter_labels[i]
+		var sh := _about_title_letter_shadows[i]
+		var base_pos := _about_title_letter_base_positions[i]
+		if not is_instance_valid(lbl) or not is_instance_valid(sh):
+			continue
+		var start_rot := (-0.18 if i % 2 == 0 else 0.18)
+		lbl.position = base_pos + Vector2(0.0, 9.0)
+		lbl.scale = Vector2(0.4, 0.4)
+		lbl.rotation = start_rot
+		lbl.modulate.a = 0.0
+		sh.position = base_pos + shadow_offset + Vector2(0.0, 9.0)
+		sh.scale = Vector2(0.4, 0.4)
+		sh.rotation = start_rot
+		sh.modulate.a = 0.0
+		var tw := create_tween()
+		_about_title_letter_tweens[i] = tw
+		tw.tween_interval(i * 0.055)
+		tw.tween_property(lbl, "modulate:a", 1.0, 0.18)
+		tw.parallel().tween_property(lbl, "position", base_pos, 0.36).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(lbl, "scale", Vector2.ONE, 0.36).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(lbl, "rotation", 0.0, 0.34).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(sh, "modulate:a", shadow_alpha, 0.18)
+		tw.parallel().tween_property(sh, "position", base_pos + shadow_offset, 0.36).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(sh, "scale", Vector2.ONE, 0.36).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(sh, "rotation", 0.0, 0.34).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.tween_callback(_start_about_letter_idle_loop.bind(i))
+
+func _start_about_letter_idle_loop(index: int) -> void:
+	if index < 0 or index >= _about_title_letter_labels.size() or _is_paper_style_active():
+		return
+	var lbl := _about_title_letter_labels[index]
+	var sh := _about_title_letter_shadows[index]
+	if not is_instance_valid(lbl) or not is_instance_valid(sh):
+		return
+	if index < _about_title_letter_tweens.size() and _about_title_letter_tweens[index] and _about_title_letter_tweens[index].is_valid():
+		_about_title_letter_tweens[index].kill()
+	var base_pos := _about_title_letter_base_positions[index]
+	var shadow_offset := Vector2(3.0, 3.0)
+	var tilt := 0.048 if index % 2 == 0 else -0.048
+	var tw := create_tween().set_loops()
+	_about_title_letter_tweens[index] = tw
+	tw.tween_property(lbl, "position:y", base_pos.y - 3.2, 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.parallel().tween_property(lbl, "scale", Vector2(1.06, 1.06), 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.parallel().tween_property(lbl, "rotation", tilt, 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.parallel().tween_property(sh, "position", base_pos + shadow_offset + Vector2(1.2, 1.5), 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.parallel().tween_property(sh, "scale", Vector2(0.94, 0.94), 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.parallel().tween_property(sh, "rotation", tilt, 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(lbl, "position:y", base_pos.y + 2.1, 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.parallel().tween_property(lbl, "scale", Vector2(0.96, 0.96), 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.parallel().tween_property(lbl, "rotation", -tilt, 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.parallel().tween_property(sh, "position", base_pos + shadow_offset, 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.parallel().tween_property(sh, "scale", Vector2.ONE, 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.parallel().tween_property(sh, "rotation", -tilt, 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+func _sync_about_overlay_style() -> void:
+	var bg_color := Color(0.15294118, 0.15686275, 0.13333334, 1.0)
+	var text_color := Color(0.9384497, 0.9384497, 0.93844944, 1.0)
+	var accent_color := Color(0.4, 0.8509804, 0.9372549, 1.0)
+	var press_color := accent_color
+	var global_node = get_node_or_null("/root/Global")
+	if is_instance_valid(global_node) and "current_theme_colors" in global_node and not global_node.current_theme_colors.is_empty():
+		bg_color = global_node.current_theme_colors.get("bg", bg_color)
+		text_color = global_node.current_theme_colors.get("text", text_color)
+		accent_color = global_node.current_theme_colors.get("caret", global_node.current_theme_colors.get("main", accent_color))
+		press_color = global_node.current_theme_colors.get("main", accent_color)
+	var is_paper := _is_paper_style_active()
+	var body_font: Font = preload("res://Fonts/FirstTimeWriting.ttf") if is_paper else preload("res://Fonts/Desert 6.ttf")
+	var title_font: Font = preload("res://Fonts/FirstTimeWriting.ttf") if is_paper else preload("res://Fonts/Awesome 9.ttf")
+	var text_filter := CanvasItem.TEXTURE_FILTER_LINEAR if is_paper else CanvasItem.TEXTURE_FILTER_NEAREST
+	var body_size := 9 if is_paper else 16
+	var title_size := 11 if is_paper else 16
+	var text_mat: Material = preload("res://Assets/Textures/Paper/mat_paper_text.tres") if is_paper else null
+	if is_instance_valid(about_background):
+		about_background.color = Color.WHITE if is_paper else bg_color
+		about_background.material = preload("res://Assets/Textures/Paper/mat_paper_portal.tres") if is_paper else null
+	if is_instance_valid(btn_about):
+		btn_about.material = text_mat
+		btn_about.texture_filter = text_filter
+		btn_about.add_theme_font_override("font", body_font)
+		btn_about.add_theme_font_size_override("font_size", body_size)
+		btn_about.add_theme_color_override("font_color", text_color)
+		btn_about.add_theme_color_override("font_hover_color", accent_color)
+		btn_about.add_theme_color_override("font_focus_color", accent_color)
+		btn_about.add_theme_color_override("font_pressed_color", press_color)
+	if is_instance_valid(about_title):
+		about_title.material = text_mat
+		about_title.texture_filter = text_filter
+		about_title.add_theme_font_override("font", title_font)
+		about_title.add_theme_font_size_override("font_size", title_size)
+		about_title.add_theme_color_override("font_color", accent_color)
+	if is_instance_valid(about_label):
+		about_label.material = text_mat
+		about_label.texture_filter = text_filter
+		about_label.add_theme_font_override("font", body_font)
+		about_label.add_theme_font_size_override("font_size", body_size)
+		about_label.add_theme_color_override("font_color", text_color)
+
 func _on_back_from_leaderboard() -> void:
 	if is_instance_valid(title):
 		title.show()
 	if is_instance_valid(selection_indicator):
 		selection_indicator.show()
+	if is_instance_valid(btn_about):
+		btn_about.show()
 	if is_instance_valid(player_preview):
 		player_preview.visible = true
 		player_preview.modulate.a = 1.0
@@ -1328,6 +1693,8 @@ func _on_options_pressed() -> void:
 		title.show()
 	if is_instance_valid(selection_indicator):
 		selection_indicator.show()
+	if is_instance_valid(btn_about):
+		btn_about.show()
 
 	_enter_customization_view()
 	_clear_focus()
@@ -1365,6 +1732,7 @@ func _on_back_to_main() -> void:
 	is_customizing = false
 	is_in_theme_menu = false
 	is_in_play_menu = false
+	is_in_levels_menu = false
 	is_btn_shape_focused = false
 	set_magnified(false)
 
@@ -1380,6 +1748,8 @@ func _on_back_to_main() -> void:
 		title.show()
 	if is_instance_valid(selection_indicator):
 		selection_indicator.show()
+	if is_instance_valid(btn_about):
+		btn_about.show()
 	if is_instance_valid(main_buttons_container):
 		main_buttons_container.show()
 	_clear_focus()

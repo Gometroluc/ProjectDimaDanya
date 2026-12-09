@@ -105,6 +105,8 @@ func _ready() -> void:
 
 	_apply_theme_colors()
 
+var _star_pad_polys: Dictionary = {}
+
 func _process(delta: float) -> void:
 	if not visible or not is_instance_valid(stars_row) or not stars_row.visible or _current_stars < 0:
 		return
@@ -112,7 +114,10 @@ func _process(delta: float) -> void:
 		var slot: Control = _star_slots[i]
 		if not is_instance_valid(slot):
 			continue
-		var pad_poly: Polygon2D = slot.get_node_or_null("PadPoly") as Polygon2D
+		var pad_poly: Polygon2D = _star_pad_polys.get(i)
+		if not is_instance_valid(pad_poly):
+			pad_poly = slot.get_node_or_null("PadPoly") as Polygon2D
+			_star_pad_polys[i] = pad_poly
 		if is_instance_valid(pad_poly):
 			var dir: float = _star_spin_dirs[i] if i < _star_spin_dirs.size() else 1.0
 			var speed: float = _star_spin_speeds[i] if i < _star_spin_speeds.size() else 0.65

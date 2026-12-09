@@ -7,8 +7,11 @@ signal level_selected(level_data: Dictionary)
 @export var levels_dir: String = "res://Scenes/Levels/"
 @export var final_level_index: int = 0
 @export var title_placeholder: bool = false
+@export var embedded_mode: bool = false
 
 @onready var bg_rect: ColorRect = $Background
+@onready var level_name_box: Button = get_node_or_null("LevelNameBox")
+@onready var carousel_box: Button = get_node_or_null("CarouselBox")
 @onready var title_label: RichTextLabel = $TitleLabel
 @onready var carousel_node: Control = $Carousel
 @onready var left_arrow_btn: Control = $Carousel/LeftArrow
@@ -43,6 +46,7 @@ var number_hover_tween: Tween
 var number_tween: Tween
 var title_tween: Tween
 var menu_tween: Tween
+var level_name_box_tween: Tween
 
 var color_bg: Color = Color("#111111")
 var color_text: Color = Color("#e2e2dc")
@@ -91,12 +95,15 @@ func _ready() -> void:
 			number_container.mouse_exited.connect(_on_number_mouse_exited)
 
 	if is_instance_valid(back_button):
+		back_button.set_meta("no_selection_caret", true)
 		if not back_button.pressed.is_connected(_on_back_clicked):
 			back_button.pressed.connect(_on_back_clicked)
 		if not back_button.gui_input.is_connected(_on_back_button_gui_input):
 			back_button.gui_input.connect(_on_back_button_gui_input)
 		if not back_button.mouse_exited.is_connected(_on_back_button_mouse_exited):
 			back_button.mouse_exited.connect(_on_back_button_mouse_exited)
+
+	_apply_embedded_layout()
 
 	_setup_theme_colors()
 	_connect_theme_signal()
@@ -108,6 +115,108 @@ func _ready() -> void:
 			global_node.style_changed.connect(_update_style)
 		if "current_style" in global_node:
 			_update_style(global_node.current_style)
+
+func _apply_embedded_layout() -> void:
+	if not embedded_mode:
+		if is_instance_valid(level_name_box):
+			level_name_box.visible = false
+		if is_instance_valid(carousel_box):
+			carousel_box.visible = false
+		if is_instance_valid(back_button):
+			back_button.anchor_left = 0.5
+			back_button.anchor_top = 0.5
+			back_button.anchor_right = 0.5
+			back_button.anchor_bottom = 0.5
+			back_button.offset_left = -30.0
+			back_button.offset_top = 22.0
+			back_button.offset_right = 30.0
+			back_button.offset_bottom = 38.0
+			back_button.spinning_edges = false
+			back_button.enable_slide = false
+			var bg_l := back_button.get_node_or_null("_BgLayer")
+			if is_instance_valid(bg_l):
+				bg_l.visible = false
+			var sh_l := back_button.get_node_or_null("_ShadowLayer")
+			if is_instance_valid(sh_l):
+				sh_l.visible = false
+		return
+	if is_instance_valid(bg_rect):
+		bg_rect.visible = false
+	if is_instance_valid(level_name_box):
+		level_name_box.visible = true
+		level_name_box.anchor_left = 0.5
+		level_name_box.anchor_top = 0.0
+		level_name_box.anchor_right = 0.5
+		level_name_box.anchor_bottom = 0.0
+		level_name_box.offset_top = 2.0
+		level_name_box.offset_bottom = 20.0
+	if is_instance_valid(carousel_box):
+		carousel_box.visible = true
+		carousel_box.anchor_left = 0.5
+		carousel_box.anchor_top = 0.0
+		carousel_box.anchor_right = 0.5
+		carousel_box.anchor_bottom = 0.0
+		carousel_box.offset_left = -34.0
+		carousel_box.offset_top = 28.0
+		carousel_box.offset_right = 34.0
+		carousel_box.offset_bottom = 46.0
+	if is_instance_valid(title_label):
+		title_label.anchor_top = 0.0
+		title_label.anchor_bottom = 0.0
+		title_label.offset_left = -100.0
+		title_label.offset_right = 100.0
+		title_label.offset_top = 4.0
+		title_label.offset_bottom = 20.0
+	if is_instance_valid(carousel_node):
+		carousel_node.anchor_top = 0.0
+		carousel_node.anchor_bottom = 0.0
+		carousel_node.offset_top = 29.0
+		carousel_node.offset_bottom = 45.0
+	if is_instance_valid(back_button):
+		back_button.anchor_left = 0.5
+		back_button.anchor_top = 0.0
+		back_button.anchor_right = 0.5
+		back_button.anchor_bottom = 0.0
+		back_button.offset_left = -30.0
+		back_button.offset_top = 54.0
+		back_button.offset_right = 30.0
+		back_button.offset_bottom = 72.0
+		back_button.spinning_edges = true
+		back_button.enable_slide = true
+		var bg_l := back_button.get_node_or_null("_BgLayer")
+		if is_instance_valid(bg_l):
+			bg_l.visible = true
+		var sh_l := back_button.get_node_or_null("_ShadowLayer")
+		if is_instance_valid(sh_l):
+			sh_l.visible = true
+	_update_level_name_box_size(false)
+
+func _update_level_name_box_size(animate: bool = true) -> void:
+	if not embedded_mode or not is_instance_valid(level_name_box) or not is_instance_valid(title_label):
+		return
+	if levels.is_empty():
+		return
+	var raw_title: String = str(levels[current_idx]["title"]).strip_edges().to_lower()
+	if raw_title.is_empty():
+		level_name_box.visible = false
+		return
+	level_name_box.visible = true
+	var font: Font = title_label.get_theme_font("normal_font")
+	var font_size: int = title_label.get_theme_font_size("normal_font_size")
+	var text_w: float = font.get_string_size(raw_title, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x if font else float(raw_title.length() * 6)
+	var target_w: float = clampf(text_w + 18.0, 68.0, 180.0)
+	var half_w: float = target_w * 0.5
+	if level_name_box_tween and level_name_box_tween.is_valid():
+		level_name_box_tween.kill()
+	if animate:
+		level_name_box_tween = create_tween()
+		level_name_box_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		level_name_box_tween.set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		level_name_box_tween.tween_property(level_name_box, "offset_left", -half_w, 0.16)
+		level_name_box_tween.tween_property(level_name_box, "offset_right", half_w, 0.16)
+	else:
+		level_name_box.offset_left = -half_w
+		level_name_box.offset_right = half_w
 
 func _cache_layout_bases() -> void:
 	if is_instance_valid(left_arrow_btn):
@@ -165,6 +274,10 @@ func _update_style(style: String) -> void:
 		bg_rect.material = surf_mat
 	if is_instance_valid(back_button) and back_button.has_method("_update_style"):
 		back_button._update_style(style)
+	if is_instance_valid(level_name_box) and level_name_box.has_method("_update_style"):
+		level_name_box._update_style(style)
+	if is_instance_valid(carousel_box) and carousel_box.has_method("_update_style"):
+		carousel_box._update_style(style)
 
 	_apply_colors()
 	_update_display(false)
@@ -393,6 +506,20 @@ func open() -> void:
 	if menu_tween and menu_tween.is_valid():
 		menu_tween.kill()
 
+	if embedded_mode:
+		modulate.a = 1.0
+		visible = true
+		if is_instance_valid(title_label):
+			title_label.modulate.a = 1.0
+		if is_instance_valid(carousel_node):
+			carousel_node.modulate.a = 1.0
+		if is_instance_valid(back_button):
+			back_button.modulate.a = 1.0
+			back_button.call_deferred("grab_focus")
+		if not _bases_cached:
+			_cache_layout_bases()
+		return
+
 	modulate.a = 0.0
 	visible = true
 
@@ -407,6 +534,7 @@ func open() -> void:
 		_apply_colors()
 		_update_display(false)
 
+	_apply_embedded_layout()
 	if not _bases_cached:
 		if is_instance_valid(title_label):
 			title_label.modulate.a = 0.0
@@ -450,6 +578,7 @@ func open() -> void:
 		back_button.modulate.a = 0.0
 		menu_tween.tween_property(back_button, "position:y", _back_base_y, OPEN_DURATION)
 		menu_tween.tween_property(back_button, "modulate:a", 1.0, OPEN_DURATION)
+		back_button.call_deferred("grab_focus")
 
 func close() -> void:
 	is_active = false
@@ -460,6 +589,11 @@ func close() -> void:
 		focus_owner.release_focus()
 	if menu_tween and menu_tween.is_valid():
 		menu_tween.kill()
+
+	if embedded_mode:
+		visible = false
+		modulate.a = 1.0
+		return
 
 	menu_tween = create_tween()
 	menu_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
@@ -555,22 +689,21 @@ func _update_title_text() -> void:
 	var hex_text: String = color_text.to_html(false)
 	var hex_accent: String = color_accent.to_html(false)
 
-	if "[" in raw_title and "]" in raw_title:
-		title_label.text = "[center]" + raw_title + "[/center]"
-		return
-
-	var words: PackedStringArray = raw_title.split(" ", false)
-	if words.size() > 1 or title_placeholder:
-		var last_word: String = words[-1]
-		var first_words: String = " ".join(words.slice(0, words.size() - 1))
-		
-		if title_placeholder:
-			last_word = "placeholder"
-			first_words = "title"
-		
-		title_label.text = "[center][color=#%s]%s[/color] [color=#%s]%s[/color][/center]" % [hex_text, first_words, hex_accent, last_word]
-	else:
-		title_label.text = "[center][color=#%s]%s[/color][/center]" % [hex_text, raw_title]
+	if is_instance_valid(title_label):
+		if "[" in raw_title and "]" in raw_title:
+			title_label.text = "[center]" + raw_title + "[/center]"
+		else:
+			var words: PackedStringArray = raw_title.split(" ", false)
+			if words.size() > 1 or title_placeholder:
+				var last_word: String = words[-1]
+				var first_words: String = " ".join(words.slice(0, words.size() - 1))
+				if title_placeholder:
+					last_word = "placeholder"
+					first_words = "title"
+				title_label.text = "[center][color=#%s]%s[/color] [color=#%s]%s[/color][/center]" % [hex_text, first_words, hex_accent, last_word]
+			else:
+				title_label.text = "[center][color=#%s]%s[/color][/center]" % [hex_text, raw_title]
+	_update_level_name_box_size(visible and is_active)
 
 func _animate_arrow_punch(dir: int) -> void:
 	var is_right: bool = dir > 0

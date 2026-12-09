@@ -165,14 +165,17 @@ func _setup_timer_and_ui() -> void:
 		complete_ui = complete_scene.instantiate()
 		add_child(complete_ui)
 
+var _cached_player: Node = null
+
 func _process(delta: float) -> void:
 	if is_level_completed:
 		return
 
 	if not is_timer_running:
-		var player = get_tree().get_first_node_in_group("player")
-		if is_instance_valid(player) and "velocity" in player:
-			if player.velocity.length_squared() > 1.0 or Input.is_action_just_pressed("dash") or Input.is_action_just_pressed("change_dir"):
+		if not is_instance_valid(_cached_player):
+			_cached_player = get_tree().get_first_node_in_group("player")
+		if is_instance_valid(_cached_player) and "velocity" in _cached_player:
+			if _cached_player.velocity.length_squared() > 1.0 or Input.is_action_just_pressed("dash") or Input.is_action_just_pressed("change_dir"):
 				is_timer_running = true
 
 	if is_timer_running:

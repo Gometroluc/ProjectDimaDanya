@@ -45,6 +45,7 @@ var kickflip_elapsed: float = 0.0
 var kickflip_duration: float = 0.72
 var kickflip_along_x: bool = true
 var shape_base_transforms: Dictionary = {}
+var _shape_nodes: Dictionary = {}
 
 @export var wall_bounce_multiplier: float = 0.45
 @export var is_preview: bool = false
@@ -54,7 +55,9 @@ func _ready() -> void:
 	if is_instance_valid(foreground_visuals):
 		for shape in shape_names:
 			if foreground_visuals.has_node(shape):
-				shape_base_transforms[shape] = (foreground_visuals.get_node(shape) as Node2D).transform
+				var shape_node := foreground_visuals.get_node(shape) as Node2D
+				_shape_nodes[shape] = shape_node
+				shape_base_transforms[shape] = shape_node.transform
 
 	Global.start_pos = global_position
 	Global.theme_color_changed.connect(_on_theme_color_changed)
@@ -224,8 +227,8 @@ func _update_kickflip(delta: float) -> void:
 	var perp_scale := 1.0 + 0.1 * sin(t * PI)
 
 	var active_shape_name: String = shape_names[current_shape_index]
-	if is_instance_valid(foreground_visuals) and foreground_visuals.has_node(active_shape_name):
-		var active_shape := foreground_visuals.get_node(active_shape_name) as Node2D
+	var active_shape: Node2D = _shape_nodes.get(active_shape_name)
+	if is_instance_valid(active_shape):
 		var base_xform: Transform2D = shape_base_transforms.get(active_shape_name, Transform2D.IDENTITY)
 		var local_scale := Vector2(flip_scale, perp_scale) if kickflip_along_x else Vector2(perp_scale, flip_scale)
 		active_shape.scale = base_xform.get_scale() * local_scale
@@ -235,12 +238,11 @@ func _reset_kickflip() -> void:
 		return
 	is_kickflipping = false
 	kickflip_elapsed = 0.0
-	if is_instance_valid(foreground_visuals):
-		for shape in shape_names:
-			if foreground_visuals.has_node(shape):
-				var s := foreground_visuals.get_node(shape) as Node2D
-				var base_xform: Transform2D = shape_base_transforms.get(shape, Transform2D.IDENTITY)
-				s.scale = base_xform.get_scale()
+	for shape in _shape_nodes:
+		var s: Node2D = _shape_nodes[shape]
+		if is_instance_valid(s):
+			var base_xform: Transform2D = shape_base_transforms.get(shape, Transform2D.IDENTITY)
+			s.scale = base_xform.get_scale()
 
 var landing_tween: Tween = null
 

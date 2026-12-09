@@ -394,6 +394,8 @@ func _generate_beam_mesh() -> void:
 		if is_instance_valid(ep) and ep.has_node("Shadow"):
 			ep.get_node("Shadow").visible = false
 
+var _extra_shadow_bands: Array[Polygon2D] = []
+
 func _apply_shadow_polygons(polys: Array[PackedVector2Array]) -> void:
 	if not is_instance_valid(laser_shadow):
 		return
@@ -402,18 +404,16 @@ func _apply_shadow_polygons(polys: Array[PackedVector2Array]) -> void:
 		return
 	laser_shadow.visible = true
 	laser_shadow.polygon = polys[0]
-	var existing_extras: Array[Polygon2D] = []
-	for c in laser_shadow.get_children():
-		if c is Polygon2D and c.name.begins_with("ExtraBand"):
-			existing_extras.append(c)
 	var needed = polys.size() - 1
-	while existing_extras.size() < needed:
+	while _extra_shadow_bands.size() < needed:
 		var extra = Polygon2D.new()
-		extra.name = "ExtraBand" + str(existing_extras.size() + 1)
+		extra.name = "ExtraBand" + str(_extra_shadow_bands.size() + 1)
 		laser_shadow.add_child(extra)
-		existing_extras.append(extra)
-	for idx in range(existing_extras.size()):
-		var ex = existing_extras[idx]
+		_extra_shadow_bands.append(extra)
+	for idx in range(_extra_shadow_bands.size()):
+		var ex = _extra_shadow_bands[idx]
+		if not is_instance_valid(ex):
+			continue
 		var p_idx = idx + 1
 		if p_idx < polys.size() and polys[p_idx].size() >= 3:
 			ex.polygon = polys[p_idx]

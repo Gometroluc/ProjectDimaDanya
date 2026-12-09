@@ -14,7 +14,23 @@ const MUSIC_CUTOFF_PAUSED_HZ: float = 650.0
 const SFX_BOOST_DB: float = 0.0
 
 const THEME_TRANSITION_DURATION: float = 1.5
-const THEME_STEP_INTERVAL_MS: int = 28
+const TRANSITION_COLOR_DURATION: float = 1.25
+const SCENE_FADE_DURATION: float = 0.45
+const MAIN_MENU_FADE_DURATION: float = 0.28
+const INFINITE_FADE_DURATION: float = 0.22
+const RELOAD_FADE_DURATION: float = 0.24
+const MIN_CURTAIN_HOLD_COLOR_CHANGE: float = 0.75
+const MIN_CURTAIN_HOLD_DEFAULT: float = 0.50
+const MIN_CURTAIN_HOLD_INFINITE: float = 0.12
+const MIN_CURTAIN_HOLD_RELOAD: float = 0.16
+const TITLE_PRE_DELAY: float = 0.10
+const TITLE_NUM_FADE_IN: float = 0.42
+const TITLE_TEXT_STAGGER: float = 0.10
+const TITLE_TEXT_FADE_IN: float = 0.48
+const TITLE_FADE_OUT: float = 0.38
+const TITLE_HOLD_DURATION: float = 1.05
+const TITLE_MIN_HOLD_DURATION: float = 0.65
+const PAPER_BG_COLOR: Color = Color(0.92156863, 0.9098039, 0.8784314, 1.0)
 
 const FONT_PAPER = preload("res://Fonts/FirstTimeWriting.ttf")
 const FONT_PIXEL = preload("res://Fonts/Desert 6.ttf")
@@ -366,6 +382,7 @@ var palette_overlay_swatches: Dictionary = {}
 var palette_overlay_labels: Array[Label] = []
 var palette_overlay_tween: Tween
 var is_palette_overlay_visible: bool = false
+var _palette_overlay_cached_style: String = ""
 
 const OVERLAY_SWATCH_KEYS = [
 	{"key": "bg", "label": "bg"},
@@ -515,6 +532,7 @@ func _build_palette_overlay() -> void:
 	palette_overlay_panel.add_child(margin)
 	palette_overlay_canvas.add_child(palette_overlay_panel)
 	add_child(palette_overlay_canvas)
+	_palette_overlay_cached_style = ""
 
 func _update_palette_overlay() -> void:
 	if not is_instance_valid(palette_overlay_panel):
@@ -523,11 +541,7 @@ func _update_palette_overlay() -> void:
 	var base_theme: Dictionary = themes[current_theme_idx]
 	var active_theme: Dictionary = get_theme_for_style(base_theme, current_style)
 	var is_paper: bool = (current_style == "paper")
-	var font = FONT_PAPER if is_paper else FONT_PIXEL
-	var tex_filter = Control.TEXTURE_FILTER_LINEAR if is_paper else Control.TEXTURE_FILTER_NEAREST
-	var pixel_font_size: int = 16
-
-	palette_overlay_panel.texture_filter = tex_filter
+	var style_changed_now: bool = (_palette_overlay_cached_style != current_style)
 
 	var card_bg: Color = active_theme.get("subAlt", Color("#1b1f27"))
 	var border_col: Color = active_theme.get("sub", Color("#8b97a8"))
@@ -544,37 +558,66 @@ func _update_palette_overlay() -> void:
 
 	palette_overlay_panel_style.bg_color = card_bg
 	palette_overlay_panel_style.border_color = border_col
-	palette_overlay_panel_style.set_corner_radius_all(0 if pixelated else 4)
+
+	if style_changed_now:
+		_palette_overlay_cached_style = current_style
+		var font = FONT_PAPER if is_paper else FONT_PIXEL
+		var tex_filter = Control.TEXTURE_FILTER_LINEAR if is_paper else Control.TEXTURE_FILTER_NEAREST
+		var pixel_font_size: int = 16
+		var swatch_dim: Vector2 = Vector2(14, 14) if is_paper else Vector2(10, 10)
+
+		palette_overlay_panel.texture_filter = tex_filter
+		palette_overlay_panel_style.set_corner_radius_all(0 if pixelated else 4)
+
+		palette_overlay_title.texture_filter = tex_filter
+		palette_overlay_title.add_theme_font_override("font", font)
+		palette_overlay_title.add_theme_font_size_override("font_size", 13 if is_paper else pixel_font_size)
+
+		palette_overlay_meta.texture_filter = tex_filter
+		palette_overlay_meta.add_theme_font_override("font", font)
+		palette_overlay_meta.add_theme_font_size_override("font_size", 11 if is_paper else pixel_font_size)
+
+		for key in palette_overlay_swatches.keys():
+			var entry: Dictionary = palette_overlay_swatches[key]
+			var box: PanelContainer = entry["box"]
+			box.custom_minimum_size = swatch_dim
+
+		for lbl in palette_overlay_labels:
+			lbl.texture_filter = tex_filter
+			lbl.add_theme_font_override("font", font)
+			lbl.add_theme_font_size_override("font_size", 11 if is_paper else pixel_font_size)
 
 	var display_name: String = base_theme.get("name", "unknown").replace("_", " ").to_lower()
 	palette_overlay_title.text = display_name
-	palette_overlay_title.texture_filter = tex_filter
-	palette_overlay_title.add_theme_font_override("font", font)
-	palette_overlay_title.add_theme_font_size_override("font_size", 13 if is_paper else pixel_font_size)
 	palette_overlay_title.add_theme_color_override("font_color", accent_col)
 
 	var lock_tag: String = "*" if theme_locked else ""
 	palette_overlay_meta.text = "%d/%d%s" % [current_theme_idx + 1, themes.size(), lock_tag]
-	palette_overlay_meta.texture_filter = tex_filter
-	palette_overlay_meta.add_theme_font_override("font", font)
-	palette_overlay_meta.add_theme_font_size_override("font_size", 11 if is_paper else pixel_font_size)
 	palette_overlay_meta.add_theme_color_override("font_color", text_col)
 
-	var swatch_dim: Vector2 = Vector2(14, 14) if is_paper else Vector2(10, 10)
 	for key in palette_overlay_swatches.keys():
 		var entry: Dictionary = palette_overlay_swatches[key]
 		var sb: StyleBoxFlat = entry["stylebox"]
-		var box: PanelContainer = entry["box"]
-		box.custom_minimum_size = swatch_dim
 		var swatch_col: Color = active_theme.get(key, Color.MAGENTA)
 		sb.bg_color = swatch_col
 		sb.border_color = Color(1.0, 1.0, 1.0, 0.45) if swatch_col.get_luminance() < 0.45 else Color(0.0, 0.0, 0.0, 0.45)
 
 	for lbl in palette_overlay_labels:
-		lbl.texture_filter = tex_filter
-		lbl.add_theme_font_override("font", font)
-		lbl.add_theme_font_size_override("font_size", 11 if is_paper else pixel_font_size)
 		lbl.add_theme_color_override("font_color", text_col)
+
+func _sync_custom_mouse_position(pos: Vector2) -> void:
+	if not is_instance_valid(mouse_instance):
+		return
+	if mouse_instance is Node2D or mouse_instance is Control:
+		mouse_instance.global_position = pos
+	elif mouse_instance is CanvasLayer:
+		for child in mouse_instance.get_children():
+			if child is Node2D or child is Control:
+				child.global_position = pos
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and is_instance_valid(mouse_instance):
+		_sync_custom_mouse_position(event.position)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -604,7 +647,7 @@ func _apply_display_settings() -> void:
 	if current_style == "paper":
 		if is_instance_valid(palette_canvas):
 			palette_canvas.visible = false
-		RenderingServer.set_default_clear_color(Color(0.92156863, 0.9098039, 0.8784314, 1))
+		RenderingServer.set_default_clear_color(PAPER_BG_COLOR)
 	elif current_style == "hatched":
 		if is_instance_valid(palette_canvas):
 			palette_canvas.visible = true
@@ -1180,15 +1223,22 @@ var _active_shadow_targets: Array = []
 var _mouse_start_color: Color = Color.WHITE
 var _mouse_target_color: Color = Color.WHITE
 var _lerp_mouse_color: bool = false
-var _last_theme_step_ms: int = 0
 
 var _transition_canvas: CanvasLayer
 var _transition_rect: ColorRect
+var _transition_title_box: VBoxContainer
+var _transition_num_lbl: Label
+var _transition_title_row: HBoxContainer
+var _transition_title_first_lbl: Label
+var _transition_title_last_lbl: Label
+var _transition_sfx: AudioStreamPlayer
+var _transition_color_tween: Tween
 var _scene_cache: Dictionary = {}
 var _resolved_paths_cache: Dictionary = {}
 var _level_info_cache: Dictionary = {}
 var _regex_level_num: RegEx = RegEx.create_from_string("Level(\\d+)")
 var _regex_level_title: RegEx = RegEx.create_from_string('level_title\\s*=\\s*"([^"]+)"')
+var _allow_transition_theme_pick: bool = false
 
 
 func _setup_transition_overlay() -> void:
@@ -1205,9 +1255,59 @@ func _setup_transition_overlay() -> void:
 	_transition_rect.color = Color.BLACK
 	_transition_rect.modulate.a = 0.0
 	_transition_rect.process_mode = Node.PROCESS_MODE_ALWAYS
-
 	_transition_canvas.add_child(_transition_rect)
+
+	_transition_title_box = VBoxContainer.new()
+	_transition_title_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_transition_title_box.alignment = BoxContainer.ALIGNMENT_BEGIN
+	_transition_title_box.anchors_preset = Control.PRESET_CENTER_TOP
+	_transition_title_box.anchor_left = 0.5
+	_transition_title_box.anchor_right = 0.5
+	_transition_title_box.offset_left = -110.0
+	_transition_title_box.offset_right = 110.0
+	_transition_title_box.offset_top = 38.0
+	_transition_title_box.offset_bottom = 86.0
+	_transition_title_box.visible = false
+
+	_transition_num_lbl = Label.new()
+	_transition_num_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_transition_num_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_transition_num_lbl.add_theme_color_override("font_color", Color.WHITE)
+	_transition_title_box.add_child(_transition_num_lbl)
+
+	_transition_title_row = HBoxContainer.new()
+	_transition_title_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_transition_title_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_transition_title_row.add_theme_constant_override("separation", 0)
+
+	_transition_title_first_lbl = Label.new()
+	_transition_title_first_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_transition_title_first_lbl.add_theme_color_override("font_color", Color.WHITE)
+	_transition_title_row.add_child(_transition_title_first_lbl)
+
+	_transition_title_last_lbl = Label.new()
+	_transition_title_last_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_transition_title_last_lbl.add_theme_color_override("font_color", Color.WHITE)
+	_transition_title_row.add_child(_transition_title_last_lbl)
+
+	_transition_title_box.add_child(_transition_title_row)
+	_transition_canvas.add_child(_transition_title_box)
+
+	if SFX_DASH:
+		_transition_sfx = AudioStreamPlayer.new()
+		_transition_sfx.stream = SFX_DASH
+		_transition_sfx.volume_db = -19.0
+		_transition_sfx.process_mode = Node.PROCESS_MODE_ALWAYS
+		_transition_sfx.set_meta("_sfx_boosted", true)
+		_transition_canvas.add_child(_transition_sfx)
+
 	add_child(_transition_canvas)
+
+
+func _get_transition_bg_color() -> Color:
+	if current_style == "paper":
+		return PAPER_BG_COLOR
+	return current_theme_colors.get("bg", Color.BLACK)
 
 
 func _setup_sfx_boost() -> void:
@@ -1228,10 +1328,15 @@ func _boost_existing_audio_nodes(node: Node) -> void:
 
 
 func _on_node_added(node: Node) -> void:
-	if node is CanvasLayer or node is Control:
-		if node.has_method("show_leaderboards_browser") or node.name == &"LevelCompleteUI":
+	if node is CanvasLayer:
+		if node.has_method("show_leaderboards_browser"):
 			if not _tracked_leaderboards.has(node):
 				_tracked_leaderboards.append(node)
+		return
+
+	if node.name == &"LevelCompleteUI" and node is Control:
+		if not _tracked_leaderboards.has(node):
+			_tracked_leaderboards.append(node)
 		return
 
 	if is_zero_approx(SFX_BOOST_DB):
@@ -1272,6 +1377,7 @@ func _ready():
 
 	var rect = ColorRect.new()
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rect.texture_filter = Control.TEXTURE_FILTER_NEAREST
 	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 
 	palette_shader = ShaderMaterial.new()
@@ -1344,15 +1450,16 @@ func _precache_campaign_levels() -> void:
 		if ResourceLoader.exists(lvl_path):
 			paths_to_cache.append(lvl_path)
 
+	var use_threads: bool = not OS.has_feature("web")
 	for path in paths_to_cache:
+		get_level_info(path)
 		if _scene_cache.has(path):
 			continue
-		if is_scene_transitioning:
-			while is_scene_transitioning:
-				await get_tree().process_frame
+		while is_scene_transitioning:
+			await get_tree().process_frame
 		if _scene_cache.has(path):
 			continue
-		var req_err := ResourceLoader.load_threaded_request(path, "PackedScene", true, ResourceLoader.CACHE_MODE_REUSE)
+		var req_err := ResourceLoader.load_threaded_request(path, "PackedScene", use_threads, ResourceLoader.CACHE_MODE_REUSE)
 		if req_err == OK:
 			while true:
 				if is_scene_transitioning:
@@ -1408,6 +1515,11 @@ func _get_music_muffle_state(is_paused: bool, lb_open: bool) -> int:
 func _process(_delta: float) -> void:
 	if not is_inside_tree():
 		return
+	if is_scene_transitioning and is_instance_valid(mouse_instance):
+		var vp := get_viewport()
+		if is_instance_valid(vp):
+			_sync_custom_mouse_position(vp.get_mouse_position())
+
 	var lb_open_now: bool = _is_leaderboard_open()
 	if _was_leaderboard_open and not lb_open_now and _is_on_main_menu() and get_tree().paused:
 		get_tree().paused = false
@@ -1573,6 +1685,8 @@ func set_theme_by_name(theme_name: String) -> void:
 func pick_random_theme(instant: bool = false) -> void:
 	if theme_locked:
 		return
+	if is_scene_transitioning and not _allow_transition_theme_pick:
+		return
 	if themes.size() <= 1:
 		return
 	var next_idx = randi() % themes.size()
@@ -1655,7 +1769,13 @@ func apply_theme(theme: Dictionary, instant: bool = false) -> void:
 			var target_col: Color = final_theme[key]
 			var start_col: Color = current_theme_colors.get(key, target_col)
 			if not start_col.is_equal_approx(target_col):
-				_active_theme_lerps.append([key, NEW_SHADER_PARAMS[key], start_col, target_col])
+				_active_theme_lerps.append([
+					key,
+					NEW_SHADER_PARAMS[key],
+					start_col.srgb_to_linear(),
+					target_col.srgb_to_linear(),
+					target_col
+				])
 			else:
 				current_theme_colors[key] = target_col
 
@@ -1666,20 +1786,12 @@ func apply_theme(theme: Dictionary, instant: bool = false) -> void:
 	if _active_theme_lerps.is_empty() and not _lerp_mouse_color:
 		return
 
-	_last_theme_step_ms = 0
 	color_tween = create_tween()
 	color_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	color_tween.tween_method(_step_theme_transition, 0.0, 1.0, THEME_TRANSITION_DURATION).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 
 func _step_theme_transition(progress: float) -> void:
-	if progress > 0.0 and progress < 1.0:
-		var now_ms: int = Time.get_ticks_msec()
-		if now_ms - _last_theme_step_ms < THEME_STEP_INTERVAL_MS:
-			return
-		_last_theme_step_ms = now_ms
-	else:
-		_last_theme_step_ms = Time.get_ticks_msec()
-
+	var is_final: bool = progress >= 1.0
 	var has_shader: bool = is_instance_valid(palette_shader)
 	var update_clear_col: bool = (current_style == "default" and not pixelated)
 	var has_shadows: bool = not _active_shadow_targets.is_empty()
@@ -1687,7 +1799,7 @@ func _step_theme_transition(progress: float) -> void:
 	for entry in _active_theme_lerps:
 		var color_key: String = entry[0]
 		var uniform_name: StringName = entry[1]
-		var c: Color = entry[2].lerp(entry[3], progress)
+		var c: Color = entry[4] if is_final else entry[2].lerp(entry[3], progress).linear_to_srgb()
 		current_theme_colors[color_key] = c
 		if has_shader:
 			palette_shader.set_shader_parameter(uniform_name, c)
@@ -1700,7 +1812,7 @@ func _step_theme_transition(progress: float) -> void:
 		theme_color_changed.emit(color_key, c)
 
 	if _lerp_mouse_color and is_instance_valid(mouse_instance):
-		current_mouse_color = _mouse_start_color.lerp(_mouse_target_color, progress)
+		current_mouse_color = _mouse_target_color if is_final else _mouse_start_color.lerp(_mouse_target_color, progress)
 		mouse_instance.set_cursor_color(current_mouse_color)
 
 var shadow_tilemaps: Array = []
@@ -1765,25 +1877,27 @@ func is_campaign_level_path(path: String) -> bool:
 	return false
 
 func _swap_to_packed_scene(packed_scene: PackedScene, fallback_path: String) -> void:
-	get_tree().paused = false
+	var tree := get_tree()
+	tree.paused = false
 	if packed_scene == null:
-		get_tree().change_scene_to_file(fallback_path)
-		await get_tree().process_frame
+		tree.change_scene_to_file(fallback_path)
+		await tree.process_frame
 		return
 
-	var old_scene := get_tree().current_scene
+	var root := tree.root
+	var old_scene := tree.current_scene
 	if is_instance_valid(old_scene):
+		if old_scene.get_parent() == root:
+			root.remove_child(old_scene)
 		old_scene.queue_free()
-	await get_tree().process_frame
+		await tree.process_frame
 
 	var new_scene: Node = packed_scene.instantiate()
-	await get_tree().process_frame
+	root.add_child(new_scene)
+	tree.current_scene = new_scene
+	await tree.process_frame
 
-	get_tree().root.add_child(new_scene)
-	get_tree().current_scene = new_scene
-	await get_tree().process_frame
-
-func change_scene_smooth(target_path: String, duration: float = 0.45, use_cache: bool = true, is_reload: bool = false) -> void:
+func change_scene_smooth(target_path: String, duration: float = -1.0, use_cache: bool = true, is_reload: bool = false) -> void:
 	if is_scene_transitioning:
 		return
 	is_scene_transitioning = true
@@ -1791,31 +1905,49 @@ func change_scene_smooth(target_path: String, duration: float = 0.45, use_cache:
 	if not is_instance_valid(_transition_canvas):
 		_setup_transition_overlay()
 
+	if _transition_color_tween and _transition_color_tween.is_valid():
+		_transition_color_tween.kill()
+
 	target_path = resolve_scene_path(target_path)
-	var is_campaign_level = is_campaign_level_path(target_path) and not is_reload
+	var is_main_menu: bool = target_path.ends_with("Main.tscn") or ("Scenes/Main" in target_path)
+	var is_infinite_level: bool = "Infinite" in target_path
+	var is_campaign_level: bool = is_campaign_level_path(target_path) and not is_reload
+
+	var effective_duration: float = duration
+	if is_infinite_level and not is_reload:
+		effective_duration = minf(effective_duration, INFINITE_FADE_DURATION) if duration >= 0.0 else INFINITE_FADE_DURATION
+	elif is_main_menu and not is_reload:
+		effective_duration = minf(effective_duration, MAIN_MENU_FADE_DURATION) if duration >= 0.0 else MAIN_MENU_FADE_DURATION
+	elif effective_duration < 0.0:
+		effective_duration = RELOAD_FADE_DURATION if is_reload else SCENE_FADE_DURATION
+
 	var cache_mode = ResourceLoader.CACHE_MODE_REUSE if use_cache else ResourceLoader.CACHE_MODE_IGNORE
+	var use_threads: bool = not OS.has_feature("web")
 
 	var has_cached: bool = use_cache and _scene_cache.has(target_path)
 	var threaded_started: bool = false
 	if not has_cached:
-		threaded_started = (ResourceLoader.load_threaded_request(target_path, "PackedScene", true, cache_mode) == OK)
+		threaded_started = (ResourceLoader.load_threaded_request(target_path, "PackedScene", use_threads, cache_mode) == OK)
 
+	_transition_title_box.visible = false
 	_transition_rect.mouse_filter = Control.MOUSE_FILTER_STOP
-	_transition_rect.color = current_theme_colors.get("bg", Color.BLACK)
+	_transition_rect.color = _get_transition_bg_color()
 	_transition_rect.modulate.a = 0.0
 	_transition_canvas.visible = true
 
 	var fade_in = create_tween()
 	fade_in.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	fade_in.tween_property(_transition_rect, "modulate:a", 1.0, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	fade_in.tween_property(_transition_rect, "modulate:a", 1.0, effective_duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	await fade_in.finished
+
+	var swap_start_ms: int = Time.get_ticks_msec()
 
 	var packed_scene: PackedScene = null
 	if has_cached:
 		packed_scene = _scene_cache[target_path]
 	else:
 		if not threaded_started:
-			threaded_started = (ResourceLoader.load_threaded_request(target_path, "PackedScene", true, cache_mode) == OK)
+			threaded_started = (ResourceLoader.load_threaded_request(target_path, "PackedScene", use_threads, cache_mode) == OK)
 		if threaded_started:
 			while true:
 				var status = ResourceLoader.load_threaded_get_status(target_path)
@@ -1828,124 +1960,164 @@ func change_scene_smooth(target_path: String, duration: float = 0.45, use_cache:
 					break
 		if packed_scene == null:
 			packed_scene = ResourceLoader.load(target_path, "PackedScene", cache_mode) as PackedScene
-		if packed_scene != null:
+		if packed_scene != null and use_cache:
 			_scene_cache[target_path] = packed_scene
 
+	var is_paper: bool = (current_style == "paper")
+	var old_bg: Color = _transition_rect.color
+	var old_text_color: Color = Color(0.88, 0.86, 0.90) if is_paper else current_theme_colors.get("text", Color("#e2e2dc"))
+	var old_sub_color: Color = Color("#b33939") if is_paper else current_theme_colors.get("sub", Color("#fae877"))
+
 	if is_campaign_level and not theme_locked:
+		_allow_transition_theme_pick = true
 		pick_random_theme(true)
-	_transition_rect.color = current_theme_colors.get("bg", Color.BLACK)
+		_allow_transition_theme_pick = false
+
+	var new_bg: Color = _get_transition_bg_color()
+	var new_text_color: Color = Color(0.88, 0.86, 0.90) if is_paper else current_theme_colors.get("text", Color("#e2e2dc"))
+	var new_sub_color: Color = Color("#b33939") if is_paper else current_theme_colors.get("sub", Color("#fae877"))
 
 	await _swap_to_packed_scene(packed_scene, target_path)
 
+	var bg_changed: bool = not old_bg.is_equal_approx(new_bg)
+	var old_bg_lin: Color = old_bg.srgb_to_linear()
+	var new_bg_lin: Color = new_bg.srgb_to_linear()
+
+	if bg_changed:
+		_transition_color_tween = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		_transition_color_tween.tween_method(
+			func(t: float):
+				if is_instance_valid(_transition_rect):
+					_transition_rect.color = new_bg if t >= 1.0 else old_bg_lin.lerp(new_bg_lin, t).linear_to_srgb(),
+			0.0,
+			1.0,
+			TRANSITION_COLOR_DURATION
+		).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	else:
+		_transition_rect.color = new_bg
+
+	var showed_title: bool = false
 	if is_campaign_level:
 		var info = get_level_info(target_path)
-		var lvl_num = info.get("number", "")
-		var lvl_title = info.get("title", "")
+		var lvl_num: String = info.get("number", "")
+		var lvl_title: String = info.get("title", "")
 		if not lvl_num.is_empty() or not lvl_title.is_empty():
-			var is_paper = (current_style == "paper")
+			showed_title = true
 			var font = FONT_PAPER if is_paper else FONT_PIXEL
-			var text_color = current_theme_colors.get("text", Color("#e2e2dc"))
-			var sub_color = current_theme_colors.get("sub", Color("#fae877"))
-			if is_paper:
-				text_color = Color(0.88, 0.86, 0.90)
-				sub_color = Color("#b33939")
+			var tex_filter = Control.TEXTURE_FILTER_LINEAR if is_paper else Control.TEXTURE_FILTER_NEAREST
+			var text_mat: Material = MAT_PAPER_TEXT if is_paper else null
 
-			var container = VBoxContainer.new()
-			container.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			container.alignment = BoxContainer.ALIGNMENT_CENTER
-			container.add_theme_constant_override("separation", 1 if is_paper else 0)
-			container.anchors_preset = Control.PRESET_CENTER_TOP
-			container.anchor_left = 0.5
-			container.anchor_right = 0.5
-			container.offset_left = -110.0
-			container.offset_right = 110.0
-			var base_y = 38.0
-			container.offset_top = base_y
-			container.offset_bottom = base_y + 42.0
-			container.modulate.a = 0.0
+			_transition_title_box.add_theme_constant_override("separation", 1 if is_paper else 0)
+			_transition_title_box.modulate.a = 1.0
+			_transition_title_box.offset_top = 38.0
+			_transition_title_box.offset_bottom = 86.0
 
 			if not lvl_num.is_empty():
-				var num_lbl = Label.new()
-				num_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				num_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-				num_lbl.texture_filter = Control.TEXTURE_FILTER_LINEAR if is_paper else Control.TEXTURE_FILTER_NEAREST
-				num_lbl.add_theme_font_override("font", font)
-				num_lbl.add_theme_font_size_override("font_size", 10 if is_paper else 16)
-				num_lbl.add_theme_color_override("font_color", text_color)
-				if is_paper:
-					num_lbl.material = MAT_PAPER_TEXT
-				num_lbl.text = lvl_num.to_lower()
-				container.add_child(num_lbl)
+				_transition_num_lbl.visible = true
+				_transition_num_lbl.modulate.a = 0.0
+				_transition_num_lbl.texture_filter = tex_filter
+				_transition_num_lbl.add_theme_font_override("font", font)
+				_transition_num_lbl.add_theme_font_size_override("font_size", 10 if is_paper else 16)
+				_transition_num_lbl.self_modulate = old_text_color
+				_transition_num_lbl.material = text_mat
+				_transition_num_lbl.text = lvl_num.to_lower()
+			else:
+				_transition_num_lbl.visible = false
 
-			if not lvl_title.is_empty():
-				var title_lbl = RichTextLabel.new()
-				title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				title_lbl.bbcode_enabled = true
-				title_lbl.fit_content = true
-				title_lbl.scroll_active = false
-				title_lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
-				title_lbl.texture_filter = Control.TEXTURE_FILTER_LINEAR if is_paper else Control.TEXTURE_FILTER_NEAREST
-				title_lbl.add_theme_font_override("normal_font", font)
-				title_lbl.add_theme_font_size_override("normal_font_size", 13 if is_paper else 16)
-				if is_paper:
-					title_lbl.material = MAT_PAPER_TEXT
-				var hex_text = text_color.to_html(false)
-				var hex_sub = sub_color.to_html(false)
-				var raw_title = lvl_title.strip_edges().to_lower()
-				var words = raw_title.split(" ", false)
+			var raw_title: String = lvl_title.strip_edges().to_lower()
+			if not raw_title.is_empty():
+				var words: PackedStringArray = raw_title.split(" ", false)
+				_transition_title_row.modulate.a = 0.0
+				_transition_title_first_lbl.visible = true
+				_transition_title_first_lbl.texture_filter = tex_filter
+				_transition_title_first_lbl.add_theme_font_override("font", font)
+				_transition_title_first_lbl.add_theme_font_size_override("font_size", 13 if is_paper else 16)
+				_transition_title_first_lbl.self_modulate = old_text_color
+				_transition_title_first_lbl.material = text_mat
+
 				if words.size() <= 1:
-					title_lbl.text = "[center][color=#%s]%s[/color][/center]" % [hex_text, raw_title]
+					_transition_title_first_lbl.text = raw_title
+					_transition_title_last_lbl.visible = false
 				else:
-					var last_word = words[-1]
-					var first_words = " ".join(words.slice(0, words.size() - 1))
-					title_lbl.text = "[center][color=#%s]%s[/color] [color=#%s]%s[/color][/center]" % [hex_text, first_words, hex_sub, last_word]
-				container.add_child(title_lbl)
+					_transition_title_first_lbl.text = " ".join(words.slice(0, words.size() - 1)) + " "
+					_transition_title_last_lbl.visible = true
+					_transition_title_last_lbl.texture_filter = tex_filter
+					_transition_title_last_lbl.add_theme_font_override("font", font)
+					_transition_title_last_lbl.add_theme_font_size_override("font_size", 13 if is_paper else 16)
+					_transition_title_last_lbl.self_modulate = old_sub_color
+					_transition_title_last_lbl.material = text_mat
+					_transition_title_last_lbl.text = words[-1]
+			else:
+				_transition_title_first_lbl.visible = false
+				_transition_title_last_lbl.visible = false
 
-			_transition_canvas.add_child(container)
+			if TITLE_PRE_DELAY > 0.0:
+				await get_tree().create_timer(TITLE_PRE_DELAY, true).timeout
 
-			if SFX_DASH:
-				var snd = AudioStreamPlayer.new()
-				snd.stream = SFX_DASH
-				snd.pitch_scale = randf_range(1.65, 1.85)
-				snd.volume_db = -19.0
-				snd.set_meta("_sfx_boosted", true)
-				_transition_canvas.add_child(snd)
-				snd.play()
-				snd.finished.connect(snd.queue_free)
+			_transition_title_box.visible = true
 
-			container.position.y = base_y - 3.0
+			if is_instance_valid(_transition_sfx):
+				_transition_sfx.pitch_scale = randf_range(1.65, 1.85)
+				_transition_sfx.play()
+
+			if bg_changed:
+				var text_tw = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+				text_tw.set_parallel(true)
+				text_tw.set_trans(Tween.TRANS_SINE)
+				text_tw.set_ease(Tween.EASE_IN_OUT)
+				if _transition_num_lbl.visible:
+					text_tw.tween_property(_transition_num_lbl, "self_modulate", new_text_color, TRANSITION_COLOR_DURATION)
+				if _transition_title_first_lbl.visible:
+					text_tw.tween_property(_transition_title_first_lbl, "self_modulate", new_text_color, TRANSITION_COLOR_DURATION)
+				if _transition_title_last_lbl.visible:
+					text_tw.tween_property(_transition_title_last_lbl, "self_modulate", new_sub_color, TRANSITION_COLOR_DURATION)
+
 			var tw_in = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-			tw_in.set_parallel(true).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-			tw_in.tween_property(container, "modulate:a", 1.0, 0.30)
-			tw_in.tween_property(container, "position:y", base_y, 0.30)
+			tw_in.set_parallel(true)
+			if _transition_num_lbl.visible:
+				tw_in.tween_property(_transition_num_lbl, "modulate:a", 1.0, TITLE_NUM_FADE_IN).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			if _transition_title_first_lbl.visible:
+				var stagger: float = TITLE_TEXT_STAGGER if _transition_num_lbl.visible else 0.0
+				tw_in.tween_property(_transition_title_row, "modulate:a", 1.0, TITLE_TEXT_FADE_IN).set_delay(stagger).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 			await tw_in.finished
 
-			var total_wait_time = 0.65
+			var wait_for_release = Input.is_anything_pressed()
 			var elapsed = 0.0
-			while elapsed < total_wait_time:
+			while elapsed < TITLE_HOLD_DURATION:
 				await get_tree().process_frame
 				elapsed += get_process_delta_time()
-				if Input.is_anything_pressed():
+				if wait_for_release:
+					if not Input.is_anything_pressed():
+						wait_for_release = false
+				elif elapsed >= TITLE_MIN_HOLD_DURATION and Input.is_anything_pressed():
 					break
 
-			if is_instance_valid(container):
-				var tw_out = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-				tw_out.set_parallel(true).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
-				tw_out.tween_property(container, "modulate:a", 0.0, 0.25)
-				tw_out.tween_property(container, "position:y", base_y + 2.0, 0.25)
-				await tw_out.finished
-				container.queue_free()
+			var tw_out = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+			tw_out.set_parallel(true)
+			if _transition_num_lbl.visible:
+				tw_out.tween_property(_transition_num_lbl, "modulate:a", 0.0, TITLE_FADE_OUT).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			if _transition_title_first_lbl.visible:
+				tw_out.tween_property(_transition_title_row, "modulate:a", 0.0, TITLE_FADE_OUT).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			await tw_out.finished
+			_transition_title_box.visible = false
 
-	var fade_out = create_tween()
-	fade_out.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	fade_out.tween_property(_transition_rect, "modulate:a", 0.0, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	await fade_out.finished
+	if not showed_title and not is_main_menu:
+		var swap_elapsed: float = float(Time.get_ticks_msec() - swap_start_ms) / 1000.0
+		var target_hold: float = MIN_CURTAIN_HOLD_RELOAD if is_reload else (MIN_CURTAIN_HOLD_INFINITE if is_infinite_level else (MIN_CURTAIN_HOLD_COLOR_CHANGE if bg_changed else MIN_CURTAIN_HOLD_DEFAULT))
+		var remaining_hold: float = maxf(0.0, target_hold - swap_elapsed)
+		if remaining_hold > 0.0:
+			await get_tree().create_timer(remaining_hold, true).timeout
 
 	_transition_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var fade_out = create_tween()
+	fade_out.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	fade_out.tween_property(_transition_rect, "modulate:a", 0.0, effective_duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	await fade_out.finished
+
 	_transition_canvas.visible = false
 	is_scene_transitioning = false
 
-func reload_scene_smooth(duration: float = 0.25) -> void:
+func reload_scene_smooth(duration: float = RELOAD_FADE_DURATION) -> void:
 	var curr_scene = get_tree().current_scene
 	var curr_path = curr_scene.scene_file_path if is_instance_valid(curr_scene) else level_path
 	if not curr_path.is_empty():
@@ -1959,7 +2131,7 @@ func reload_scene_smooth(duration: float = 0.25) -> void:
 		_setup_transition_overlay()
 
 	_transition_rect.mouse_filter = Control.MOUSE_FILTER_STOP
-	_transition_rect.color = current_theme_colors.get("bg", Color.BLACK)
+	_transition_rect.color = _get_transition_bg_color()
 	_transition_rect.modulate.a = 0.0
 	_transition_canvas.visible = true
 
@@ -1968,23 +2140,29 @@ func reload_scene_smooth(duration: float = 0.25) -> void:
 	fade_in.tween_property(_transition_rect, "modulate:a", 1.0, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	await fade_in.finished
 
+	var swap_start_ms: int = Time.get_ticks_msec()
 	get_tree().paused = false
 	get_tree().reload_current_scene()
 
 	await get_tree().process_frame
 
-	_transition_rect.color = current_theme_colors.get("bg", Color.BLACK)
+	var swap_elapsed: float = float(Time.get_ticks_msec() - swap_start_ms) / 1000.0
+	var remaining_hold: float = maxf(0.0, MIN_CURTAIN_HOLD_RELOAD - swap_elapsed)
+	if remaining_hold > 0.0:
+		await get_tree().create_timer(remaining_hold, true).timeout
+
+	_transition_rect.color = _get_transition_bg_color()
+	_transition_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	var fade_out = create_tween()
 	fade_out.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	fade_out.tween_property(_transition_rect, "modulate:a", 0.0, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	await fade_out.finished
 
-	_transition_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_transition_canvas.visible = false
 	is_scene_transitioning = false
 
-func play_level_start_transition(duration: float = 0.45) -> void:
+func play_level_start_transition(duration: float = SCENE_FADE_DURATION) -> void:
 	if is_scene_transitioning:
 		return
 	is_scene_transitioning = true
@@ -1992,8 +2170,8 @@ func play_level_start_transition(duration: float = 0.45) -> void:
 	if not is_instance_valid(_transition_canvas):
 		_setup_transition_overlay()
 
-	_transition_rect.mouse_filter = Control.MOUSE_FILTER_STOP
-	_transition_rect.color = current_theme_colors.get("bg", Color.BLACK)
+	_transition_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_transition_rect.color = _get_transition_bg_color()
 	_transition_rect.modulate.a = 1.0
 	_transition_canvas.visible = true
 
@@ -2004,7 +2182,6 @@ func play_level_start_transition(duration: float = 0.45) -> void:
 	fade_out.tween_property(_transition_rect, "modulate:a", 0.0, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	await fade_out.finished
 
-	_transition_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_transition_canvas.visible = false
 	is_scene_transitioning = false
 
@@ -2037,13 +2214,17 @@ func get_level_info(path: String) -> Dictionary:
 	}
 	if known_titles.has(path):
 		title_str = known_titles[path]
-	elif FileAccess.file_exists(path):
-		var f = FileAccess.open(path, FileAccess.READ)
-		if f:
-			var content = f.get_as_text()
-			var m_title = _regex_level_title.search(content)
-			if m_title:
-				title_str = m_title.get_string(1)
+	else:
+		var curr := get_tree().current_scene if is_inside_tree() else null
+		if is_instance_valid(curr) and curr.scene_file_path == path and "level_title" in curr:
+			title_str = String(curr.get("level_title"))
+		elif FileAccess.file_exists(path):
+			var f = FileAccess.open(path, FileAccess.READ)
+			if f:
+				var content = f.get_as_text()
+				var m_title = _regex_level_title.search(content)
+				if m_title:
+					title_str = m_title.get_string(1)
 
 	var result := {
 		"number": num_str,

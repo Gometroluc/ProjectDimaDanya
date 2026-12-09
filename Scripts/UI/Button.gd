@@ -14,7 +14,11 @@ var tween: Tween
 @export var corner_radius: float = 4.0
 @export var corner_segments: int = 4
 @export var enable_slide: bool = false
-@export var spinning_edges: bool = false
+@export var spinning_edges: bool = false:
+	set(val):
+		spinning_edges = val
+		if is_inside_tree():
+			set_process(spinning_edges)
 @export var wave_amplitude: float = 1.4
 @export var wave_length: float = 7.5
 @export var wave_speed: float = 3.5
@@ -54,6 +58,7 @@ func _ready() -> void:
 	button_up.connect(_on_button_up)
 
 	_rebuild_geometry()
+	set_process(spinning_edges)
 
 	var global_node = get_node_or_null("/root/Global")
 	if is_instance_valid(global_node):
@@ -340,9 +345,11 @@ func _process(delta: float) -> void:
 	if spinning_edges and is_visible_in_tree():
 		wave_phase = fmod(wave_phase + wave_speed * delta, TAU)
 		_rebuild_geometry()
+	set_process(spinning_edges)
 
 func _on_resized() -> void:
 	_rebuild_geometry()
+	set_process(spinning_edges)
 
 func _on_mouse_entered() -> void:
 	var global_node = get_node_or_null("/root/Global")

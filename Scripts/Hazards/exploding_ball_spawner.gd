@@ -130,17 +130,20 @@ func _process(_delta: float) -> void:
 	if trigger_only_on_player_radius:
 		_check_player_trigger_zone()
 
+var _cached_player: Node2D = null
+
 func _check_player_trigger_zone() -> void:
-	var player = get_tree().get_first_node_in_group("player")
-	if not is_instance_valid(player):
+	if not is_instance_valid(_cached_player):
+		_cached_player = get_tree().get_first_node_in_group("player")
+	if not is_instance_valid(_cached_player):
 		player_was_inside_zone = false
 		return
-	if "dead" in player and player.dead:
+	if "dead" in _cached_player and _cached_player.dead:
 		player_was_inside_zone = false
 		_cancel_trigger_delay()
 		return
 	var target_pos = get_target_position()
-	var is_inside = target_pos.distance_to(player.global_position) <= trigger_radius
+	var is_inside = target_pos.distance_to(_cached_player.global_position) <= trigger_radius
 	if is_inside and not player_was_inside_zone:
 		player_was_inside_zone = true
 		if not is_trigger_pending:

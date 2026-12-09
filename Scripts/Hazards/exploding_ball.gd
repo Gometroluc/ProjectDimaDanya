@@ -555,15 +555,18 @@ func play_bounce_sound(volume_db: float = -1.0, pitch: float = 0.42) -> void:
 		sound.play()
 		sound.finished.connect(sound.queue_free)
 
+var _cached_player: Node2D = null
+
 func _process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		queue_redraw()
 		return
 	
 	if is_waiting_for_radius_trigger:
-		var player = get_tree().get_first_node_in_group("player")
-		if is_instance_valid(player) and not ("dead" in player and player.dead):
-			if global_position.distance_to(player.global_position) <= trigger_radius:
+		if not is_instance_valid(_cached_player):
+			_cached_player = get_tree().get_first_node_in_group("player")
+		if is_instance_valid(_cached_player) and not ("dead" in _cached_player and _cached_player.dead):
+			if global_position.distance_to(_cached_player.global_position) <= trigger_radius:
 				is_waiting_for_radius_trigger = false
 				if trigger_delay > 0.0:
 					if trigger_delay_tween and trigger_delay_tween.is_valid():

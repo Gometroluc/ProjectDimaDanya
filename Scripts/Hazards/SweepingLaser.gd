@@ -421,9 +421,8 @@ func _generate_beam_mesh() -> void:
 		var progress = clampf(vibration_timer / vibration_duration, 0.0, 1.0)
 		decay = pow(1.0 - progress, 1.8) * vibration_amplitude
 
-	var global_node = get_node_or_null("/root/Global")
-	var is_paper = is_instance_valid(global_node) and "current_style" in global_node and global_node.current_style == "paper"
-	var is_hatch = is_instance_valid(global_node) and ((global_node.current_style == "hatched") or (global_node.has_method("is_hatch_theme") and global_node.is_hatch_theme()))
+	var is_paper = is_instance_valid(Global) and Global.current_style == "paper"
+	var is_hatch = is_instance_valid(Global) and ((Global.current_style == "hatched") or (Global.has_method("is_hatch_theme") and Global.is_hatch_theme()))
 
 	var pts = PackedVector2Array()
 	for s in range(segments + 1):
@@ -482,6 +481,8 @@ func _generate_beam_mesh() -> void:
 
 	_apply_shadow_polygons(merged)
 
+var _extra_shadow_bands: Array[Polygon2D] = []
+
 func _apply_shadow_polygons(polys: Array[PackedVector2Array]) -> void:
 	if not is_instance_valid(laser_shadow):
 		return
@@ -490,21 +491,25 @@ func _apply_shadow_polygons(polys: Array[PackedVector2Array]) -> void:
 		return
 	laser_shadow.visible = true
 	laser_shadow.polygon = polys[0]
-	for c in laser_shadow.get_children():
-		if c.name.begins_with("ExtraHatchBand"):
-			c.visible = false
-	for i in range(1, polys.size()):
-		var extra_name = "ExtraHatchBand" + str(i)
-		var extra = laser_shadow.get_node_or_null(extra_name) as Polygon2D
+	var needed = polys.size() - 1
+	while _extra_shadow_bands.size() < needed:
+		var extra = Polygon2D.new()
+		extra.name = "ExtraHatchBand" + str(_extra_shadow_bands.size() + 1)
+		laser_shadow.add_child(extra)
+		_extra_shadow_bands.append(extra)
+	for i in range(_extra_shadow_bands.size()):
+		var extra = _extra_shadow_bands[i]
 		if not is_instance_valid(extra):
-			extra = Polygon2D.new()
-			extra.name = extra_name
-			laser_shadow.add_child(extra)
-		extra.visible = true
-		extra.polygon = polys[i]
-		extra.color = laser_shadow.color
-		extra.material = laser_shadow.material
-		extra.modulate = laser_shadow.modulate
+			continue
+		var p_idx = i + 1
+		if p_idx < polys.size() and polys[p_idx].size() >= 3:
+			extra.visible = true
+			extra.polygon = polys[p_idx]
+			extra.color = laser_shadow.color
+			extra.material = laser_shadow.material
+			extra.modulate = laser_shadow.modulate
+		else:
+			extra.visible = false
 
 func _physics_process(_delta: float) -> void:
 	if Engine.is_editor_hint():

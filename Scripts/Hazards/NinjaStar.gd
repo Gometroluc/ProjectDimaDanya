@@ -228,6 +228,9 @@ func update_style(style: String = "") -> void:
 			shadow_poly.material = null
 		shadow_poly.color = shadow_col
 
+var _cached_player: Node2D = null
+var _cached_cam: Camera2D = null
+
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
@@ -242,21 +245,23 @@ func _physics_process(delta: float) -> void:
 	if is_instance_valid(shadow_poly):
 		shadow_poly.rotation = spin_angle
 		shadow_poly.position = Vector2(3.0, 3.0)
-	var tree = get_tree()
-	if is_instance_valid(tree):
-		var player = tree.get_first_node_in_group("player")
-		if is_instance_valid(player):
-			_check_player_proximity(player)
+	if not is_instance_valid(_cached_player):
+		var tree = get_tree()
+		if is_instance_valid(tree):
+			_cached_player = tree.get_first_node_in_group("player")
+	if is_instance_valid(_cached_player):
+		_check_player_proximity(_cached_player)
 	lifetime += delta
 	if lifetime >= max_lifetime:
 		disappear(0.18)
 	elif lifetime > 0.6:
-		var cam = get_viewport().get_camera_2d() if is_instance_valid(get_viewport()) else null
-		if is_instance_valid(cam):
-			var center = cam.get_screen_center_position()
+		if not is_instance_valid(_cached_cam):
+			_cached_cam = get_viewport().get_camera_2d() if is_instance_valid(get_viewport()) else null
+		if is_instance_valid(_cached_cam):
+			var center = _cached_cam.get_screen_center_position()
 			var vp_size = get_viewport_rect().size if is_instance_valid(get_viewport()) else Vector2(256.0, 144.0)
-			if cam.zoom.x > 0.0 and cam.zoom.y > 0.0:
-				vp_size = Vector2(vp_size.x / cam.zoom.x, vp_size.y / cam.zoom.y)
+			if _cached_cam.zoom.x > 0.0 and _cached_cam.zoom.y > 0.0:
+				vp_size = Vector2(vp_size.x / _cached_cam.zoom.x, vp_size.y / _cached_cam.zoom.y)
 			var half_w = vp_size.x * 0.5 + 8.0
 			var half_h = vp_size.y * 0.5 + 8.0
 			if absf(global_position.x - center.x) > half_w or absf(global_position.y - center.y) > half_h:

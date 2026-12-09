@@ -8,6 +8,8 @@ extends Node2D
 var hatch_mat: ShaderMaterial = null
 var original_polygons: Dictionary = {}
 var shadow_canvas: CanvasLayer = null
+var _shadow_items: Array[Dictionary] = []
+var _fg_vis: Node = null
 
 func _get_or_create_hatch_mat() -> ShaderMaterial:
 	if hatch_mat == null:
@@ -47,6 +49,11 @@ func _ready():
 	for shadow in get_children():
 		if shadow is Polygon2D:
 			original_polygons[shadow.name] = shadow.polygon.duplicate()
+			_shadow_items.append({
+				"shadow": shadow,
+				"shape_name": shadow.name.replace("Shadow", ""),
+				"is_dir_tri": shadow.name == "DirectionTriangleShadow"
+			})
 
 	var parent_node = get_parent()
 	if parent_node:
@@ -126,13 +133,14 @@ func _update_cached_col_tilemaps() -> void:
 
 func update_shadows(offset, delta: float) -> void:
 	if not is_instance_valid(player) or not player.is_visible_in_tree():
-		if is_instance_valid(shadow_canvas):
+		if is_instance_valid(shadow_canvas) and shadow_canvas.visible:
 			shadow_canvas.visible = false
-		for shadow in get_children():
-			if shadow is CanvasItem:
-				shadow.visible = false
+		for item in _shadow_items:
+			var s: Polygon2D = item["shadow"]
+			if is_instance_valid(s) and s.visible:
+				s.visible = false
 		return
-	if is_instance_valid(shadow_canvas):
+	if is_instance_valid(shadow_canvas) and not shadow_canvas.visible:
 		shadow_canvas.visible = true
 	var global_node = Global
 	var is_hatch = is_instance_valid(global_node) and global_node.has_method("is_hatch_theme") and global_node.is_hatch_theme()
@@ -141,14 +149,19 @@ func update_shadows(offset, delta: float) -> void:
 	if cached_col_tilemaps.is_empty() or not is_instance_valid(cached_col_tilemaps[0]):
 		_update_cached_col_tilemaps()
 	var j_scale = player.jump_scale if ("jump_scale" in player and player.jump_scale > 0.001) else 1.0
-	var fg_vis = player.foreground_visuals if ("foreground_visuals" in player and is_instance_valid(player.foreground_visuals)) else player.get_node_or_null("PlayerCanvas/ForegroundVisuals")
+	if not is_instance_valid(_fg_vis):
+		_fg_vis = player.foreground_visuals if ("foreground_visuals" in player and is_instance_valid(player.foreground_visuals)) else player.get_node_or_null("PlayerCanvas/ForegroundVisuals")
 
-	for shadow in get_children():
-		if not (shadow is Polygon2D):
+	for item in _shadow_items:
+		var shadow: Polygon2D = item["shadow"]
+		if not is_instance_valid(shadow):
 			continue
-		var shape_name = shadow.name.replace("Shadow", "")
-		var shape_node = fg_vis.get_node_or_null(shape_name) if is_instance_valid(fg_vis) else null
+		var shape_node: Polygon2D = item.get("shape_node")
+		if not is_instance_valid(shape_node) and is_instance_valid(_fg_vis):
+			shape_node = _fg_vis.get_node_or_null(item["shape_name"])
+			item["shape_node"] = shape_node
 		if shape_node and shape_node.visible:
+			var is_dir_tri: bool = item["is_dir_tri"]
 			shadow.visible = true
 			shadow.global_rotation = shape_node.global_rotation
 			if j_scale > 1.001:
@@ -157,7 +170,7 @@ func update_shadows(offset, delta: float) -> void:
 				shadow.global_scale = shape_node.global_scale
 			
 			var base_pos = player.to_global(player.visuals.position)
-			if shape_name == "DirectionTriangle":
+			if is_dir_tri:
 				base_pos += Vector2(40, 0).rotated(player.visuals.global_rotation) * player.global_scale
 			
 			var final_pos = base_pos + offset
