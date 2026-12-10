@@ -55,6 +55,10 @@ offset_top = -72.0
 offset_right = -128.0
 offset_bottom = -72.0
 
+[node name="Portal" parent="Environment" unique_id=741098231 instance=ExtResource("11_rjmbd")]
+position = Vector2(79, 39)
+next_level_path = "uid://5qdqf5ckdqox"
+
 [node name="Hazards" type="Node2D" parent="." unique_id=1021270476]
 
 [node name="Lava" parent="Hazards" unique_id=1438139418 instance=ExtResource("9_6djp8")]
@@ -77,10 +81,7 @@ beam_width = 1.5
 
 [node name="JumpPad" parent="Pads" unique_id=134614378 instance=ExtResource("10_daitc")]
 position = Vector2(-114, -9)
-
-[node name="Portal" parent="." unique_id=741098231 instance=ExtResource("11_rjmbd")]
-position = Vector2(-50, 39)
-next_level_path = "uid://5qdqf5ckdqox"
+vanish_on_use = false
 
 [node name="Player" parent="." unique_id=129384756 instance=ExtResource("12_by6tp")]
 position = Vector2(-221, -40.000004)

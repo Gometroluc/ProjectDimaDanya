@@ -55,6 +55,10 @@ offset_top = -72.0
 offset_right = -128.0
 offset_bottom = -72.0
 
+[node name="Portal" parent="Environment" unique_id=741098231 instance=ExtResource("12_fhart")]
+position = Vector2(-100, 48)
+next_level_path = "uid://b1yv0nrrlmkox"
+
 [node name="Hazards" type="Node2D" parent="." unique_id=1021270476]
 
 [node name="Lava" parent="Hazards" unique_id=1438139418 instance=ExtResource("8_c8lva")]
@@ -89,10 +93,6 @@ vanish_on_use = false
 position = Vector2(-111.000015, -42.00001)
 rotation = -2.6179938
 vanish_on_use = false
-
-[node name="Portal" parent="." unique_id=741098231 instance=ExtResource("12_fhart")]
-position = Vector2(-229, 48)
-next_level_path = "uid://b1yv0nrrlmkox"
 
 [node name="Player" parent="." unique_id=129384756 instance=ExtResource("13_5miye")]
 position = Vector2(-230, -47)
