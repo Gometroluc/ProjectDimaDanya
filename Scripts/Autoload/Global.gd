@@ -233,6 +233,9 @@ func pick_next_shape_for_level(scene_path: String = "") -> void:
 	last_level_scene_path = scene_path
 	current_shape_index = (current_shape_index + 1 + (randi() % 3)) % 4
 
+func get_current_theme() -> Dictionary:
+	return themes[clampi(current_theme_idx, 0, themes.size() - 1)]
+
 func get_theme_for_style(theme: Dictionary, _style: String) -> Dictionary:
 	if _style == "default":
 		return theme
@@ -318,7 +321,7 @@ func set_style(new_style: String, smooth: bool = true) -> void:
 	var mat = ShaderMaterial.new()
 	mat.shader = SHADER_STYLE_TRANSITION
 
-	var target_theme = get_theme_for_style(themes[current_theme_idx], new_style)
+	var target_theme = get_theme_for_style(get_current_theme(), new_style)
 	var w_col = Color(0.12, 0.12, 0.12, 1.0)
 	var e_col = Color.WHITE
 	if new_style == "paper":
@@ -370,7 +373,7 @@ func _apply_style_immediate(new_style: String) -> void:
 		hatch_theme_changed.emit(do_hatch)
 	style_changed.emit(current_style)
 	pixelated_changed.emit(pixelated)
-	apply_theme(themes[current_theme_idx])
+	apply_theme(get_current_theme())
 
 var palette_overlay_canvas: CanvasLayer
 var palette_overlay_panel: PanelContainer
@@ -538,7 +541,7 @@ func _update_palette_overlay() -> void:
 	if not is_instance_valid(palette_overlay_panel):
 		return
 
-	var base_theme: Dictionary = themes[current_theme_idx]
+	var base_theme: Dictionary = get_current_theme()
 	var active_theme: Dictionary = get_theme_for_style(base_theme, current_style)
 	var is_paper: bool = (current_style == "paper")
 	var style_changed_now: bool = (_palette_overlay_cached_style != current_style)
@@ -733,12 +736,12 @@ var themes = [
 	},
 	{
 		"name": "bingsu",
-		"bg": Color("#cbbac0"),
-		"main": Color("#694652"),
-		"caret": Color("#9e1946"),
+		"bg": Color("#b3a4a8"),
+		"main": Color("#6b535d"),
+		"caret": Color("#f0edf0"),
 		"sub": Color("#7d6870"),
-		"subAlt": Color("#b8a4ab"),
-		"text": Color("#291d21"),
+		"subAlt": Color("#360a1c"),
+		"text": Color("#ffffff"),
 		"error": Color("#b81d38"),
 		"errorExtra": Color("#6e1122"),
 		"colorfulError": Color("#b81d38"),
@@ -760,15 +763,15 @@ var themes = [
 	{
 		"name": "chaos_theory",
 		"bg": Color("#131121"),
-		"main": Color("#f56cd0"),
-		"caret": Color("#dce6f2"),
+		"main": Color("#e3eaf2"),
+		"caret": Color("#f76dd2"),
 		"sub": Color("#636a8a"),
-		"subAlt": Color("#1d1a30"),
-		"text": Color("#e4ebf2"),
-		"error": Color("#ff3b5c"),
-		"errorExtra": Color("#a3243b"),
-		"colorfulError": Color("#ff5869"),
-		"colorfulErrorExtra": Color("#a3243b")
+		"subAlt": Color("#4d1826"),
+		"text": Color("#ffffff"),
+		"error": Color("#f76dd2"),
+		"errorExtra": Color("#ba364a"),
+		"colorfulError": Color("#f76dd2"),
+		"colorfulErrorExtra": Color("#ba364a")
 	},
 	{
 		"name": "dino",
@@ -811,16 +814,16 @@ var themes = [
 	},
 	{
 		"name": "ez_mode",
-		"bg": Color("#0062bd"),
-		"main": Color("#ff66d9"),
-		"caret": Color("#ffe659"),
-		"sub": Color("#369eff"),
-		"subAlt": Color("#004f99"),
+		"bg": Color("#0068c6"),
+		"main": Color("#fa62d5"),
+		"caret": Color("#fa62d5"),
+		"sub": Color("#138bf7"),
+		"subAlt": Color("#005bac"),
 		"text": Color("#ffffff"),
-		"error": Color("#e62958"),
-		"errorExtra": Color("#8c1438"),
-		"colorfulError": Color("#4ee858"),
-		"colorfulErrorExtra": Color("#2b9e33")
+		"error": Color("#fa62d5"),
+		"errorExtra": Color("#4ddb47"),
+		"colorfulError": Color("#4ddb47"),
+		"colorfulErrorExtra": Color("#42ba3b")
 	},
 	{
 		"name": "fleuriste",
@@ -877,7 +880,7 @@ var themes = [
 	{
 		"name": "joker",
 		"bg": Color("#190d24"),
-		"main": Color("#9be31e"),
+		"main": Color("#88f200"),
 		"caret": Color("#c5ff52"),
 		"sub": Color("#8a68bd"),
 		"subAlt": Color("#12081b"),
@@ -889,16 +892,16 @@ var themes = [
 	},
 	{
 		"name": "laser",
-		"bg": Color("#1b1438"),
-		"main": Color("#00c8de"),
-		"caret": Color("#d9ff3b"),
+		"bg": Color("#1b1638"),
+		"main": Color("#00b8cc"),
+		"caret": Color("#66f2ff"),
 		"sub": Color("#5c4da1"),
-		"subAlt": Color("#120d26"),
-		"text": Color("#e1ecef"),
-		"error": Color("#e61960"),
-		"errorExtra": Color("#870d3b"),
-		"colorfulError": Color("#e61960"),
-		"colorfulErrorExtra": Color("#870d3b")
+		"subAlt": Color("#4d1330"),
+		"text": Color("#66f2ff"),
+		"error": Color("#b8f000"),
+		"errorExtra": Color("#b81d4e"),
+		"colorfulError": Color("#b8f000"),
+		"colorfulErrorExtra": Color("#b81d4e")
 	},
 	{
 		"name": "lilac_mist",
@@ -967,81 +970,81 @@ var themes = [
 	},
 	{
 		"name": "miami",
-		"bg": Color("#300e1e"),
-		"main": Color("#0ce3dc"),
-		"caret": Color("#9efad0"),
-		"sub": Color("#9e2f54"),
-		"subAlt": Color("#210914"),
-		"text": Color("#f5eef1"),
-		"error": Color("#ffd93d"),
-		"errorExtra": Color("#ff4d88"),
-		"colorfulError": Color("#ffd93d"),
-		"colorfulErrorExtra": Color("#ff4d88")
+		"bg": Color("#240b16"),
+		"main": Color("#9efad0"),
+		"caret": Color("#00d9d9"),
+		"sub": Color("#9c2850"),
+		"subAlt": Color("#5c1934"),
+		"text": Color("#ffffff"),
+		"error": Color("#ffe97d"),
+		"errorExtra": Color("#ed477e"),
+		"colorfulError": Color("#ffe97d"),
+		"colorfulErrorExtra": Color("#ed477e")
 	},
 	{
 		"name": "miami_nights",
-		"bg": Color("#16161a"),
-		"main": Color("#ff75b5"),
-		"caret": Color("#5ce6ed"),
-		"sub": Color("#46aeb5"),
-		"subAlt": Color("#0d0d10"),
+		"bg": Color("#18181c"),
+		"main": Color("#ff6eb4"),
+		"caret": Color("#3ce8f5"),
+		"sub": Color("#47bac0"),
+		"subAlt": Color("#0f0f12"),
 		"text": Color("#ffffff"),
-		"error": Color("#ffcf48"),
-		"errorExtra": Color("#a63268"),
-		"colorfulError": Color("#ffcf48"),
-		"colorfulErrorExtra": Color("#a63268")
+		"error": Color("#ffe066"),
+		"errorExtra": Color("#8f2459"),
+		"colorfulError": Color("#ffe066"),
+		"colorfulErrorExtra": Color("#8f2459")
 	},
 	{
 		"name": "night_runner",
-		"bg": Color("#131424"),
-		"main": Color("#ffd23f"),
-		"caret": Color("#48e5ff"),
-		"sub": Color("#5d5499"),
-		"subAlt": Color("#0b0c17"),
-		"text": Color("#f2f2f7"),
-		"error": Color("#ff335f"),
-		"errorExtra": Color("#991738"),
-		"colorfulError": Color("#ff335f"),
-		"colorfulErrorExtra": Color("#991738")
+		"bg": Color("#212126"),
+		"main": Color("#feff04"),
+		"caret": Color("#feff04"),
+		"sub": Color("#5c4a9c"),
+		"subAlt": Color("#121216"),
+		"text": Color("#ffffff"),
+		"error": Color("#da3333"),
+		"errorExtra": Color("#6842b0"),
+		"colorfulError": Color("#da3333"),
+		"colorfulErrorExtra": Color("#6842b0")
 	},
 	{
 		"name": "red_samurai",
-		"bg": Color("#26080c"),
-		"main": Color("#deb57e"),
-		"caret": Color("#f5dec0"),
+		"bg": Color("#21080b"),
+		"main": Color("#e3caa6"),
+		"caret": Color("#d9b27c"),
 		"sub": Color("#752d37"),
-		"subAlt": Color("#190407"),
-		"text": Color("#eae2d8"),
-		"error": Color("#ff4733"),
-		"errorExtra": Color("#d98a2b"),
-		"colorfulError": Color("#38c2db"),
-		"colorfulErrorExtra": Color("#8c222e")
+		"subAlt": Color("#170507"),
+		"text": Color("#ffffff"),
+		"error": Color("#1cc0eb"),
+		"errorExtra": Color("#8f2330"),
+		"colorfulError": Color("#1cc0eb"),
+		"colorfulErrorExtra": Color("#8f2330")
 	},
 	{
 		"name": "retrocast",
-		"bg": Color("#052e33"),
-		"main": Color("#82dfe3"),
+		"bg": Color("#07272b"),
+		"main": Color("#8be3e8"),
 		"caret": Color("#f5df42"),
 		"sub": Color("#379fa6"),
-		"subAlt": Color("#031f22"),
+		"subAlt": Color("#041a1d"),
 		"text": Color("#ffffff"),
-		"error": Color("#ff525a"),
-		"errorExtra": Color("#187d85"),
-		"colorfulError": Color("#ff525a"),
-		"colorfulErrorExtra": Color("#187d85")
+		"error": Color("#f54952"),
+		"errorExtra": Color("#19828a"),
+		"colorfulError": Color("#f54952"),
+		"colorfulErrorExtra": Color("#19828a")
 	},
 	{
 		"name": "slambook",
-		"bg": Color("#161829"),
-		"main": Color("#6ef77b"),
-		"caret": Color("#ffe45e"),
-		"sub": Color("#38b6ff"),
-		"subAlt": Color("#0e101c"),
-		"text": Color("#f5f7ff"),
-		"error": Color("#ff3399"),
-		"errorExtra": Color("#9e1960"),
-		"colorfulError": Color("#ff3399"),
-		"colorfulErrorExtra": Color("#9e1960")
+		"bg": Color("#1f1f1f"),
+		"main": Color("#5ce32b"),
+		"caret": Color("#5ce32b"),
+		"sub": Color("#1c82ad"),
+		"subAlt": Color("#0d3a4f"),
+		"text": Color("#ffffff"),
+		"error": Color("#f900bf"),
+		"errorExtra": Color("#16688c"),
+		"colorfulError": Color("#f900bf"),
+		"colorfulErrorExtra": Color("#16688c")
 	},
 	{
 		"name": "solarized_dark",
@@ -1058,29 +1061,29 @@ var themes = [
 	},
 	{
 		"name": "solarized_osaka",
-		"bg": Color("#00151c"),
-		"main": Color("#b8d41c"),
-		"caret": Color("#38f5ff"),
-		"sub": Color("#24a8b8"),
-		"subAlt": Color("#00232e"),
-		"text": Color("#f0ead8"),
-		"error": Color("#d92b4b"),
-		"errorExtra": Color("#82142b"),
-		"colorfulError": Color("#d92b4b"),
-		"colorfulErrorExtra": Color("#82142b")
+		"bg": Color("#00141a"),
+		"main": Color("#859900"),
+		"caret": Color("#eee8d5"),
+		"sub": Color("#b58900"),
+		"subAlt": Color("#00222b"),
+		"text": Color("#ffffff"),
+		"error": Color("#dc322f"),
+		"errorExtra": Color("#1f6e68"),
+		"colorfulError": Color("#dc322f"),
+		"colorfulErrorExtra": Color("#1f6e68")
 	},
 	{
 		"name": "sonokai",
-		"bg": Color("#1b1d24"),
-		"main": Color("#a6e36b"),
-		"caret": Color("#ffd45e"),
-		"sub": Color("#66d9ef"),
-		"subAlt": Color("#121318"),
-		"text": Color("#f0f0f5"),
-		"error": Color("#ff5268"),
-		"errorExtra": Color("#a62639"),
-		"colorfulError": Color("#ff5268"),
-		"colorfulErrorExtra": Color("#a62639")
+		"bg": Color("#25282c"),
+		"main": Color("#e8c858"),
+		"caret": Color("#88c959"),
+		"sub": Color("#56a8c7"),
+		"subAlt": Color("#181a1c"),
+		"text": Color("#ffffff"),
+		"error": Color("#eb7b59"),
+		"errorExtra": Color("#a34255"),
+		"colorfulError": Color("#eb7b59"),
+		"colorfulErrorExtra": Color("#a34255")
 	},
 	{
 		"name": "strawberry",
@@ -1097,29 +1100,29 @@ var themes = [
 	},
 	{
 		"name": "terra",
-		"bg": Color("#0c110e"),
-		"main": Color("#8bc957"),
-		"caret": Color("#ebd078"),
-		"sub": Color("#496b2e"),
-		"subAlt": Color("#131c17"),
-		"text": Color("#f2efd6"),
-		"error": Color("#e85d48"),
-		"errorExtra": Color("#9c4335"),
-		"colorfulError": Color("#e85d48"),
-		"colorfulErrorExtra": Color("#9c4335")
+		"bg": Color("#0c100e"),
+		"main": Color("#89c559"),
+		"caret": Color("#89c559"),
+		"sub": Color("#436029"),
+		"subAlt": Color("#0f1d18"),
+		"text": Color("#ffffff"),
+		"error": Color("#dfd37a"),
+		"errorExtra": Color("#8a854b"),
+		"colorfulError": Color("#dfd37a"),
+		"colorfulErrorExtra": Color("#8a854b")
 	},
 	{
 		"name": "terminal",
-		"bg": Color("#121415"),
-		"main": Color("#8ec91e"),
-		"caret": Color("#b3ed37"),
-		"sub": Color("#666b70"),
-		"subAlt": Color("#1a1c1e"),
-		"text": Color("#ebede4"),
-		"error": Color("#e03838"),
-		"errorExtra": Color("#4f5254"),
-		"colorfulError": Color("#e03838"),
-		"colorfulErrorExtra": Color("#4f5254")
+		"bg": Color("#161718"),
+		"main": Color("#9ce319"),
+		"caret": Color("#8ec91e"),
+		"sub": Color("#48494b"),
+		"subAlt": Color("#101112"),
+		"text": Color("#ffffff"),
+		"error": Color("#e02828"),
+		"errorExtra": Color("#4a4b4d"),
+		"colorfulError": Color("#e02828"),
+		"colorfulErrorExtra": Color("#4a4b4d")
 	},
 	{
 		"name": "trance",
@@ -1136,16 +1139,16 @@ var themes = [
 	},
 	{
 		"name": "vaporwave",
-		"bg": Color("#aeb1ed"),
-		"main": Color("#651c85"),
-		"caret": Color("#009ec2"),
-		"sub": Color("#248fb8"),
-		"subAlt": Color("#989cd9"),
-		"text": Color("#1b122e"),
-		"error": Color("#d61f8a"),
-		"errorExtra": Color("#4a2578"),
-		"colorfulError": Color("#d61f8a"),
-		"colorfulErrorExtra": Color("#4a2578")
+		"bg": Color("#2e1a47"),
+		"main": Color("#f7f2ea"),
+		"caret": Color("#f7f2ea"),
+		"sub": Color("#c18fff"),
+		"subAlt": Color("#27173c"),
+		"text": Color("#f7f2ea"),
+		"error": Color("#f04e98"),
+		"errorExtra": Color("#bd1c66"),
+		"colorfulError": Color("#f04e98"),
+		"colorfulErrorExtra": Color("#bd1c66")
 	},
 	{
 		"name": "voc",
@@ -1162,16 +1165,16 @@ var themes = [
 	},
 	{
 		"name": "wavez",
-		"bg": Color("#0b1c26"),
-		"main": Color("#5ef275"),
-		"caret": Color("#4ef2ff"),
+		"bg": Color("#152026"),
+		"main": Color("#91f268"),
+		"caret": Color("#55c72a"),
 		"sub": Color("#2a859e"),
-		"subAlt": Color("#061117"),
-		"text": Color("#eaf7f0"),
-		"error": Color("#ff475e"),
-		"errorExtra": Color("#9e1e34"),
-		"colorfulError": Color("#ff475e"),
-		"colorfulErrorExtra": Color("#9e1e34")
+		"subAlt": Color("#0d3840"),
+		"text": Color("#ffffff"),
+		"error": Color("#f24952"),
+		"errorExtra": Color("#195c68"),
+		"colorfulError": Color("#f24952"),
+		"colorfulErrorExtra": Color("#195c68")
 	},
 	{
 		"name": "rgb",
@@ -1189,16 +1192,16 @@ var themes = [
 	{
 		"name": "codeboy",
 		"bg": Color("#000000"),
-		"main": Color("#68e155"),
-		"caret": Color("#56abf8"),
-		"sub": Color("#4b5bab"),
-		"subAlt": Color("#12182e"),
-		"text": Color("#d4d6db"),
-		"error": Color("#ff3859"),
-		"errorExtra": Color("#9e1738"),
-		"colorfulError": Color("#ff3859"),
-		"colorfulErrorExtra": Color("#ee7fa7")
-	}
+		"main": Color("#55cf4a"),
+		"caret": Color("#4aaaf7"),
+		"sub": Color("#d93654"),
+		"subAlt": Color("#5c1224"),
+		"text": Color("#4aaaf7"),
+		"error": Color("#5ee82e"),
+		"errorExtra": Color("#c42145"),
+		"colorfulError": Color("#5ee82e"),
+		"colorfulErrorExtra": Color("#c42145")
+	},
 ]
 
 var mouse_instance: Node
@@ -1414,7 +1417,7 @@ func _ready():
 		palette_shader.set_shader_parameter(BASE_SHADER_PARAMS[key], BASE_REFERENCE_COLORS[key])
 		current_theme_colors[key] = BASE_REFERENCE_COLORS[key]
 
-	var final_theme = get_theme_for_style(themes[current_theme_idx], current_style)
+	var final_theme = get_theme_for_style(get_current_theme(), current_style)
 
 	for key in NEW_SHADER_PARAMS.keys():
 		if final_theme.has(key):
@@ -1680,7 +1683,7 @@ func set_theme_by_name(theme_name: String) -> void:
 	var idx = get_theme_index_by_name(theme_name)
 	if idx != -1:
 		current_theme_idx = idx
-		apply_theme(themes[current_theme_idx])
+		apply_theme(get_current_theme())
 
 func pick_random_theme(instant: bool = false) -> void:
 	if theme_locked:

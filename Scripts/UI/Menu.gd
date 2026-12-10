@@ -213,6 +213,7 @@ func _ready() -> void:
 	if is_instance_valid(title_node):
 		_title_base_y = title_node.position.y
 		_title_base_y_set = true
+	_sync_level_select_spacing()
 
 	if is_instance_valid(btn_play):
 		btn_play.pressed.connect(_on_play_pressed)
@@ -291,10 +292,37 @@ func _ready() -> void:
 
 	_clear_focus()
 	call_deferred("_check_first_time_name")
+	call_deferred("_sync_level_select_spacing")
 	call_deferred("_update_title_position")
 	
 	if not is_touch_screen and is_instance_valid(btn_play):
 		btn_play.call_deferred("grab_focus")
+
+func _sync_level_select_spacing() -> void:
+	if not is_instance_valid(level_select):
+		return
+
+	var ref_container: Control = play_buttons_container if is_instance_valid(play_buttons_container) else main_buttons_container
+	var ref_btn_1: Button = btn_regular if is_instance_valid(btn_regular) else btn_play
+	var ref_btn_2: Button = btn_infinite if is_instance_valid(btn_infinite) else btn_leaderboard
+	if not is_instance_valid(ref_container) or not is_instance_valid(ref_btn_1):
+		return
+
+	if level_select.get_parent() == ref_container.get_parent():
+		level_select.offset_top = ref_container.offset_top
+		level_select.position.y = ref_container.position.y
+
+	var row_height: float = ref_btn_1.size.y if ref_btn_1.size.y > 0.0 else ref_btn_1.custom_minimum_size.y
+	if row_height <= 0.0:
+		row_height = 18.0
+
+	var row_gap: float = float(ref_container.get_theme_constant("separation"))
+	if is_instance_valid(ref_btn_2) and ref_btn_2.position.y > ref_btn_1.position.y:
+		row_gap = ref_btn_2.position.y - (ref_btn_1.position.y + row_height)
+
+	var top_offset: float = ref_btn_1.position.y
+	if level_select.has_method("sync_menu_layout"):
+		level_select.sync_menu_layout(row_height, maxf(0.0, row_gap), top_offset)
 
 func _get_title_move_target() -> Control:
 	return title_container if is_instance_valid(title_container) else title
@@ -1248,6 +1276,7 @@ func _load_level(path: String) -> void:
 
 func _on_levels_pressed() -> void:
 	is_in_levels_menu = true
+	_sync_level_select_spacing()
 	if is_instance_valid(main_buttons_container):
 		main_buttons_container.hide()
 	if is_instance_valid(play_buttons_container):

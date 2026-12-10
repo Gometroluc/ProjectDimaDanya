@@ -42,6 +42,7 @@ position = Vector2(-129, 0)
 [node name="Tilemap" parent="Environment" unique_id=676441565 instance=ExtResource("4_tilemap")]
 z_index = -10
 position = Vector2(-81, 53)
+color_key = ""
 
 [node name="CollisionTilemap" parent="Environment" unique_id=676441566 instance=ExtResource("6_collision")]
 position = Vector2(-84, 32)
@@ -75,6 +76,7 @@ rotation = 0.09145772
 
 [node name="JumpPad" parent="Pads" unique_id=134614378 instance=ExtResource("9_bvsh1")]
 position = Vector2(-79, -6)
+vanish_on_use = false
 
 [node name="Hazards" type="Node2D" parent="." unique_id=1021270476]
 

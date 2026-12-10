@@ -40,6 +40,10 @@ var _carousel_base_y: float = 0.0
 var _title_base_y: float = 30.0
 var _back_base_y: float = 0.0
 
+var _menu_row_height: float = 18.0
+var _menu_row_gap: float = 8.0
+var _menu_top_offset: float = 0.0
+
 var arrow_left_tween: Tween
 var arrow_right_tween: Tween
 var number_hover_tween: Tween
@@ -116,6 +120,44 @@ func _ready() -> void:
 		if "current_style" in global_node:
 			_update_style(global_node.current_style)
 
+func sync_menu_layout(row_height: float, row_gap: float, top_offset: float = 0.0) -> void:
+	if row_height > 0.0:
+		_menu_row_height = row_height
+	if row_gap >= 0.0:
+		_menu_row_gap = row_gap
+	_menu_top_offset = top_offset
+	_bases_cached = false
+	_apply_embedded_layout()
+	if is_inside_tree():
+		_cache_layout_bases()
+
+func _center_title_label_in_box() -> void:
+	if not embedded_mode or not is_instance_valid(title_label) or not is_instance_valid(level_name_box):
+		return
+
+	title_label.fit_content = true
+	title_label.scroll_active = false
+
+	var box_top: float = level_name_box.offset_top
+	var box_height: float = level_name_box.offset_bottom - level_name_box.offset_top
+
+	var shadow_offset_y: float = 0.0
+	var sh_l := level_name_box.get_node_or_null("_ShadowLayer")
+	if is_instance_valid(sh_l) and sh_l.visible:
+		shadow_offset_y = maxf(0.0, sh_l.position.y)
+
+	var visual_height: float = box_height - shadow_offset_y
+	var text_height: float = float(title_label.get_content_height())
+	if text_height <= 0.0:
+		var font: Font = title_label.get_theme_font("normal_font")
+		var font_size: int = title_label.get_theme_font_size("normal_font_size")
+		text_height = font.get_height(font_size) if font else 12.0
+
+	var centered_top: float = box_top + (visual_height - text_height) * 0.5
+	title_label.offset_top = centered_top
+	title_label.offset_bottom = centered_top + text_height
+	_title_base_y = title_label.position.y
+
 func _apply_embedded_layout() -> void:
 	if not embedded_mode:
 		if is_instance_valid(level_name_box):
@@ -140,6 +182,11 @@ func _apply_embedded_layout() -> void:
 			if is_instance_valid(sh_l):
 				sh_l.visible = false
 		return
+
+	var y0: float = _menu_top_offset
+	var y1: float = y0 + _menu_row_height + _menu_row_gap
+	var y2: float = y1 + _menu_row_height + _menu_row_gap
+
 	if is_instance_valid(bg_rect):
 		bg_rect.visible = false
 	if is_instance_valid(level_name_box):
@@ -148,8 +195,8 @@ func _apply_embedded_layout() -> void:
 		level_name_box.anchor_top = 0.0
 		level_name_box.anchor_right = 0.5
 		level_name_box.anchor_bottom = 0.0
-		level_name_box.offset_top = 2.0
-		level_name_box.offset_bottom = 20.0
+		level_name_box.offset_top = y0
+		level_name_box.offset_bottom = y0 + _menu_row_height
 	if is_instance_valid(carousel_box):
 		carousel_box.visible = true
 		carousel_box.anchor_left = 0.5
@@ -157,30 +204,31 @@ func _apply_embedded_layout() -> void:
 		carousel_box.anchor_right = 0.5
 		carousel_box.anchor_bottom = 0.0
 		carousel_box.offset_left = -34.0
-		carousel_box.offset_top = 28.0
+		carousel_box.offset_top = y1
 		carousel_box.offset_right = 34.0
-		carousel_box.offset_bottom = 46.0
+		carousel_box.offset_bottom = y1 + _menu_row_height
 	if is_instance_valid(title_label):
 		title_label.anchor_top = 0.0
 		title_label.anchor_bottom = 0.0
 		title_label.offset_left = -100.0
 		title_label.offset_right = 100.0
-		title_label.offset_top = 4.0
-		title_label.offset_bottom = 20.0
+		_center_title_label_in_box()
 	if is_instance_valid(carousel_node):
 		carousel_node.anchor_top = 0.0
 		carousel_node.anchor_bottom = 0.0
-		carousel_node.offset_top = 29.0
-		carousel_node.offset_bottom = 45.0
+		var carousel_h: float = maxf(16.0, carousel_node.size.y)
+		var carousel_y: float = y1 + (_menu_row_height - carousel_h) * 0.5
+		carousel_node.offset_top = carousel_y
+		carousel_node.offset_bottom = carousel_y + carousel_h
 	if is_instance_valid(back_button):
 		back_button.anchor_left = 0.5
 		back_button.anchor_top = 0.0
 		back_button.anchor_right = 0.5
 		back_button.anchor_bottom = 0.0
 		back_button.offset_left = -30.0
-		back_button.offset_top = 54.0
+		back_button.offset_top = y2
 		back_button.offset_right = 30.0
-		back_button.offset_bottom = 72.0
+		back_button.offset_bottom = y2 + _menu_row_height
 		back_button.spinning_edges = true
 		back_button.enable_slide = true
 		var bg_l := back_button.get_node_or_null("_BgLayer")
@@ -509,6 +557,10 @@ func open() -> void:
 	if embedded_mode:
 		modulate.a = 1.0
 		visible = true
+		_apply_colors()
+		_update_display(false)
+		_apply_embedded_layout()
+		_center_title_label_in_box()
 		if is_instance_valid(title_label):
 			title_label.modulate.a = 1.0
 		if is_instance_valid(carousel_node):
@@ -704,6 +756,8 @@ func _update_title_text() -> void:
 			else:
 				title_label.text = "[center][color=#%s]%s[/color][/center]" % [hex_text, raw_title]
 	_update_level_name_box_size(visible and is_active)
+	_center_title_label_in_box()
+	call_deferred("_center_title_label_in_box")
 
 func _animate_arrow_punch(dir: int) -> void:
 	var is_right: bool = dir > 0
