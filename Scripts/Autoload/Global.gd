@@ -14,6 +14,7 @@ const MUSIC_CUTOFF_PAUSED_HZ: float = 650.0
 const SFX_BOOST_DB: float = 0.0
 
 const THEME_TRANSITION_DURATION: float = 1.5
+const INFINITE_THEME_TRANSITION_DURATION: float = 1.5
 const TRANSITION_COLOR_DURATION: float = 1.25
 const SCENE_FADE_DURATION: float = 0.45
 const MAIN_MENU_FADE_DURATION: float = 0.28
@@ -1685,7 +1686,7 @@ func set_theme_by_name(theme_name: String) -> void:
 		current_theme_idx = idx
 		apply_theme(get_current_theme())
 
-func pick_random_theme(instant: bool = false) -> void:
+func pick_random_theme(instant: bool = false, duration: float = -1.0) -> void:
 	if theme_locked:
 		return
 	if is_scene_transitioning and not _allow_transition_theme_pick:
@@ -1696,7 +1697,7 @@ func pick_random_theme(instant: bool = false) -> void:
 	while next_idx == current_theme_idx:
 		next_idx = randi() % themes.size()
 	current_theme_idx = next_idx
-	apply_theme(themes[current_theme_idx], instant)
+	apply_theme(themes[current_theme_idx], instant, duration)
 
 func toggle_theme_lock() -> bool:
 	theme_locked = !theme_locked
@@ -1720,7 +1721,7 @@ func get_contrasting_cursor_color(theme: Dictionary) -> Color:
 	else:
 		return Color.BLACK
 
-func apply_theme(theme: Dictionary, instant: bool = false) -> void:
+func apply_theme(theme: Dictionary, instant: bool = false, duration: float = -1.0) -> void:
 	if is_palette_overlay_visible:
 		_update_palette_overlay()
 	var final_theme = get_theme_for_style(theme, current_style)
@@ -1791,8 +1792,8 @@ func apply_theme(theme: Dictionary, instant: bool = false) -> void:
 
 	color_tween = create_tween()
 	color_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	color_tween.tween_method(_step_theme_transition, 0.0, 1.0, THEME_TRANSITION_DURATION).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-
+	var transition_dur: float = duration if duration > 0.0 else THEME_TRANSITION_DURATION
+	color_tween.tween_method(_step_theme_transition, 0.0, 1.0, transition_dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 func _step_theme_transition(progress: float) -> void:
 	var is_final: bool = progress >= 1.0
 	var has_shader: bool = is_instance_valid(palette_shader)

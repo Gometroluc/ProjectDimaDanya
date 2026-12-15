@@ -6,6 +6,7 @@ const HATCH_SHADER: Shader = preload("res://Shaders/hatch_pattern.gdshader")
 const DASH_BUFFER_DURATION: float = 0.15
 const SFX_POOL_SIZE: int = 8
 const GHOST_POOL_SIZE: int = 14
+const SQUARE_SCALE_MULTIPLIER: float = 0.9
 
 @onready var visuals: Node2D = $Visuals
 @onready var player_canvas: CanvasLayer = $PlayerCanvas
@@ -85,6 +86,8 @@ func _ready() -> void:
 		for shape in shape_names:
 			var shape_node := foreground_visuals.get_node_or_null(shape) as Node2D
 			if is_instance_valid(shape_node):
+				if shape == "Square":
+					shape_node.scale *= SQUARE_SCALE_MULTIPLIER
 				_shape_nodes[shape] = shape_node
 				shape_base_transforms[shape] = shape_node.transform
 		_circle_node = _shape_nodes.get("Circle") as Node2D
@@ -93,6 +96,8 @@ func _ready() -> void:
 		for shape in shape_names:
 			var shadow_node := shadows.get_node_or_null(shape + "Shadow") as Node2D
 			if is_instance_valid(shadow_node):
+				if shape == "Square":
+					shadow_node.scale *= SQUARE_SCALE_MULTIPLIER
 				_shadow_nodes[shape] = shadow_node
 		_circle_shadow_node = _shadow_nodes.get("Circle") as Node2D
 
@@ -126,6 +131,10 @@ func _ready() -> void:
 	var spawn_tween := create_tween().set_parallel(true).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	spawn_tween.tween_property(visuals, "scale", Vector2.ONE, 0.6)
 	spawn_tween.tween_property(visuals, "modulate:a", 1.0, 0.5)
+
+func _get_shape_base_scale(shape_name: String) -> Vector2:
+	var base_xform: Transform2D = shape_base_transforms.get(shape_name, Transform2D.IDENTITY)
+	return base_xform.get_scale()
 
 func _init_sfx_pool() -> void:
 	if not is_instance_valid(dash_sound):
@@ -310,9 +319,8 @@ func _update_kickflip(delta: float) -> void:
 	var active_shape_name: String = shape_names[current_shape_index]
 	var active_shape: Node2D = _shape_nodes.get(active_shape_name)
 	if is_instance_valid(active_shape):
-		var base_xform: Transform2D = shape_base_transforms.get(active_shape_name, Transform2D.IDENTITY)
 		var local_scale := Vector2(flip_scale, perp_scale) if kickflip_along_x else Vector2(perp_scale, flip_scale)
-		active_shape.scale = base_xform.get_scale() * local_scale
+		active_shape.scale = _get_shape_base_scale(active_shape_name) * local_scale
 
 func _reset_kickflip() -> void:
 	if not is_kickflipping:
@@ -322,8 +330,7 @@ func _reset_kickflip() -> void:
 	for shape in _shape_nodes:
 		var s: Node2D = _shape_nodes[shape]
 		if is_instance_valid(s):
-			var base_xform: Transform2D = shape_base_transforms.get(shape, Transform2D.IDENTITY)
-			s.scale = base_xform.get_scale()
+			s.scale = _get_shape_base_scale(shape)
 
 func play_landing_effect() -> void:
 	if dead:
@@ -367,8 +374,8 @@ func apply_friction(delta: float) -> void:
 	velocity = velocity.lerp(Vector2.ZERO, friction * delta)
 
 func apply_spinning(delta: float) -> void:
-	current_spin_velocity = lerpf(current_spin_velocity, spin_velocity * spin_dir, 12.0 * delta)
-	visuals.rotation += current_spin_velocity
+	current_spin_velocity = lerpf(current_spin_velocity, spin_velocity * spin_dir, clampf(12.0 * delta, 0.0, 1.0))
+	visuals.rotation += current_spin_velocity * (delta * 60.0)
 	direction = Vector2.from_angle(visuals.rotation)
 
 	if is_instance_valid(_circle_node):
@@ -516,20 +523,21 @@ func set_shape(shape_name: String, skip_tween: bool = false) -> void:
 			if is_active:
 				active_shape = s
 			else:
-				s.scale = Vector2.ONE
+				s.scale = _get_shape_base_scale(shape)
 		var sh: Node2D = _shadow_nodes.get(shape)
 		if is_instance_valid(sh):
 			sh.visible = is_active
 
 	if active_shape:
+		var base_scale := _get_shape_base_scale(shape_name)
 		if skip_tween:
-			active_shape.scale = Vector2.ONE
+			active_shape.scale = base_scale
 		else:
 			var t := create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CIRC)
 			t.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-			t.tween_property(active_shape, "scale", Vector2(0.7, 0.7), 0.05)
+			t.tween_property(active_shape, "scale", base_scale * 0.7, 0.05)
 			t.set_trans(Tween.TRANS_ELASTIC)
-			t.tween_property(active_shape, "scale", Vector2.ONE, 0.6)
+			t.tween_property(active_shape, "scale", base_scale, 0.6)
 
 	if is_instance_valid(shadows) and shadows.has_method("update_shadows"):
 		shadows.update_shadows(shadows_offset, 0.0)

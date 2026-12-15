@@ -39,6 +39,7 @@ var has_started: bool = false
 var is_game_over: bool = false
 var is_level_completed: bool = false
 var _last_milestone_pts: int = 0
+var _last_palette_pts: int = 0
 
 var start_prompt_canvas: CanvasLayer = null
 var start_prompt_container: Control = null
@@ -470,7 +471,11 @@ func _process(delta: float) -> void:
 
 	var ramp: float = 1.0 - exp(-survival_time / 105.0)
 	var diff: float = 1.0 + 2.8 * (1.0 - exp(-survival_time / 100.0))
-
+	
+	if pts >= _last_palette_pts + 20:
+		_last_palette_pts = (pts / 20) * 20
+		Global.pick_random_theme(false, Global.INFINITE_THEME_TRANSITION_DURATION)
+	
 	floor_event_timer -= delta
 	if floor_event_timer <= 0.0:
 		_spawn_floor_opening(diff, ramp, player)
@@ -2819,6 +2824,7 @@ func reset_timer() -> void:
 		return
 	survival_time = 0.0
 	_last_milestone_pts = 0
+	_last_palette_pts = 0
 	has_started = false
 	is_game_over = false
 	mega_laser_event_timer = 30.0

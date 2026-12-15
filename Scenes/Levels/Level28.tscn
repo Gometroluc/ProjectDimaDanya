@@ -1,4 +1,4 @@
-[gd_scene format=4 uid="uid://dx8t1n5i7di8o"]
+[gd_scene format=4 uid="uid://cjscotlcou12j"]
 
 [ext_resource type="Script" uid="uid://cyrogal0mcd8t" path="res://Scripts/Environment/Level.gd" id="1_tacej"]
 [ext_resource type="PackedScene" uid="uid://dc40mmbpdxer" path="res://Scenes/UI/ScreenOverlay.tscn" id="2_bqfko"]
