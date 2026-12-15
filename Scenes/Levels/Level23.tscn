@@ -58,7 +58,7 @@ offset_bottom = -72.0
 
 [node name="Portal" parent="Environment" unique_id=741098231 instance=ExtResource("13_hq7wq")]
 position = Vector2(25, 26)
-next_level_path = "uid://dx8t1n5i7di8o"
+next_level_path = "uid://dnxqsjeefl1sv"
 
 [node name="Teleporter" parent="Environment" unique_id=1598179499 node_paths=PackedStringArray("target_teleporter") instance=ExtResource("9_wr6uc")]
 position = Vector2(43, 8)
