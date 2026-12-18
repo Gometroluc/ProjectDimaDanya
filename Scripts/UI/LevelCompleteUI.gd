@@ -373,12 +373,6 @@ func _unhandled_input(event: InputEvent) -> void:
 				global.cycle_theme()
 			get_viewport().set_input_as_handled()
 			return
-		elif event.keycode == KEY_3:
-			var global = get_node_or_null("/root/Global")
-			if is_instance_valid(global) and global.has_method("toggle_style"):
-				global.toggle_style()
-			get_viewport().set_input_as_handled()
-			return
 		elif is_view_only and (event.keycode == KEY_ESCAPE or event.keycode == KEY_P or event.is_action_pressed("ui_cancel")):
 			close_view()
 			get_viewport().set_input_as_handled()

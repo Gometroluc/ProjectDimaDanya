@@ -625,9 +625,7 @@ func _input(event: InputEvent) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_3:
-			toggle_style()
-		elif event.keycode == KEY_4:
+		if event.keycode == KEY_4:
 			toggle_palette_overlay()
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_MIDDLE:
 		toggle_style()

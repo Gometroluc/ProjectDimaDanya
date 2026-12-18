@@ -401,9 +401,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			if Global.has_method("cycle_theme"):
 				Global.cycle_theme()
 				_play_pooled_sfx(-2.0, randf_range(0.3, 0.4))
-		elif event.keycode == KEY_3:
-			if Global.has_method("toggle_style"):
-				Global.toggle_style()
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_MIDDLE:
 		if Global.has_method("toggle_style"):
 			Global.toggle_style()

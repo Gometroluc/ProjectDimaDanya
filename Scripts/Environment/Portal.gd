@@ -1,6 +1,6 @@
 extends Area2D
 
-@export_file("*.tscn") var next_level_path: String = "res://Scenes/Levels/Level2.tscn"
+var next_level_path: String = ""
 @export var rotation_speed_outer: float = 1.2
 @export var rotation_speed_inner: float = -1.8
 @export var bob_speed: float = 1.5
@@ -39,6 +39,7 @@ func _ready() -> void:
 	base_position = position
 	body_entered.connect(_on_body_entered)
 	add_to_group("portal")
+	_auto_detect_next_level()
 
 	if is_instance_valid(outer_ring) and is_instance_valid(shadow_generator):
 		shadow_generator.set_poly(outer_ring)
@@ -60,6 +61,29 @@ func _ready() -> void:
 		_set_locked_state(true, false)
 	else:
 		_set_locked_state(false, false)
+
+func _auto_detect_next_level() -> void:
+	var current_scene := get_tree().current_scene
+	if not is_instance_valid(current_scene):
+		return
+
+	var scene_path := current_scene.scene_file_path
+	var regex := RegEx.new()
+	regex.compile("^Level(\\d+)\\.tscn$")
+	var match_res := regex.search(scene_path.get_file())
+
+	if match_res:
+		var next_num := int(match_res.get_string(1)) + 1
+		var next_path := scene_path.get_base_dir().path_join("Level%d.tscn" % next_num)
+		if ResourceLoader.exists(next_path):
+			next_level_path = next_path
+			if "is_final_level" in current_scene:
+				current_scene.is_final_level = false
+			return
+
+	next_level_path = ""
+	if "is_final_level" in current_scene:
+		current_scene.is_final_level = true
 
 func register_key() -> void:
 	_required_keys += 1

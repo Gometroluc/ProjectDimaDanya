@@ -495,7 +495,7 @@ layout_mode = 2
 size_flags_horizontal = 4
 offset_transform_enabled = true
 focus_neighbor_top = NodePath("../BackTheme")
-focus_neighbor_bottom = NodePath("../Style")
+focus_neighbor_bottom = NodePath("../LockTheme")
 theme_override_colors/font_color = Color(0.9384497, 0.9384497, 0.93844944, 1)
 theme_override_fonts/font = SubResource("FontVariation_28flt")
 theme_override_font_sizes/font_size = 16
@@ -514,39 +514,13 @@ position = Vector2(38, 9)
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)
 polygon = PackedVector2Array(-38, -9, 38, -9, 38, 9, -38, 9)
 
-[node name="Style" type="Button" parent="MarginContainer/MenuContainer/ButtonsContainer/ThemeMenuButtons" unique_id=918274614]
-texture_filter = 1
-custom_minimum_size = Vector2(92, 17)
-layout_mode = 2
-size_flags_horizontal = 4
-offset_transform_enabled = true
-focus_neighbor_top = NodePath("../Palette")
-focus_neighbor_bottom = NodePath("../LockTheme")
-theme_override_colors/font_color = Color(0.9384497, 0.9384497, 0.93844944, 1)
-theme_override_fonts/font = SubResource("FontVariation_28flt")
-theme_override_font_sizes/font_size = 16
-theme_override_styles/normal = SubResource("StyleBoxFlat_iukft")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_28flt")
-theme_override_styles/hover = SubResource("StyleBoxFlat_48xlc")
-theme_override_styles/focus = SubResource("StyleBoxFlat_1ehe0")
-text = "style:classic"
-script = ExtResource("1_nardx")
-enable_slide = true
-spinning_edges = true
-
-[node name="Polygon" type="Polygon2D" parent="MarginContainer/MenuContainer/ButtonsContainer/ThemeMenuButtons/Style" unique_id=471928376]
-z_index = -1
-position = Vector2(46, 8.5)
-color = Color(0.15294118, 0.15686275, 0.13333334, 1)
-polygon = PackedVector2Array(-46, -8.5, 46, -8.5, 46, 8.5, -46, 8.5)
-
 [node name="LockTheme" type="Button" parent="MarginContainer/MenuContainer/ButtonsContainer/ThemeMenuButtons" unique_id=918274612]
 texture_filter = 1
 custom_minimum_size = Vector2(80, 16)
 layout_mode = 2
 size_flags_horizontal = 4
 offset_transform_enabled = true
-focus_neighbor_top = NodePath("../Style")
+focus_neighbor_top = NodePath("../Palette")
 focus_neighbor_bottom = NodePath("../BackTheme")
 theme_override_colors/font_color = Color(0.9384497, 0.9384497, 0.93844944, 1)
 theme_override_fonts/font = SubResource("FontVariation_28flt")
@@ -632,7 +606,6 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-mouse_filter = 0
 
 [node name="AboutBackground" type="ColorRect" parent="AboutOverlay" unique_id=1894021104]
 layout_mode = 1
@@ -641,7 +614,6 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-mouse_filter = 0
 color = Color(0.15294118, 0.15686275, 0.13333334, 1)
 
 [node name="CenterContainer" type="CenterContainer" parent="AboutOverlay" unique_id=1894021105]
