@@ -72,7 +72,6 @@ bob_speed = 3.0
 
 [node name="Portal" parent="Environment" unique_id=741098231 instance=ExtResource("10_nnw1m")]
 position = Vector2(-27, -45)
-next_level_path = "uid://dx8t1n5i7di8o"
 starts_locked = true
 
 [node name="Portal_Key" parent="Environment" unique_id=721750055 instance=ExtResource("11_nr68b")]
@@ -110,6 +109,6 @@ position = Vector2(44, -12)
 rotation = -0.9599311
 
 [node name="Player" parent="." unique_id=129384756 instance=ExtResource("16_voneu")]
-position = Vector2(-201.99998, 2)
+position = Vector2(-202, 2)
 
 [node name="LevelSizeReference" parent="." unique_id=658150203 instance=ExtResource("17_acvg0")]

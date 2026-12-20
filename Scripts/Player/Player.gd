@@ -72,9 +72,11 @@ var current_shape_index: int = 0
 var shape_names: Array = ["Square", "Circle", "Triangle", "Star"]
 var last_pan_time: float = 0.0
 var cached_lavas: Array[TileMapLayer] = []
+var spawn_pos: Vector2 = Vector2.ZERO
 
 @export var wall_bounce_multiplier: float = 0.45
 @export var is_preview: bool = false
+
 
 func _ready() -> void:
 	add_to_group("player")
@@ -101,6 +103,7 @@ func _ready() -> void:
 				_shadow_nodes[shape] = shadow_node
 		_circle_shadow_node = _shadow_nodes.get("Circle") as Node2D
 
+	spawn_pos = global_position
 	Global.start_pos = global_position
 	Global.theme_color_changed.connect(_on_theme_color_changed)
 	if Global.has_signal("hatch_theme_changed"):
@@ -405,8 +408,67 @@ func _unhandled_input(event: InputEvent) -> void:
 		if Global.has_method("toggle_style"):
 			Global.toggle_style()
 
+func get_active_players() -> Array[Node]:
+	var tree := get_tree()
+	if not tree:
+		return []
+	var result: Array[Node] = []
+	for p in tree.get_nodes_in_group("player"):
+		if is_instance_valid(p) and not p.is_queued_for_deletion() and not ("is_preview" in p and p.is_preview):
+			result.append(p)
+	return result
+
+func is_two_player_mode() -> bool:
+	return get_active_players().size() >= 2
+
+func get_player_index() -> int:
+	return get_active_players().find(self)
+
+func _is_key_event(event: InputEvent, target_key: Key) -> bool:
+	if event is InputEventKey and event.pressed and not event.echo:
+		return event.keycode == target_key or event.physical_keycode == target_key
+	return false
+
+func is_dash_input_pressed() -> bool:
+	if is_two_player_mode():
+		var idx := get_player_index()
+		if idx == 0:
+			return Input.is_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_W)
+		elif idx == 1:
+			return Input.is_key_pressed(KEY_UP) or Input.is_physical_key_pressed(KEY_UP)
+		return false
+	return Input.is_action_pressed("dash")
+
+func is_dash_event_just_pressed(event: InputEvent) -> bool:
+	if is_two_player_mode():
+		var idx := get_player_index()
+		if idx == 0:
+			return _is_key_event(event, KEY_W)
+		elif idx == 1:
+			return _is_key_event(event, KEY_UP)
+		return false
+	return event.is_action_pressed("dash")
+
 func handle_rotation_input(event: InputEvent) -> void:
 	if dead or is_preview:
+		return
+
+	if is_two_player_mode():
+		var idx := get_player_index()
+		if idx == 0:
+			if _is_key_event(event, KEY_A):
+				spin_dir = -1.0
+			elif _is_key_event(event, KEY_D):
+				spin_dir = 1.0
+			elif _is_key_event(event, KEY_S):
+				spin_dir = -spin_dir
+		elif idx == 1:
+			if _is_key_event(event, KEY_LEFT):
+				spin_dir = -1.0
+			elif _is_key_event(event, KEY_RIGHT):
+				spin_dir = 1.0
+			elif _is_key_event(event, KEY_DOWN):
+				spin_dir = -spin_dir
 		return
 
 	var current_time := Time.get_ticks_msec() * 0.001
@@ -468,7 +530,7 @@ func kill() -> void:
 func respawn() -> void:
 	dash_buffer_timer = 0.0
 	_reset_kickflip()
-	global_position = Global.start_pos
+	global_position = spawn_pos
 	velocity = Vector2.ZERO
 	friction = 5.3
 	spin_dir = 1

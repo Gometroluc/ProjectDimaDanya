@@ -6,6 +6,7 @@ var next_level_path: String = ""
 @export var bob_speed: float = 1.5
 @export var bob_height: float = 1.2
 @export var starts_locked: bool = false
+@export var two_player_open_radius: float = 28.0
 
 @onready var outer_ring: Polygon2D = $PortalCanvas/Visuals/OuterRing
 @onready var inner_ring: Polygon2D = $PortalCanvas/Visuals/InnerRing
@@ -18,6 +19,7 @@ var is_triggered: bool = false
 
 var _is_locked: bool = false
 var _is_unlocking: bool = false
+var _external_unlocked: bool = false
 var _required_keys: int = 0
 var _collected_keys: int = 0
 var _unlock_spin_boost: float = 0.0
@@ -62,6 +64,8 @@ func _ready() -> void:
 	else:
 		_set_locked_state(false, false)
 
+	call_deferred("_update_two_player_lock", false)
+
 func _auto_detect_next_level() -> void:
 	var current_scene := get_tree().current_scene
 	if not is_instance_valid(current_scene):
@@ -96,14 +100,60 @@ func collect_key() -> void:
 		unlock_portal()
 
 func unlock_portal() -> void:
+	_external_unlocked = true
+	if _is_two_player_mode() and not _are_all_players_near():
+		return
 	if not _is_locked:
 		return
 	_set_locked_state(false, true)
 
 func relock_portal() -> void:
 	_collected_keys = 0
-	if starts_locked or _required_keys > 0:
+	_external_unlocked = false
+	if starts_locked or _required_keys > 0 or _is_two_player_mode():
 		_set_locked_state(true, true)
+
+func _get_active_players() -> Array[Node]:
+	var tree := get_tree()
+	if not tree:
+		return []
+	var result: Array[Node] = []
+	for p in tree.get_nodes_in_group("player"):
+		if is_instance_valid(p) and not p.is_queued_for_deletion() and not ("is_preview" in p and p.is_preview):
+			result.append(p)
+	return result
+
+func _is_two_player_mode() -> bool:
+	return _get_active_players().size() >= 2
+
+func _are_all_players_near() -> bool:
+	var players := _get_active_players()
+	if players.size() < 2:
+		return false
+	for p in players:
+		if "dead" in p and p.dead:
+			return false
+		if p is Node2D and p.global_position.distance_to(global_position) > two_player_open_radius:
+			return false
+	return true
+
+func _can_open_by_keys() -> bool:
+	var keys_ok := (_required_keys == 0 or _collected_keys >= _required_keys)
+	var start_ok := (not starts_locked or _external_unlocked)
+	return keys_ok and start_ok
+
+func _update_two_player_lock(animate: bool = true) -> void:
+	if is_triggered or not _is_two_player_mode():
+		return
+	var should_be_open := _can_open_by_keys() and _are_all_players_near()
+	if should_be_open and _is_locked:
+		_set_locked_state(false, animate)
+		for overlapping in get_overlapping_bodies():
+			if overlapping is Node2D and (overlapping.is_in_group("player") or overlapping.name.begins_with("Player") or overlapping is CharacterBody2D):
+				_on_body_entered(overlapping)
+				break
+	elif not should_be_open and not _is_locked:
+		_set_locked_state(true, animate)
 
 func _set_locked_state(locked: bool, animate: bool) -> void:
 	_is_locked = locked
@@ -260,6 +310,8 @@ func _process(delta: float) -> void:
 	if _lock_bump_cooldown > 0.0:
 		_lock_bump_cooldown = maxf(_lock_bump_cooldown - delta, 0.0)
 
+	_update_two_player_lock(true)
+
 	if _is_locked:
 		if is_instance_valid(outer_ring):
 			outer_ring.rotation += rotation_speed_outer * 0.18 * delta
@@ -312,33 +364,42 @@ func _on_body_entered(body: Node2D) -> void:
 		if is_instance_valid(lvl) and "is_timer_running" in lvl:
 			lvl.is_timer_running = false
 
-		if body is CharacterBody2D:
-			body.velocity = Vector2.ZERO
-			body.set_physics_process(false)
-			body.set_process(false)
-			body.set_process_input(false)
-			body.set_process_unhandled_input(false)
-			if "fsm" in body and is_instance_valid(body.fsm):
-				body.fsm.process_mode = Node.PROCESS_MODE_DISABLED
-			if body.has_node("Collider"):
-				body.get_node("Collider").set_deferred("disabled", true)
-			if body.has_node("Hitbox"):
-				body.get_node("Hitbox").set_deferred("monitoring", false)
-				body.get_node("Hitbox").set_deferred("monitorable", false)
+		var bodies_to_suck: Array[Node2D] = []
+		if _is_two_player_mode():
+			for p in _get_active_players():
+				if p is Node2D:
+					bodies_to_suck.append(p)
+		elif body is Node2D:
+			bodies_to_suck.append(body)
 
 		var suck_duration = 0.24
 		var suck_tw = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-		suck_tw.tween_property(body, "global_position", global_position, suck_duration)
-		suck_tw.tween_property(body, "scale", Vector2.ZERO, suck_duration)
-		suck_tw.tween_property(body, "rotation", body.rotation + PI * 2.0, suck_duration)
-		if "visuals" in body and is_instance_valid(body.visuals):
-			suck_tw.tween_property(body.visuals, "scale", Vector2.ZERO, suck_duration)
+		for b in bodies_to_suck:
+			if b is CharacterBody2D:
+				b.velocity = Vector2.ZERO
+				b.set_physics_process(false)
+				b.set_process(false)
+				b.set_process_input(false)
+				b.set_process_unhandled_input(false)
+				if "fsm" in b and is_instance_valid(b.fsm):
+					b.fsm.process_mode = Node.PROCESS_MODE_DISABLED
+				if b.has_node("Collider"):
+					b.get_node("Collider").set_deferred("disabled", true)
+				if b.has_node("Hitbox"):
+					b.get_node("Hitbox").set_deferred("monitoring", false)
+					b.get_node("Hitbox").set_deferred("monitorable", false)
 
-		var base_offset = body.shadows_offset if ("shadows_offset" in body) else Vector2(3, 3)
-		suck_tw.tween_method(func(v: float):
-			if is_instance_valid(body) and "shadows" in body and is_instance_valid(body.shadows) and body.shadows.has_method("update_shadows"):
-				body.shadows.update_shadows(base_offset.lerp(Vector2.ZERO, v), 0.0)
-		, 0.0, 1.0, suck_duration)
+			suck_tw.tween_property(b, "global_position", global_position, suck_duration)
+			suck_tw.tween_property(b, "scale", Vector2.ZERO, suck_duration)
+			suck_tw.tween_property(b, "rotation", b.rotation + PI * 2.0, suck_duration)
+			if "visuals" in b and is_instance_valid(b.visuals):
+				suck_tw.tween_property(b.visuals, "scale", Vector2.ZERO, suck_duration)
+
+			var base_offset = b.shadows_offset if ("shadows_offset" in b) else Vector2(3, 3)
+			suck_tw.tween_method(func(v: float):
+				if is_instance_valid(b) and "shadows" in b and is_instance_valid(b.shadows) and b.shadows.has_method("update_shadows"):
+					b.shadows.update_shadows(base_offset.lerp(Vector2.ZERO, v), 0.0)
+			, 0.0, 1.0, suck_duration)
 
 		if is_instance_valid(outer_ring):
 			var ring_tw = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
@@ -346,10 +407,11 @@ func _on_body_entered(body: Node2D) -> void:
 			ring_tw.tween_property(outer_ring, "scale", Vector2.ONE, suck_duration * 0.5)
 
 		suck_tw.chain().tween_callback(func():
-			if is_instance_valid(body) and "shadows" in body and is_instance_valid(body.shadows):
-				body.shadows.visible = false
-				if "shadow_canvas" in body.shadows and is_instance_valid(body.shadows.shadow_canvas):
-					body.shadows.shadow_canvas.visible = false
+			for b in bodies_to_suck:
+				if is_instance_valid(b) and "shadows" in b and is_instance_valid(b.shadows):
+					b.shadows.visible = false
+					if "shadow_canvas" in b.shadows and is_instance_valid(b.shadows.shadow_canvas):
+						b.shadows.shadow_canvas.visible = false
 			if is_instance_valid(lvl) and lvl.has_method("complete_level"):
 				lvl.complete_level(next_level_path)
 			else:

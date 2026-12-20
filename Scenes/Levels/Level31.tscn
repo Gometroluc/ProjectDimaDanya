@@ -73,7 +73,6 @@ offset_bottom = -72.0
 
 [node name="Portal" parent="Environment" unique_id=987363989 instance=ExtResource("portal_scene")]
 position = Vector2(-111, -54)
-next_level_path = "uid://1dp8f853y8jt"
 
 [node name="Pads" type="Node2D" parent="." unique_id=14542075]
 position = Vector2(-128, 1)

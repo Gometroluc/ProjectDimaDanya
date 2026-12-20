@@ -10,7 +10,7 @@ func enter():
 		fsm.change_state(fsm.dead)
 		return
 	
-	if Input.is_action_pressed("dash"):
+	if player.is_dash_input_pressed():
 		if player.dash_buffer_timer > 0.0:
 			player.dash_buffer_timer = 0.0
 			fsm.change_state(fsm.dash)
@@ -32,7 +32,7 @@ func update_process(delta: float):
 func handle_input(event: InputEvent):
 	if is_instance_valid(player) and player.dead:
 		return
-	if event.is_action_pressed("dash"):
+	if player.is_dash_event_just_pressed(event):
 		fsm.change_state(fsm.dash)
 	player.handle_rotation_input(event)
 

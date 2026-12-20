@@ -172,11 +172,12 @@ func _process(delta: float) -> void:
 		return
 
 	if not is_timer_running:
-		if not is_instance_valid(_cached_player):
-			_cached_player = get_tree().get_first_node_in_group("player")
-		if is_instance_valid(_cached_player) and "velocity" in _cached_player:
-			if _cached_player.velocity.length_squared() > 1.0 or Input.is_action_just_pressed("dash") or Input.is_action_just_pressed("change_dir"):
+		for p in get_tree().get_nodes_in_group("player"):
+			if is_instance_valid(p) and "velocity" in p and p.velocity.length_squared() > 1.0:
 				is_timer_running = true
+				break
+		if not is_timer_running and (Input.is_action_just_pressed("dash") or Input.is_action_just_pressed("change_dir")):
+			is_timer_running = true
 
 	if is_timer_running:
 		level_time += delta
