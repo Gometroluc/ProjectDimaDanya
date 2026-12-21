@@ -2,6 +2,7 @@ extends State
 
 
 func enter():
+	print("idl", "  |  ", player.global_position)
 	player.spin_velocity = 0.08
 	player.is_jumping = false
 	player.is_dashing = false

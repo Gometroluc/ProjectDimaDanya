@@ -14,11 +14,10 @@
 [ext_resource type="PackedScene" uid="uid://o58wk21voyow" path="res://Scenes/GameObjects/Hazards/Lava.tscn" id="12_viy7g"]
 [ext_resource type="PackedScene" uid="uid://dq77tuq3jx0am" path="res://Scenes/GameObjects/Hazards/Laser.tscn" id="13_r0gsx"]
 [ext_resource type="PackedScene" uid="uid://b8f4vdlwvh7rk" path="res://Scenes/GameObjects/Pads/JumpPad.tscn" id="14_hp313"]
-[ext_resource type="PackedScene" uid="uid://bff65i64y6ycf" path="res://Scenes/GameObjects/Pads/BouncePad.tscn" id="15_jna8h"]
 [ext_resource type="PackedScene" uid="uid://cdj34qbaf502a" path="res://Scenes/GameObjects/Player.tscn" id="16_voneu"]
 [ext_resource type="PackedScene" uid="uid://c63ecdnan4b04" path="res://Scenes/UI/LevelSizeReference.tscn" id="17_acvg0"]
 
-[node name="Level" type="Node2D" unique_id=987123987]
+[node name="Level2" type="Node2D" unique_id=987123987]
 script = ExtResource("1_5kdlg")
 level_title = "put it all together"
 
@@ -62,13 +61,11 @@ offset_bottom = -72.0
 position = Vector2(3, 40)
 main_color_key = "caret"
 target_teleporter = NodePath("../Teleporter2")
-bob_speed = 3.0
 
 [node name="Teleporter2" parent="Environment" unique_id=856014144 node_paths=PackedStringArray("target_teleporter") instance=ExtResource("9_rtvtg")]
 position = Vector2(26, 1)
 main_color_key = "caret"
 target_teleporter = NodePath("../Teleporter")
-bob_speed = 3.0
 
 [node name="Portal" parent="Environment" unique_id=741098231 instance=ExtResource("10_nnw1m")]
 position = Vector2(-27, -45)
@@ -103,10 +100,6 @@ vanish_on_use = true
 [node name="JumpPad2" parent="Pads" unique_id=1677470739 instance=ExtResource("14_hp313")]
 position = Vector2(-114.000015, -23)
 vanish_on_use = true
-
-[node name="BouncePad" parent="Pads" unique_id=136547111 instance=ExtResource("15_jna8h")]
-position = Vector2(44, -12)
-rotation = -0.9599311
 
 [node name="Player" parent="." unique_id=129384756 instance=ExtResource("16_voneu")]
 position = Vector2(-202, 2)

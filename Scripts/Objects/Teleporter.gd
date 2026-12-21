@@ -504,9 +504,11 @@ func spawn_appearance(force: bool = false) -> void:
 	tween.tween_property(visuals, "modulate:a", 1.0, 0.30).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
-func get_positions():
-	if target_teleporter == null:
+func get_positions_and_dir() -> Array:
+	if is_instance_valid(target_teleporter):
+		var offset = target_teleporter.global_position - global_position
+		var dir = offset.normalized()
+		return [global_position, target_teleporter.global_position, dir]
+	else:
 		print("target_teleporter not set")
-		return null
-
-	return [global_position, target_teleporter.global_position]
+		return [null]

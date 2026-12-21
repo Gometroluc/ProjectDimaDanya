@@ -62,17 +62,14 @@ offset_bottom = -72.0
 position = Vector2(-54, -62)
 main_color_key = "caret"
 target_teleporter = NodePath("../Teleporter2")
-bob_speed = 3.0
 
 [node name="Teleporter2" parent="Environment" unique_id=856014144 node_paths=PackedStringArray("target_teleporter") instance=ExtResource("9_pfpd5")]
 position = Vector2(37, -14)
 main_color_key = "caret"
 target_teleporter = NodePath("../Teleporter")
-bob_speed = 3.0
 
 [node name="Portal" parent="Environment" unique_id=741098231 instance=ExtResource("10_mi3uv")]
 position = Vector2(-85, -16)
-next_level_path = "uid://crrbdivxuvsrp"
 starts_locked = true
 
 [node name="Portal_Key" parent="Environment" unique_id=721750055 instance=ExtResource("11_xxgfp")]

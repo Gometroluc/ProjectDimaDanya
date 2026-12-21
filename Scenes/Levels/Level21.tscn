@@ -59,31 +59,26 @@ offset_bottom = -72.0
 
 [node name="Portal" parent="Environment" unique_id=741098231 instance=ExtResource("9_v418s")]
 position = Vector2(-108, -57)
-next_level_path = "uid://vkri702m46sw"
 
 [node name="Teleporter" parent="Environment" unique_id=1598179499 node_paths=PackedStringArray("target_teleporter") instance=ExtResource("14_gowr7")]
 position = Vector2(-11, 14)
 main_color_key = "caret"
 target_teleporter = NodePath("../Teleporter2")
-bob_speed = 3.0
 
 [node name="Teleporter2" parent="Environment" unique_id=240524473 node_paths=PackedStringArray("target_teleporter") instance=ExtResource("14_gowr7")]
 position = Vector2(42, 53)
 main_color_key = "caret"
 target_teleporter = NodePath("../Teleporter")
-bob_speed = 3.0
 
 [node name="Pads" type="Node2D" parent="." unique_id=14542075]
 
 [node name="JumpPad" parent="Pads" unique_id=134614378 instance=ExtResource("11_ond68")]
 position = Vector2(-169, -7.000002)
 rotation = 0.5585053
-vanish_on_use = false
 
 [node name="JumpPad2" parent="Pads" unique_id=1501301984 instance=ExtResource("11_ond68")]
 position = Vector2(-45, 2.999998)
 rotation = 0.5585053
-vanish_on_use = false
 
 [node name="Hazards" type="Node2D" parent="." unique_id=1021270476]
 script = ExtResource("12_i1ry1")

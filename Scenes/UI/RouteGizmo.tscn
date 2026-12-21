@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://b7lvyk187e02j"]
+
+[ext_resource type="Script" uid="uid://djhs6tskdn4hi" path="res://Scripts/UI/RouteGizmo.gd" id="1_551tx"]
+
+[node name="RouteGizmo" type="Node2D" unique_id=598548496]
+script = ExtResource("1_551tx")
