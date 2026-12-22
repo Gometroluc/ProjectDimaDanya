@@ -14,6 +14,8 @@ enum LengthAxis { X, Y }
 
 @export var spin_speed: float = 0.0
 
+@export var show_ranges: bool = false
+
 @export_group("Behavior")
 @export var vanish_on_use: bool = false
 
@@ -743,6 +745,10 @@ func _draw():
 	if has_node("PadCanvas/Visuals/ArrowPolygon"):
 		var a = $PadCanvas/Visuals/ArrowPolygon
 		draw_colored_polygon(a.polygon, a.color)
+	
+	if show_ranges:
+		draw_circle(Vector2.ZERO, 60, Color("66d9efc8"), false, 1.0)
+		draw_circle(Vector2.ZERO, 63.25, Color("66d9ef64"), false, 5.5)
 
 
 func _on_theme_color_changed(key: String, color: Color) -> void:

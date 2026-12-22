@@ -11,7 +11,8 @@ var tween: Tween = null
 
 
 func enter():
-	if not is_instance_valid(player.current_teleporter):
+	if not is_instance_valid(player.current_teleporter) or \
+	null in player.current_teleporter.get_positions_and_dir():
 		fsm.change_state(fsm.idle)
 		return
 
@@ -21,11 +22,9 @@ func enter():
 	player.spin_velocity = 0.08
 	player.is_jumping = false
 	player.friction = 2.0
-	teleporter_pos = player.current_teleporter.get_positions()[0]
-	target_pos = player.current_teleporter.get_positions()[1]
-
-	var offset = teleporter_pos - target_pos
-	direction = -offset.normalized()
+	teleporter_pos = player.current_teleporter.get_positions_and_dir()[0]
+	target_pos = player.current_teleporter.get_positions_and_dir()[1]
+	direction = player.current_teleporter.get_positions_and_dir()[2]
 
 	animate_to_pos(teleporter_pos, target_pos, direction)
 

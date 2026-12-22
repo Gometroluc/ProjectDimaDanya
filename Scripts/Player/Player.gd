@@ -491,6 +491,13 @@ func handle_rotation_input(event: InputEvent) -> void:
 				last_pan_time = current_time
 				spin_dir = -spin_dir
 			return
+		match event.button_index:
+			MOUSE_BUTTON_XBUTTON2:
+				spin_dir = 1
+				return
+			MOUSE_BUTTON_XBUTTON1:
+				spin_dir = -1
+				return
 	elif event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_A or event.keycode == KEY_LEFT:
 			spin_dir = -1.0

@@ -60,20 +60,17 @@ offset_bottom = -72.0
 
 [node name="Portal" parent="Environment" unique_id=741098231 instance=ExtResource("9_w6yu8")]
 position = Vector2(-59, -56)
-next_level_path = "uid://cu2bfk7dgh33"
 
 [node name="Teleporter" parent="Environment" unique_id=1598179499 node_paths=PackedStringArray("target_teleporter") instance=ExtResource("10_n8xn8")]
 position = Vector2(30, 18.999998)
 rotation = -0.0038258338
 main_color_key = "caret"
 target_teleporter = NodePath("../Teleporter2")
-bob_speed = 3.0
 
 [node name="Teleporter2" parent="Environment" unique_id=154255047 node_paths=PackedStringArray("target_teleporter") instance=ExtResource("10_n8xn8")]
 position = Vector2(-86, 4)
 main_color_key = "caret"
 target_teleporter = NodePath("../Teleporter")
-bob_speed = 3.0
 
 [node name="Pads" type="Node2D" parent="." unique_id=14542075]
 position = Vector2(14, 11)
@@ -81,7 +78,6 @@ position = Vector2(14, 11)
 [node name="JumpPad" parent="Pads" unique_id=134614378 instance=ExtResource("15_n8xn8")]
 position = Vector2(-143.00003, -56.000004)
 rotation = -2.6179938
-vanish_on_use = false
 
 [node name="BouncePad" parent="Pads" unique_id=136547111 instance=ExtResource("10_senln")]
 position = Vector2(-65.999954, -54.00001)
