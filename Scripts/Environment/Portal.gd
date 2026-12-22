@@ -66,8 +66,21 @@ func _ready() -> void:
 
 	call_deferred("_update_two_player_lock", false)
 
-func _auto_detect_next_level() -> void:
+func _get_level_scene_root() -> Node:
 	var current_scene := get_tree().current_scene
+	if is_instance_valid(current_scene):
+		return current_scene
+	if is_instance_valid(owner) and not owner.scene_file_path.is_empty():
+		return owner
+	var node := get_parent()
+	while is_instance_valid(node):
+		if not node.scene_file_path.is_empty():
+			return node
+		node = node.get_parent()
+	return null
+
+func _auto_detect_next_level() -> void:
+	var current_scene := _get_level_scene_root()
 	if not is_instance_valid(current_scene):
 		return
 

@@ -8,6 +8,12 @@ const SELECTION_FADE_OUT_DURATION: float = 0.22
 @export var customize_min_button_width: float = 72.0
 @export var customize_button_padding_x: float = 6.0
 @export var theme_split_gap: int = 4
+@export var split_lock_shift: float = 4.0
+
+var _theme_color_refresh_queued: bool = false
+var _title_contrast_dirty: bool = false
+var _menu_buttons_cache: Array[Button] = []
+var _menu_buttons_dirty: bool = true
 
 @onready var main_control: Control = get_node_or_null("UI/Main") if has_node("UI/Main") else find_child("Main", true, false)
 @onready var bg: Control = main_control.get_node_or_null("Background") if is_instance_valid(main_control) else null
@@ -53,7 +59,7 @@ var btn_palette: Button = null
 var btn_lock: Button = null
 var _is_theme_locked: bool = false
 
-var _active_split_selection: Button = null
+var _menu_text_fallback: Color = Color(0.9384497, 0.9384497, 0.93844944, 1.0)
 
 @onready var btn_about: Button = main_control.find_child("AboutButton", true, false) if is_instance_valid(main_control) else null
 @onready var about_overlay: Control = main_control.find_child("AboutOverlay", true, false) if is_instance_valid(main_control) else null
@@ -169,6 +175,10 @@ func _ready() -> void:
 		btn_about = main_control.find_child("AboutButton", true, false)
 		about_overlay = main_control.find_child("AboutOverlay", true, false)
 
+	# Remember the resting text color before anything can tint the button.
+	if is_instance_valid(btn_play):
+		_menu_text_fallback = btn_play.get_theme_color("font_color")
+
 	if is_instance_valid(btn_about):
 		btn_about.focus_mode = Control.FOCUS_NONE
 
@@ -237,8 +247,6 @@ func _ready() -> void:
 		
 	if is_instance_valid(btn_shape):
 		btn_shape.pressed.connect(_on_shape_pressed)
-		btn_shape.focus_entered.connect(_on_btn_shape_focus.bind(true))
-		btn_shape.focus_exited.connect(_on_btn_shape_focus.bind(false))
 		_update_shape_button_text()
 	if is_instance_valid(btn_shape_lock) and not btn_shape_lock.pressed.is_connected(_on_shape_lock_pressed):
 		btn_shape_lock.pressed.connect(_on_shape_lock_pressed)
@@ -310,87 +318,59 @@ func _is_split_primary_button(btn: Control) -> bool:
 func _is_split_secondary_button(btn: Control) -> bool:
 	return is_instance_valid(btn) and (btn == btn_shape_lock or btn == btn_lock)
 
-func _get_split_proxy_button(btn: Button) -> Button:
-	if btn == btn_shape_lock:
-		return btn_shape
-	if btn == btn_lock:
-		return btn_palette
-	return btn
-
-func _get_split_pair_right(btn: Button) -> Button:
-	if btn == btn_shape:
-		return btn_shape_lock
-	if btn == btn_palette:
-		return btn_lock
-	return null
-
 func _get_lock_label(is_locked: bool) -> String:
 	return "lock: on" if is_locked else "lock: off"
 
 func _is_button_logically_selected(btn: Button) -> bool:
 	if not is_instance_valid(btn) or btn == btn_about:
 		return false
-	if _is_split_primary_button(btn) or _is_split_secondary_button(btn):
-		var proxy := _get_split_proxy_button(btn)
-		if not is_instance_valid(proxy) or not proxy.has_focus():
-			return false
-		if is_instance_valid(_active_split_selection) and (_active_split_selection == proxy or _get_split_proxy_button(_active_split_selection) == proxy):
-			return _active_split_selection == btn
-		return btn == proxy
 	return btn.has_focus()
 
-func _on_gui_focus_changed(node: Control) -> void:
-	if is_instance_valid(node) and node is Button:
-		var btn := node as Button
-		if _is_split_primary_button(btn):
-			var pair_right := _get_split_pair_right(btn)
-			if _active_split_selection != btn and _active_split_selection != pair_right:
-				_active_split_selection = btn
-		else:
-			_active_split_selection = null
-	else:
-		_active_split_selection = null
+func _on_gui_focus_changed(_node: Control) -> void:
 	_refresh_all_menu_button_colors()
+
+func _set_btn_color(btn: Button, key: StringName, color: Color) -> void:
+	if not btn.has_theme_color_override(key) or not btn.get_theme_color(key).is_equal_approx(color):
+		btn.add_theme_color_override(key, color)
 
 func _apply_menu_button_colors(btn: Button, is_selected: bool, is_split: bool, normal_color: Color, selection_color: Color, press_color: Color) -> void:
 	if not is_instance_valid(btn):
 		return
-	if btn.focus_mode == Control.FOCUS_NONE and not _is_split_secondary_button(btn) and btn != btn_about:
+	if btn.focus_mode == Control.FOCUS_NONE and btn != btn_about:
 		return
-
-	if not btn.get_meta("_hover_sb_suppressed", false):
-		btn.set_meta("_base_has_hover_sb", btn.has_theme_stylebox_override("hover"))
-		btn.set_meta("_base_hover_sb", btn.get_theme_stylebox("hover") if btn.has_theme_stylebox("hover") else null)
 
 	if is_split:
 		if is_selected:
-			btn.add_theme_color_override("font_color", selection_color)
-			btn.add_theme_color_override("font_focus_color", selection_color)
-			btn.add_theme_color_override("font_hover_color", selection_color)
-			btn.add_theme_color_override("font_hover_pressed_color", selection_color)
-			btn.add_theme_color_override("font_pressed_color", press_color)
+			_set_btn_color(btn, &"font_color", selection_color)
+			_set_btn_color(btn, &"font_focus_color", selection_color)
+			_set_btn_color(btn, &"font_hover_color", selection_color)
+			_set_btn_color(btn, &"font_hover_pressed_color", selection_color)
+			_set_btn_color(btn, &"font_pressed_color", press_color)
 		else:
-			btn.add_theme_color_override("font_color", normal_color)
-			btn.add_theme_color_override("font_focus_color", normal_color)
-			btn.add_theme_color_override("font_hover_color", normal_color if _is_keyboard_nav else selection_color)
-			btn.add_theme_color_override("font_hover_pressed_color", normal_color if _is_keyboard_nav else press_color)
-			btn.add_theme_color_override("font_pressed_color", press_color)
+			_set_btn_color(btn, &"font_color", normal_color)
+			_set_btn_color(btn, &"font_focus_color", normal_color)
+			_set_btn_color(btn, &"font_hover_color", normal_color if _is_keyboard_nav else selection_color)
+			_set_btn_color(btn, &"font_hover_pressed_color", normal_color if _is_keyboard_nav else press_color)
+			_set_btn_color(btn, &"font_pressed_color", press_color)
 	else:
-		btn.add_theme_color_override("font_color", normal_color)
-		btn.add_theme_color_override("font_focus_color", selection_color)
-		btn.add_theme_color_override("font_pressed_color", press_color)
+		_set_btn_color(btn, &"font_color", normal_color)
+		_set_btn_color(btn, &"font_focus_color", selection_color)
+		_set_btn_color(btn, &"font_pressed_color", press_color)
 		if _is_keyboard_nav and not is_selected:
-			btn.add_theme_color_override("font_hover_color", normal_color)
-			btn.add_theme_color_override("font_hover_pressed_color", normal_color)
+			_set_btn_color(btn, &"font_hover_color", normal_color)
+			_set_btn_color(btn, &"font_hover_pressed_color", normal_color)
 		else:
-			btn.add_theme_color_override("font_hover_color", selection_color)
-			btn.add_theme_color_override("font_hover_pressed_color", press_color)
+			_set_btn_color(btn, &"font_hover_color", selection_color)
+			_set_btn_color(btn, &"font_hover_pressed_color", press_color)
 
 	var should_suppress_sb: bool = _is_keyboard_nav and not is_selected
 	if should_suppress_sb:
-		if btn.has_theme_stylebox("normal"):
-			btn.add_theme_stylebox_override("hover", btn.get_theme_stylebox("normal"))
-			btn.set_meta("_hover_sb_suppressed", true)
+		if not btn.get_meta("_hover_sb_suppressed", false):
+			btn.set_meta("_base_has_hover_sb", btn.has_theme_stylebox_override("hover"))
+			btn.set_meta("_base_hover_sb", btn.get_theme_stylebox("hover") if btn.has_theme_stylebox_override("hover") else null)
+			if btn.has_theme_stylebox("normal"):
+				btn.add_theme_stylebox_override("hover", btn.get_theme_stylebox("normal"))
+				btn.set_meta("_hover_sb_suppressed", true)
 	elif btn.get_meta("_hover_sb_suppressed", false):
 		var had_override: bool = bool(btn.get_meta("_base_has_hover_sb", false))
 		var base_sb: StyleBox = btn.get_meta("_base_hover_sb", null) as StyleBox
@@ -399,6 +379,21 @@ func _apply_menu_button_colors(btn: Button, is_selected: bool, is_split: bool, n
 		else:
 			btn.remove_theme_stylebox_override("hover")
 		btn.set_meta("_hover_sb_suppressed", false)
+
+func _refresh_all_menu_button_colors() -> void:
+	var normal_color: Color = _get_normal_text_color()
+	var selection_color: Color = _get_selection_color()
+	var press_color: Color = _get_press_color()
+
+	for btn in _get_menu_buttons():
+		var is_split: bool = _is_split_primary_button(btn) or _is_split_secondary_button(btn)
+		var is_selected: bool = _is_button_logically_selected(btn)
+		_apply_menu_button_colors(btn, is_selected, is_split, normal_color, selection_color, press_color)
+
+	if is_instance_valid(btn_about):
+		_apply_menu_button_colors(btn_about, false, false, normal_color, selection_color, press_color)
+
+	_refresh_level_select_hover_colors()
 
 func _refresh_level_select_hover_colors() -> void:
 	if not is_instance_valid(level_select) or not level_select.visible:
@@ -441,28 +436,6 @@ func _refresh_level_select_hover_colors() -> void:
 				lb.remove_theme_stylebox_override("hover")
 			lb.set_meta("_ls_hover_suppressed", false)
 
-func _refresh_all_menu_button_colors() -> void:
-	var normal_color: Color = _get_normal_text_color()
-	var selection_color: Color = _get_selection_color()
-	var press_color: Color = _get_press_color()
-
-	for btn in _get_menu_buttons():
-		var is_split: bool = _is_split_primary_button(btn) or _is_split_secondary_button(btn)
-		var is_selected: bool = _is_button_logically_selected(btn)
-		_apply_menu_button_colors(btn, is_selected, is_split, normal_color, selection_color, press_color)
-
-	if is_instance_valid(btn_about):
-		var about_normal := normal_color
-		var about_accent := selection_color
-		var about_press := press_color
-		var global_node = get_node_or_null("/root/Global")
-		if is_instance_valid(global_node) and "current_theme_colors" in global_node and not global_node.current_theme_colors.is_empty():
-			about_normal = global_node.current_theme_colors.get("text", about_normal)
-			about_accent = global_node.current_theme_colors.get("caret", global_node.current_theme_colors.get("main", about_accent))
-			about_press = global_node.current_theme_colors.get("main", about_accent)
-		_apply_menu_button_colors(btn_about, false, false, about_normal, about_accent, about_press)
-
-	_refresh_level_select_hover_colors()
 
 func _kill_selection_fade_tween() -> void:
 	if _selection_fade_tween and _selection_fade_tween.is_valid():
@@ -495,18 +468,6 @@ func _fade_selection_alpha(target_alpha: float, base_duration: float, clear_on_f
 func _focus_button_with_selection(btn: BaseButton) -> void:
 	if not _is_base_button_hover_selectable(btn):
 		return
-	var focus_target: BaseButton = btn
-	if btn is Button:
-		var as_btn := btn as Button
-		if _is_split_primary_button(as_btn) or _is_split_secondary_button(as_btn):
-			_active_split_selection = as_btn
-			var proxy := _get_split_proxy_button(as_btn)
-			if is_instance_valid(proxy):
-				focus_target = proxy
-		else:
-			_active_split_selection = null
-	else:
-		_active_split_selection = null
 
 	var was_hidden: bool = is_instance_valid(selection_indicator) and not selection_indicator.visible
 	var was_fading_out: bool = _is_fading_out_selection
@@ -523,33 +484,21 @@ func _focus_button_with_selection(btn: BaseButton) -> void:
 		elif was_fading_out or selection_indicator.modulate.a < 0.99:
 			_fade_selection_alpha(1.0, SELECTION_FADE_IN_DURATION, false)
 
-	if not focus_target.has_focus():
-		focus_target.grab_focus()
+	if not btn.has_focus():
+		btn.grab_focus()
 	_refresh_all_menu_button_colors()
 
 func _show_selection_and_focus_keyboard(btn: Control) -> void:
 	if not is_instance_valid(btn) or btn == btn_about or not btn.is_visible_in_tree():
 		return
-	var focus_target: Control = btn
-	if btn is Button:
-		var as_btn := btn as Button
-		if _is_split_primary_button(as_btn) or _is_split_secondary_button(as_btn):
-			_active_split_selection = as_btn
-			var proxy := _get_split_proxy_button(as_btn)
-			if is_instance_valid(proxy):
-				focus_target = proxy
-		else:
-			_active_split_selection = null
-	else:
-		_active_split_selection = null
 
 	_kill_selection_fade_tween()
 	_is_fading_out_selection = false
 	if is_instance_valid(selection_indicator):
 		selection_indicator.modulate.a = 1.0
 		selection_indicator.visible = true
-	if not focus_target.has_focus():
-		focus_target.grab_focus()
+	if not btn.has_focus():
+		btn.grab_focus()
 	_refresh_all_menu_button_colors()
 
 func _start_selection_fade_out() -> void:
@@ -576,13 +525,12 @@ func _get_rect_in_container(ctrl: Control, container: Control) -> Rect2:
 	return xform * Rect2(Vector2.ZERO, ctrl.size)
 
 func _is_base_button_hover_selectable(btn: BaseButton) -> bool:
-	var is_secondary: bool = _is_split_secondary_button(btn)
 	return (
 		is_instance_valid(btn)
 		and btn != btn_about
 		and btn.is_visible_in_tree()
 		and not btn.disabled
-		and (btn.focus_mode != Control.FOCUS_NONE or is_secondary)
+		and btn.focus_mode != Control.FOCUS_NONE
 		and btn.mouse_filter != Control.MOUSE_FILTER_IGNORE
 	)
 
@@ -631,7 +579,15 @@ func _is_mouse_in_container_button_span(container: Control) -> bool:
 	return has_span and span_rect.has_point(local_mouse)
 
 func _get_menu_buttons() -> Array[Button]:
-	var result: Array[Button] = []
+	if not _menu_buttons_dirty:
+		for cached in _menu_buttons_cache:
+			if not is_instance_valid(cached):
+				_menu_buttons_dirty = true
+				break
+		if not _menu_buttons_dirty:
+			return _menu_buttons_cache
+
+	_menu_buttons_cache.clear()
 	var containers: Array[Control] = [main_buttons_container, play_buttons_container, options_buttons_container, about_buttons_container]
 	for container in containers:
 		if not is_instance_valid(container):
@@ -639,8 +595,9 @@ func _get_menu_buttons() -> Array[Button]:
 		for node in container.find_children("*", "Button", true, false):
 			var btn := node as Button
 			if is_instance_valid(btn) and btn != btn_about:
-				result.append(btn)
-	return result
+				_menu_buttons_cache.append(btn)
+	_menu_buttons_dirty = false
+	return _menu_buttons_cache
 
 func _register_button_hover(btn: Button) -> void:
 	if not is_instance_valid(btn) or btn == btn_about or btn.has_meta("_hover_focus_bound"):
@@ -778,11 +735,7 @@ func _handle_customize_keyboard_nav(event: InputEvent) -> bool:
 	if rows.is_empty():
 		return false
 
-	var active_btn: Button = _active_split_selection if is_instance_valid(_active_split_selection) else null
-	if not is_instance_valid(active_btn):
-		var fo := get_viewport().gui_get_focus_owner()
-		if fo is Button:
-			active_btn = fo as Button
+	var active_btn := get_viewport().gui_get_focus_owner() as Button
 	if not is_instance_valid(active_btn):
 		return false
 
@@ -803,17 +756,11 @@ func _handle_customize_keyboard_nav(event: InputEvent) -> bool:
 	if row_idx == -1:
 		return false
 
-	var is_key_press: bool = event is InputEventKey and event.pressed and not event.echo
-	var is_confirm: bool = _is_keyboard_confirm_event(event)
-	if is_confirm:
-		if _is_split_secondary_button(active_btn):
-			if active_btn == btn_shape_lock:
-				_on_shape_lock_pressed()
-			elif active_btn == btn_lock:
-				_on_lock_pressed()
-			return true
+	# Confirm is left to the focused button itself, lock buttons included.
+	if _is_keyboard_confirm_event(event):
 		return false
 
+	var is_key_press: bool = event is InputEventKey and event.pressed and not event.echo
 	var is_left: bool = event.is_action_pressed("ui_left") or (is_key_press and (event as InputEventKey).keycode in [KEY_LEFT, KEY_A])
 	var is_right: bool = event.is_action_pressed("ui_right") or (is_key_press and (event as InputEventKey).keycode in [KEY_RIGHT, KEY_D])
 	var is_up: bool = event.is_action_pressed("ui_up") or (is_key_press and (event as InputEventKey).keycode in [KEY_UP, KEY_W])
@@ -929,14 +876,11 @@ func _get_press_color() -> Color:
 	return fallback
 
 func _get_normal_text_color() -> Color:
-	var fallback := Color(0.9384497, 0.9384497, 0.93844944, 1.0)
-	var ref_btn := _get_customize_ref_button()
-	if is_instance_valid(ref_btn) and ref_btn.has_theme_color_override("font_color"):
-		return ref_btn.get_theme_color("font_color")
+	# Never read this from a live button: a tinted Play button would tint all the others.
 	var global_node = get_node_or_null("/root/Global")
 	if is_instance_valid(global_node) and "current_theme_colors" in global_node and not global_node.current_theme_colors.is_empty():
-		return global_node.current_theme_colors.get("text", fallback)
-	return fallback
+		return global_node.current_theme_colors.get("text", _menu_text_fallback)
+	return _menu_text_fallback
 
 func _setup_customize_menu() -> void:
 	if not is_instance_valid(main_control) or not is_instance_valid(options_buttons_container):
@@ -1000,7 +944,7 @@ func _setup_customize_menu() -> void:
 	btn_shape_lock.text = _get_lock_label(_is_shape_locked)
 	btn_shape_lock.visible = true
 	btn_shape_lock.disabled = false
-	btn_shape_lock.focus_mode = Control.FOCUS_NONE
+	btn_shape_lock.focus_mode = Control.FOCUS_ALL
 	btn_shape_lock.mouse_filter = Control.MOUSE_FILTER_STOP
 	shape_split_row.move_child(btn_shape_lock, 1)
 
@@ -1060,7 +1004,7 @@ func _setup_customize_menu() -> void:
 	btn_lock.text = _get_lock_label(_is_theme_locked)
 	btn_lock.visible = true
 	btn_lock.disabled = false
-	btn_lock.focus_mode = Control.FOCUS_NONE
+	btn_lock.focus_mode = Control.FOCUS_ALL
 	btn_lock.mouse_filter = Control.MOUSE_FILTER_STOP
 	theme_split_row.move_child(btn_lock, 1)
 
@@ -1143,13 +1087,15 @@ func _set_button_exact_horizontal_padding(btn: Button, pad_x: float) -> void:
 		if btn.has_theme_stylebox(s):
 			var sb: StyleBox = btn.get_theme_stylebox(s)
 			if is_instance_valid(sb):
+				if is_equal_approx(sb.get_margin(SIDE_LEFT), clamped_pad) and is_equal_approx(sb.get_margin(SIDE_RIGHT), clamped_pad):
+					continue
 				var sb_copy: StyleBox = sb.duplicate() as StyleBox
 				if is_instance_valid(sb_copy):
 					sb_copy.content_margin_left = clamped_pad
 					sb_copy.content_margin_right = clamped_pad
 					btn.add_theme_stylebox_override(s, sb_copy)
 	btn.set_meta("_hover_sb_suppressed", false)
-
+	
 func _size_flag_for_alignment(align: HorizontalAlignment) -> int:
 	match align:
 		HORIZONTAL_ALIGNMENT_LEFT:
@@ -1381,6 +1327,16 @@ func _update_customize_focus_neighbors() -> void:
 		b.focus_neighbor_right = b.get_path()
 		b.focus_previous = focus_buttons[(i - 1 + focus_buttons.size()) % focus_buttons.size()].get_path()
 		b.focus_next = focus_buttons[(i + 1) % focus_buttons.size()].get_path()
+
+	for pair in [[btn_shape, btn_shape_lock], [btn_palette, btn_lock]]:
+		var left := pair[0] as Button
+		var right := pair[1] as Button
+		if is_instance_valid(left) and is_instance_valid(right) and left.is_inside_tree() and right.is_inside_tree():
+			left.focus_neighbor_right = right.get_path()
+			right.focus_neighbor_left = left.get_path()
+			right.focus_neighbor_right = right.get_path()
+			right.focus_neighbor_top = left.focus_neighbor_top
+			right.focus_neighbor_bottom = left.focus_neighbor_bottom
 
 func _get_about_ref_container() -> Control:
 	if is_instance_valid(play_buttons_container):
@@ -2028,8 +1984,11 @@ func _sync_split_row_shift(row: HBoxContainer, left_btn: Button, right_btn: Butt
 	if left_btn.size.x <= 0.0:
 		return
 	var rest_right_x: float = left_btn.size.x + float(theme_split_gap)
-	var shift_x: float = left_btn.position.x
-	right_btn.position.x = rest_right_x + shift_x
+	var target: float = split_lock_shift if (left_btn.has_focus() or right_btn.has_focus()) else 0.0
+	var step: float = get_process_delta_time() * absf(split_lock_shift) / 0.1
+	var shift: float = move_toward(float(row.get_meta("_lock_shift", 0.0)), target, step)
+	row.set_meta("_lock_shift", shift)
+	right_btn.position.x = rest_right_x + maxf(left_btn.position.x, shift)
 
 func _on_pre_draw() -> void:
 	_sync_split_row_shift(shape_split_row, btn_shape, btn_shape_lock)
@@ -2095,12 +2054,24 @@ func _update_name_button_text() -> void:
 		_update_customize_menu_layout()
 
 func _on_theme_color_changed(k: String, _c: Color) -> void:
-	if k == "bg" or k == "text":
-		_update_theme_button_text()
-		_update_title_contrast()
-	_sync_about_menu_style()
-	_update_lock_visuals()
-	call_deferred("_sync_customize_menu_style")
+	if k == "bg" or k == "text" or k == "caret":
+		_title_contrast_dirty = true
+	if k == "bg" or k == "text" or k == "caret" or k == "main":
+		_queue_theme_color_refresh()
+
+func _queue_theme_color_refresh() -> void:
+	if _theme_color_refresh_queued:
+		return
+	_theme_color_refresh_queued = true
+	call_deferred("_flush_theme_color_refresh")
+
+func _flush_theme_color_refresh() -> void:
+	_theme_color_refresh_queued = false
+	if _title_contrast_dirty:
+		_title_contrast_dirty = false
+		if _is_paper_style_active():
+			_update_title_contrast()
+	_refresh_all_menu_button_colors()
 
 func _on_style_changed(new_style: String) -> void:
 	_update_theme_button_text()
@@ -2224,7 +2195,6 @@ func _update_title_contrast() -> void:
 func _clear_focus() -> void:
 	_kill_selection_fade_tween()
 	_is_fading_out_selection = false
-	_active_split_selection = null
 	is_btn_shape_focused = false
 	var focus_owner = get_viewport().gui_get_focus_owner()
 	if is_instance_valid(focus_owner):
@@ -2257,6 +2227,12 @@ func _update_lock_visuals() -> void:
 		btn_shape_lock.text = _get_lock_label(_is_shape_locked)
 	_refresh_all_menu_button_colors()
 
+func _is_shape_row_focused() -> bool:
+	for btn in [btn_shape, btn_shape_lock]:
+		if is_instance_valid(btn) and btn.is_visible_in_tree() and btn.has_focus():
+			return true
+	return false
+
 func _process(delta: float) -> void:
 	if _title_ripple_cooldown > 0.0:
 		_title_ripple_cooldown = maxf(0.0, _title_ripple_cooldown - delta)
@@ -2272,13 +2248,7 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(player_preview) or not player_preview.visible:
 		return
 
-	if not is_customizing or is_in_about_menu:
-		is_btn_shape_focused = false
-	else:
-		if is_instance_valid(btn_shape) and btn_shape.is_visible_in_tree():
-			is_btn_shape_focused = btn_shape.has_focus()
-		else:
-			is_btn_shape_focused = false
+	is_btn_shape_focused = is_customizing and not is_in_about_menu and _is_shape_row_focused()
 
 	var should_magnify: bool = is_customizing and is_btn_shape_focused
 	if should_magnify != is_magnified:
@@ -2328,12 +2298,6 @@ func _update_simulated_player_input(delta: float) -> void:
 				if randf() < 0.25 and now - last_spin_switch_time > 3.0:
 					last_spin_switch_time = now
 					player_preview.spin_dir = -player_preview.spin_dir
-
-func _on_btn_shape_focus(focused: bool) -> void:
-	is_btn_shape_focused = focused
-	var should_magnify: bool = is_customizing and is_btn_shape_focused
-	if should_magnify != is_magnified:
-		set_magnified(should_magnify)
 
 func set_magnified(magnify: bool) -> void:
 	is_magnified = magnify
@@ -2808,7 +2772,7 @@ func _enter_customization_view() -> void:
 	if is_instance_valid(dir_shadow):
 		dir_shadow.visible = true
 
-	is_btn_shape_focused = is_instance_valid(btn_shape) and btn_shape.has_focus()
+	is_btn_shape_focused = _is_shape_row_focused()
 	set_magnified(is_customizing and is_btn_shape_focused)
 
 func _on_back_to_main() -> void:

@@ -64,11 +64,13 @@ position = Vector2(-11, 34)
 position = Vector2(-50, -7)
 main_color_key = "caret"
 target_teleporter = NodePath("../Teleporter2")
+bob_speed = 3.0
 
 [node name="Teleporter2" parent="Environment" unique_id=154255047 node_paths=PackedStringArray("target_teleporter") instance=ExtResource("11_lbk1i")]
 position = Vector2(17, -30)
 main_color_key = "caret"
 target_teleporter = NodePath("../Teleporter")
+bob_speed = 3.0
 
 [node name="Pads" type="Node2D" parent="." unique_id=14542075]
 position = Vector2(14, 11)
