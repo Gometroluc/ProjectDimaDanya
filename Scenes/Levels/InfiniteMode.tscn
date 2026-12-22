@@ -29,6 +29,3 @@ unique_name_in_owner = true
 script = ExtResource("2_camera")
 
 [node name="Player" parent="." unique_id=1599015079 instance=ExtResource("3_player")]
-
-[node name="Player2" parent="." unique_id=1778119575 instance=ExtResource("3_player")]
-position = Vector2(-25, 0)
