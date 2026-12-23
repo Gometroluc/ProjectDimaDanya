@@ -1,6 +1,8 @@
 class_name InfiniteLevel
 extends Node2D
 
+@export var spawn_pads: bool = false
+
 var death_marker_scene: PackedScene = preload("res://Scenes/GameObjects/Environment/death_marker.tscn")
 var laser_scene: PackedScene = preload("res://Scenes/GameObjects/Hazards/Laser.tscn")
 var rotating_laser_scene: PackedScene = preload("res://Scenes/GameObjects/Hazards/RotatingLaser.tscn")
@@ -53,6 +55,7 @@ var laser_event_timer: float = 9.0
 var shard_event_timer: float = 15.5
 var pad_event_timer: float = 2.2
 var mega_laser_event_timer: float = 30.0
+var mega_laser_hazard_quiet_timer: float = 0.0
 var bonus_key_event_timer: float = 6.0
 
 var _next_sweep_laser_id: int = 0
@@ -82,8 +85,11 @@ const BONUS_KEY_POINTS: int = 6
 const BONUS_KEY_LIFETIME: float = 8.5
 const BIG_BONUS_KEY_RADIUS: float = 6.2
 const BIG_BONUS_KEY_POINTS: int = 10
-const BIG_BONUS_KEY_CHANCE: float = 0.25  # 1 big per 3 normal
-const MUSIC_UNMUFFLE_DURATION: float = 1.3
+const BIG_BONUS_KEY_CHANCE: float = 0.2
+const MUSIC_UNMUFFLE_DURATION: float = 1.0
+const MEGA_LASER_WARN_DURATION: float = 2.45
+const MEGA_LASER_HAZARD_QUIET_BEFORE: float = 1.5
+const MEGA_LASER_HAZARD_QUIET_AFTER_FIRE: float = 1.5
 
 func _ready() -> void:
 	_setup_paper_background()
@@ -398,6 +404,36 @@ func _is_screen_sweep_active() -> bool:
 			return true
 	return false
 
+func _is_near_static_jump_pad(pt: Vector2, min_dist: float = 30.0) -> bool:
+	if not is_instance_valid(jump_pad_scene):
+		return false
+
+	var scene_root = get_tree().current_scene
+	if not is_instance_valid(scene_root):
+		return false
+
+	var static_pads = scene_root.find_children("*", "Node2D", true, false)
+
+	for pad in static_pads:
+		if not is_instance_valid(pad):
+			continue
+
+		# Only consider instances of the regular jump pad scene.
+		if pad.scene_file_path != jump_pad_scene.resource_path:
+			continue
+
+		# Ignore dynamically spawned pads.
+		if is_instance_valid(hazards_container):
+			if pad == hazards_container or hazards_container.is_ancestor_of(pad):
+				continue
+
+		var pad_pos = to_local(pad.global_position)
+
+		if pt.distance_to(pad_pos) < min_dist:
+			return true
+
+	return false
+
 func _is_position_crowded(pt: Vector2, min_pit_dist: float = 18.0, min_ball_dist: float = 34.0, min_laser_dist: float = 18.0, min_pad_dist: float = 20.0) -> bool:
 	if min_pit_dist > 0.0 and _is_point_in_or_near_pit(pt, min_pit_dist):
 		return true
@@ -475,35 +511,9 @@ func _process(delta: float) -> void:
 	if pts >= _last_palette_pts + 20:
 		_last_palette_pts = (pts / 20) * 20
 		Global.pick_random_theme(false, Global.INFINITE_THEME_TRANSITION_DURATION)
-	
-	floor_event_timer -= delta
-	if floor_event_timer <= 0.0:
-		_spawn_floor_opening(diff, ramp, player)
-		var base_cd = lerpf(6.0, 1.85, ramp)
-		floor_event_timer = base_cd * randf_range(0.88, 1.15)
 
-	ball_event_timer -= delta
-	if ball_event_timer <= 0.0:
-		_spawn_exploding_ball_wave(diff, ramp, player)
-		var base_cd = lerpf(6.6, 1.95, ramp)
-		ball_event_timer = base_cd * randf_range(0.86, 1.16)
-
-	laser_event_timer -= delta
-	if laser_event_timer <= 0.0:
-		_spawn_laser_hazard(diff, ramp, player)
-		var base_cd = lerpf(6.4, 1.75, ramp)
-		laser_event_timer = base_cd * randf_range(0.86, 1.18)
-
-	shard_event_timer -= delta
-	if shard_event_timer <= 0.0:
-		_spawn_incoming_shard_wave(diff, ramp, player)
-		var base_cd = lerpf(6.2, 1.70, ramp)
-		shard_event_timer = base_cd * randf_range(0.86, 1.18)
-
-	pad_event_timer -= delta
-	if pad_event_timer <= 0.0:
-		_spawn_helpful_pad()
-		pad_event_timer = randf_range(2.8, 4.3)
+	if mega_laser_hazard_quiet_timer > 0.0:
+		mega_laser_hazard_quiet_timer = maxf(0.0, mega_laser_hazard_quiet_timer - delta)
 
 	mega_laser_event_timer -= delta
 	if mega_laser_event_timer <= 0.0:
@@ -512,6 +522,53 @@ func _process(delta: float) -> void:
 		else:
 			_spawn_screen_sweep_laser_event(ramp, player)
 			mega_laser_event_timer = randf_range(28.0, 34.0)
+
+	var block_other_hazards: bool = (
+		mega_laser_hazard_quiet_timer > 0.0
+		or mega_laser_event_timer <= MEGA_LASER_HAZARD_QUIET_BEFORE
+		or _is_screen_sweep_active()
+)
+	floor_event_timer -= delta
+	if floor_event_timer <= 0.0:
+		if block_other_hazards:
+			floor_event_timer = randf_range(0.35, 0.85)
+		else:
+			_spawn_floor_opening(diff, ramp, player)
+			var base_cd = lerpf(6.0, 1.85, ramp)
+			floor_event_timer = base_cd * randf_range(0.88, 1.15)
+
+	ball_event_timer -= delta
+	if ball_event_timer <= 0.0:
+		if block_other_hazards:
+			ball_event_timer = randf_range(0.55, 1.10)
+		else:
+			_spawn_exploding_ball_wave(diff, ramp, player)
+			var base_cd = lerpf(6.6, 1.95, ramp)
+			ball_event_timer = base_cd * randf_range(0.86, 1.16)
+
+	laser_event_timer -= delta
+	if laser_event_timer <= 0.0:
+		if block_other_hazards:
+			laser_event_timer = randf_range(0.75, 1.35)
+		else:
+			_spawn_laser_hazard(diff, ramp, player)
+			var base_cd = lerpf(6.4, 1.75, ramp)
+			laser_event_timer = base_cd * randf_range(0.86, 1.18)
+
+	shard_event_timer -= delta
+	if shard_event_timer <= 0.0:
+		if block_other_hazards:
+			shard_event_timer = randf_range(0.45, 1.05)
+		else:
+			_spawn_incoming_shard_wave(diff, ramp, player)
+			var base_cd = lerpf(6.2, 1.70, ramp)
+			shard_event_timer = base_cd * randf_range(0.86, 1.18)
+
+	if spawn_pads:
+		pad_event_timer -= delta
+		if pad_event_timer <= 0.0:
+			_spawn_helpful_pad()
+			pad_event_timer = randf_range(2.8, 4.3)
 
 	bonus_key_event_timer -= delta
 	if bonus_key_event_timer <= 0.0:
@@ -544,7 +601,8 @@ func _begin_infinite_run() -> void:
 	has_started = true
 	_fade_out_start_prompt()
 	_play_run_start_sfx()
-	_spawn_helpful_pad()
+	if spawn_pads:
+		_spawn_helpful_pad()
 	if is_instance_valid(border_line) and is_instance_valid(border_shadow_line):
 		var tw = create_tween().set_parallel(true)
 		tw.tween_property(border_line, "modulate:a", 0.55, 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -1125,7 +1183,12 @@ func _spawn_screen_sweep_laser_event(ramp: float, player: Node2D) -> void:
 	_next_sweep_laser_id += 1
 	var sweep_id: int = _next_sweep_laser_id
 
-	var p_pos: Vector2 = player.global_position if is_instance_valid(player) else Vector2.ZERO
+	if not is_instance_valid(player):
+		player = get_tree().get_first_node_in_group("player")
+
+	var p_pos: Vector2 = Vector2.ZERO
+	if is_instance_valid(player):
+		p_pos = hazards_container.to_local(player.global_position) if is_instance_valid(hazards_container) else player.global_position
 	var p_vel: Vector2 = Vector2.ZERO
 	if is_instance_valid(player) and "velocity" in player:
 		p_vel = player.get("velocity")
@@ -1137,7 +1200,7 @@ func _spawn_screen_sweep_laser_event(ramp: float, player: Node2D) -> void:
 	if absf(p_pos.x) < 12.0 and absf(p_pos.y) < 12.0:
 		spawn_vertical_sweep = randf() < 0.5
 	else:
-		spawn_vertical_sweep = norm_y > norm_x + 0.12
+		spawn_vertical_sweep = norm_y > norm_x
 
 	var pa: Vector2 = Vector2.ZERO
 	var pb: Vector2 = Vector2.ZERO
@@ -1154,7 +1217,15 @@ func _spawn_screen_sweep_laser_event(ramp: float, player: Node2D) -> void:
 	if spawn_vertical_sweep:
 		var overhang_x: float = ARENA_HALF_W + 4.0
 		var edge_y: float = ARENA_HALF_H + 2.0
-		if p_pos.y <= 0.0:
+		var spawn_bottom: bool
+		if absf(p_pos.y) > 0.5:
+			spawn_bottom = p_pos.y < 0.0
+		elif absf(p_vel.y) > 0.5:
+			spawn_bottom = p_vel.y < 0.0
+		else:
+			spawn_bottom = randf() < 0.5
+
+		if spawn_bottom:
 			pa = Vector2(-overhang_x, edge_y)
 			pb = Vector2(overhang_x, edge_y)
 			sweep_dir = Vector2.UP
@@ -1177,7 +1248,15 @@ func _spawn_screen_sweep_laser_event(ramp: float, player: Node2D) -> void:
 	else:
 		var overhang_y: float = ARENA_HALF_H + 4.0
 		var edge_x: float = ARENA_HALF_W + 2.0
-		if p_pos.x <= 0.0:
+		var spawn_right: bool
+		if absf(p_pos.x) > 0.5:
+			spawn_right = p_pos.x < 0.0
+		elif absf(p_vel.x) > 0.5:
+			spawn_right = p_vel.x < 0.0
+		else:
+			spawn_right = randf() < 0.5
+
+		if spawn_right:
 			pa = Vector2(edge_x, -overhang_y)
 			pb = Vector2(edge_x, overhang_y)
 			sweep_dir = Vector2.LEFT
@@ -1198,35 +1277,40 @@ func _spawn_screen_sweep_laser_event(ramp: float, player: Node2D) -> void:
 			area_min = Vector2(-ARENA_HALF_W + 18.0, 10.0)
 			area_max = Vector2(ARENA_HALF_W - 18.0, ARENA_HALF_H - 16.0)
 
-	var existing_jump_pads: int = 0
-	for p in active_pads:
-		if p.get("is_jump", false) and not p.get("closing", false):
-			var p_node = p.get("node", null)
-			if is_instance_valid(p_node) and _is_in_sweep_half_area(p_node.global_position, split_mode, player_side):
-				_add_pad_laser_lock(p, sweep_id)
-				existing_jump_pads += 1
+	if spawn_pads:
+		var existing_jump_pads: int = 0
+		for p in active_pads:
+			if p.get("is_jump", false) and not p.get("closing", false):
+				var p_node = p.get("node", null)
+				if is_instance_valid(p_node):
+					var pad_local_pos: Vector2 = hazards_container.to_local(p_node.global_position) if is_instance_valid(hazards_container) else p_node.global_position
+					if _is_in_sweep_half_area(pad_local_pos, split_mode, player_side):
+						_add_pad_laser_lock(p, sweep_id)
+						existing_jump_pads += 1
 
-	for tg in active_telegraphs:
-		if tg.get("type", "") == "pad_preview" and tg.get("is_jump", false):
-			if _is_in_sweep_half_area(tg["pos"], split_mode, player_side):
-				_add_pad_laser_lock(tg, sweep_id)
-				existing_jump_pads += 1
+		for tg in active_telegraphs:
+			if tg.get("type", "") == "pad_preview" and tg.get("is_jump", false):
+				if _is_in_sweep_half_area(tg["pos"], split_mode, player_side):
+					_add_pad_laser_lock(tg, sweep_id)
+					existing_jump_pads += 1
 
-	var needed_pads: int = maxi(0, 2 - existing_jump_pads)
-	for pad_idx in range(needed_pads):
-		var preferred_pad: Vector2 = Vector2.ZERO
-		if pad_idx == 0:
-			preferred_pad = p_pos + p_vel * 0.18 - sweep_dir * 22.0
-		else:
-			var area_center: Vector2 = (area_min + area_max) * 0.5
-			var opposite_offset: Vector2 = area_center - p_pos
-			preferred_pad = area_center + opposite_offset * 0.45
-		var pad_pos: Vector2 = _find_safe_pad_spot_in_rect(preferred_pad, area_min, area_max, 26.0)
-		_spawn_pad_preview(pad_pos, true, 0.0, true, sweep_id)
+		var needed_pads: int = maxi(0, 2 - existing_jump_pads)
+		for pad_idx in range(needed_pads):
+			var preferred_pad: Vector2 = Vector2.ZERO
+			if pad_idx == 0:
+				preferred_pad = p_pos + p_vel * 0.18 - sweep_dir * 22.0
+			else:
+				var area_center: Vector2 = (area_min + area_max) * 0.5
+				var opposite_offset: Vector2 = area_center - p_pos
+				preferred_pad = area_center + opposite_offset * 0.45
+			var pad_pos: Vector2 = _find_safe_pad_spot_in_rect(preferred_pad, area_min, area_max, 26.0)
+			_spawn_pad_preview(pad_pos, true, 0.0, true, sweep_id)
 
-	var warn_dur: float = 1.75
+	var warn_dur: float = MEGA_LASER_WARN_DURATION
 	var active_dur: float = (travel_dist / sweep_speed) + 0.35
 
+	mega_laser_hazard_quiet_timer = warn_dur + active_dur + 0.5
+	
 	var target_layer: int = _get_scene_canvas_layer(laser_scene, 132)
 	var node: Node2D = Node2D.new()
 	_get_telegraph_root_for_layer(target_layer).add_child(node)
@@ -2177,6 +2261,8 @@ func _get_pad_color() -> Color:
 	return pad_col
 
 func _spawn_helpful_pad() -> void:
+	if not spawn_pads:
+		return
 	if active_pads.size() + _count_pad_previews() >= 5:
 		return
 
@@ -2192,6 +2278,8 @@ func _spawn_helpful_pad() -> void:
 	_spawn_pad_preview(pos, is_jump, rot)
 
 func _spawn_pad_preview(pos: Vector2, is_jump: bool, rot: float, bypass_cap: bool = false, sweep_lock_id: int = 0) -> void:
+	if not spawn_pads:
+		return
 	var pad_scene: PackedScene = jump_pad_scene if is_jump else bounce_pad_scene
 	var target_layer: int = _get_scene_canvas_layer(pad_scene, 129)
 
@@ -2283,6 +2371,8 @@ func _get_pad_visual_nodes(pad_node: Node2D) -> Array[CanvasItem]:
 	return visuals
 
 func _activate_pad_from_telegraph(tg: Dictionary) -> void:
+	if not spawn_pads:
+		return
 	if not tg.get("bypass_cap", false) and active_pads.size() >= 5:
 		return
 	var is_jump: bool = tg["is_jump"]
@@ -2828,6 +2918,7 @@ func reset_timer() -> void:
 	has_started = false
 	is_game_over = false
 	mega_laser_event_timer = 30.0
+	mega_laser_hazard_quiet_timer = 0.0
 	bonus_key_event_timer = 6.0
 	_clear_all_active_hazards()
 	_cycle_palette_on_retry()

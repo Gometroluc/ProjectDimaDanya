@@ -6,9 +6,11 @@
 [ext_resource type="PackedScene" uid="uid://cdj34qbaf502a" path="res://Scenes/GameObjects/Player.tscn" id="3_player"]
 [ext_resource type="PackedScene" uid="uid://d1a4o86bxccfo" path="res://Scenes/UI/in_level.tscn" id="4_pause"]
 [ext_resource type="PackedScene" path="res://Scenes/GameObjects/Environment/ShadowTilemap.tscn" id="5_shadow"]
+[ext_resource type="PackedScene" uid="uid://b8f4vdlwvh7rk" path="res://Scenes/GameObjects/Pads/JumpPad.tscn" id="7_fkfv2"]
 
 [node name="InfiniteMode" type="Node2D" unique_id=1883308913]
 script = ExtResource("1_infinite")
+spawn_pads = null
 
 [node name="ScreenOverlay" parent="." unique_id=535913 instance=ExtResource("2_7klo5")]
 
@@ -29,3 +31,15 @@ unique_name_in_owner = true
 script = ExtResource("2_camera")
 
 [node name="Player" parent="." unique_id=1599015079 instance=ExtResource("3_player")]
+
+[node name="JumpPad" parent="." unique_id=134614378 instance=ExtResource("7_fkfv2")]
+position = Vector2(-65, -31)
+
+[node name="JumpPad2" parent="." unique_id=813318793 instance=ExtResource("7_fkfv2")]
+position = Vector2(65, -31)
+
+[node name="JumpPad3" parent="." unique_id=1242013288 instance=ExtResource("7_fkfv2")]
+position = Vector2(-65, 31)
+
+[node name="JumpPad4" parent="." unique_id=664244926 instance=ExtResource("7_fkfv2")]
+position = Vector2(65, 31)
