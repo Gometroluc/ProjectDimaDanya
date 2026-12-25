@@ -78,6 +78,59 @@ func _get_scene_cache() -> Dictionary:
 	}
 	return _frame_cache
 
+func _pad_vanishes_on_use(pad_node: Node, pad_type: String) -> bool:
+	if pad_node == null or not is_instance_valid(pad_node):
+		return false
+	if pad_type != "JumpPad" and pad_type != "BouncePad":
+		return false
+	var val = pad_node.get("vanish_on_use")
+	return val is bool and val
+
+func _is_pad_consumed(pad_node: Node, pad_type: String, used_pads: Dictionary) -> bool:
+	if pad_node == null or not is_instance_valid(pad_node):
+		return false
+	if not used_pads.has(pad_node.get_instance_id()):
+		return false
+	if pad_type == "Teleporter":
+		return true
+	return _pad_vanishes_on_use(pad_node, pad_type)
+
+func _find_pad_owner_near_local(local_pt: Vector2, filter_type: String = "") -> Node:
+	var entries: Array[Dictionary] = _get_scene_cache()["pads"]
+	if entries.is_empty():
+		return null
+	var world_pt = to_global(local_pt)
+	var best_node: Node = null
+	var best_dist: float = 24.0 + HALF_PLAYER_WIDTH
+	for entry in entries:
+		if filter_type != "" and entry["type"] != filter_type:
+			continue
+		if entry["pad_node"] != null:
+			var col: Node = entry["node"]
+			if col is Node2D:
+				var d = (col as Node2D).global_position.distance_to(world_pt)
+				if d <= best_dist:
+					best_dist = d
+					best_node = entry["pad_node"]
+	return best_node
+
+func _collect_used_pad_keys() -> Dictionary:
+	var used: Dictionary = {}
+	for idx in range(special_indices.size()):
+		var pt_idx = special_indices[idx]
+		var s_type = special_types[idx]
+		if pt_idx < 0 or pt_idx >= points.size():
+			continue
+		if s_type == "TeleporterIn" or s_type == "TeleporterOut":
+			var tp_node = _find_pad_owner_near_local(points[pt_idx], "Teleporter")
+			if tp_node:
+				used[tp_node.get_instance_id()] = true
+		elif s_type == "JumpPad" or s_type == "BouncePad":
+			var pad_node = _find_pad_owner_near_local(points[pt_idx], s_type)
+			if pad_node and _pad_vanishes_on_use(pad_node, s_type):
+				used[pad_node.get_instance_id()] = true
+	return used
+
 func _sync_visibility() -> void:
 	if Engine.is_editor_hint():
 		visible = true
@@ -190,7 +243,7 @@ func _draw_lines() -> void:
 			var aim_dir = last_pt.direction_to(hover_pos)
 			if aim_dir == Vector2.ZERO:
 				aim_dir = Vector2.RIGHT
-			var direct_eval = _evaluate_angle(last_pt, aim_dir.angle(), _collect_used_teleporter_keys())
+			var direct_eval = _evaluate_angle(last_pt, aim_dir.angle(), _collect_used_pad_keys())
 			var fail_nodes: Array = direct_eval.get("nodes", [])
 			if fail_nodes.size() >= 2:
 				_draw_chain_lines(last_pt, fail_nodes, true)
@@ -267,7 +320,7 @@ func _draw() -> void:
 				var aim_dir = last_pt.direction_to(hover_pos)
 				if aim_dir == Vector2.ZERO:
 					aim_dir = Vector2.RIGHT
-				var direct_eval = _evaluate_angle(last_pt, aim_dir.angle(), _collect_used_teleporter_keys())
+				var direct_eval = _evaluate_angle(last_pt, aim_dir.angle(), _collect_used_pad_keys())
 				var fail_nodes: Array = direct_eval.get("nodes", [])
 				if fail_nodes.size() >= 2:
 					_draw_chain_preview(fail_nodes, font, true)
@@ -329,17 +382,6 @@ func _get_raw_snapped_pos(origin: Vector2, target: Vector2) -> Vector2:
 		dir = Vector2.RIGHT
 	return origin + dir * dash_radius
 
-func _collect_used_teleporter_keys() -> Dictionary:
-	var used: Dictionary = {}
-	for idx in range(special_indices.size()):
-		var pt_idx = special_indices[idx]
-		var s_type = special_types[idx]
-		if (s_type == "TeleporterIn" or s_type == "TeleporterOut") and pt_idx >= 0 and pt_idx < points.size():
-			var pad_node = _find_teleporter_near_local(points[pt_idx])
-			if pad_node:
-				used[pad_node.get_instance_id()] = true
-	return used
-
 func _collect_claimed_key_ids() -> Dictionary:
 	var claimed: Dictionary = {}
 	var key_areas = _get_portal_key_areas()
@@ -361,23 +403,6 @@ func _collect_claimed_key_ids() -> Dictionary:
 			if best_area != null:
 				claimed[best_area.get_instance_id()] = true
 	return claimed
-
-func _find_teleporter_near_local(local_pt: Vector2) -> Node:
-	var entries: Array[Dictionary] = _get_scene_cache()["pads"]
-	if entries.is_empty():
-		return null
-	var world_pt = to_global(local_pt)
-	var best_node: Node = null
-	var best_dist: float = 24.0 + HALF_PLAYER_WIDTH
-	for entry in entries:
-		if entry["type"] == "Teleporter" and entry["pad_node"] != null:
-			var col: Node = entry["node"]
-			if col is Node2D:
-				var d = (col as Node2D).global_position.distance_to(world_pt)
-				if d <= best_dist:
-					best_dist = d
-					best_node = entry["pad_node"]
-	return best_node
 
 func _is_unsafe_point(local_pt: Vector2, move_dir: Vector2 = Vector2.RIGHT) -> bool:
 	return _point_in_lava(local_pt) or _point_in_laser(local_pt, move_dir)
@@ -555,13 +580,13 @@ func _collect_keys_along_segment(local_from: Vector2, local_to: Vector2, key_are
 			"special": "PortalKey"
 		})
 
-func _resolve_pad_chain(origin: Vector2, initial_end: Vector2, initial_dir: Vector2, used_teleporters: Dictionary) -> Dictionary:
+func _resolve_pad_chain(origin: Vector2, initial_end: Vector2, initial_dir: Vector2, used_pads: Dictionary) -> Dictionary:
 	var cur_pos: Vector2 = origin
 	var cur_target: Vector2 = initial_end
 	var cur_dir: Vector2 = initial_dir.normalized()
 	var can_collide_mid_flight: bool = true
 	var chain_nodes: Array = []
-	var session_used_tp: Dictionary = used_teleporters.duplicate()
+	var session_used_pads: Dictionary = used_pads.duplicate()
 	var key_areas = _get_portal_key_areas()
 	var collected_keys: Dictionary = _collect_claimed_key_ids()
 	var portal_areas = _get_portal_areas()
@@ -581,7 +606,7 @@ func _resolve_pad_chain(origin: Vector2, initial_end: Vector2, initial_dir: Vect
 					"end_pos": seg_end,
 					"nodes": chain_nodes
 				}
-			pad_hit = _find_first_pad_hit(seg_start, seg_end, session_used_tp)
+			pad_hit = _find_first_pad_hit(seg_start, seg_end, session_used_pads)
 			if pad_hit != null:
 				seg_end = pad_hit["pos"]
 		else:
@@ -631,7 +656,7 @@ func _resolve_pad_chain(origin: Vector2, initial_end: Vector2, initial_dir: Vect
 				}
 
 		if not can_collide_mid_flight and pad_hit == null:
-			pad_hit = _find_pad_at_point(cur_target, session_used_tp)
+			pad_hit = _find_pad_at_point(cur_target, session_used_pads)
 
 		if pad_hit == null:
 			if _is_unsafe_point(cur_target, cur_dir):
@@ -665,7 +690,7 @@ func _resolve_pad_chain(origin: Vector2, initial_end: Vector2, initial_dir: Vect
 
 		if pad_type == "Teleporter":
 			if pad_node:
-				session_used_tp[pad_node.get_instance_id()] = true
+				session_used_pads[pad_node.get_instance_id()] = true
 
 			if not (pad_node and pad_node.has_method("get_positions_and_dir")):
 				chain_nodes.append({"pos": hit_local, "kind": "TeleporterIn", "special": "TeleporterIn"})
@@ -702,6 +727,8 @@ func _resolve_pad_chain(origin: Vector2, initial_end: Vector2, initial_dir: Vect
 			can_collide_mid_flight = false
 
 		elif pad_type == "BouncePad":
+			if pad_node and _pad_vanishes_on_use(pad_node, pad_type):
+				session_used_pads[pad_node.get_instance_id()] = true
 			var reflect_dir = cur_dir.bounce(hit_normal).normalized()
 			if reflect_dir.is_zero_approx():
 				reflect_dir = -cur_dir
@@ -715,6 +742,8 @@ func _resolve_pad_chain(origin: Vector2, initial_end: Vector2, initial_dir: Vect
 			can_collide_mid_flight = true
 
 		elif pad_type == "JumpPad":
+			if pad_node and _pad_vanishes_on_use(pad_node, pad_type):
+				session_used_pads[pad_node.get_instance_id()] = true
 			var jump_end = hit_local + cur_dir * jump_pad_distance
 
 			chain_nodes.append({"pos": hit_local, "kind": "JumpPad", "special": "JumpPad"})
@@ -832,7 +861,7 @@ func _point_in_shape(local_pt: Vector2, shape: Shape2D) -> bool:
 		return Geometry2D.is_point_in_polygon(local_pt, cap_poly)
 	return false
 
-func _find_pad_at_point(local_pt: Vector2, used_teleporters: Dictionary = {}) -> Variant:
+func _find_pad_at_point(local_pt: Vector2, used_pads: Dictionary = {}) -> Variant:
 	var entries: Array[Dictionary] = _get_scene_cache()["pads"]
 	if entries.is_empty():
 		return null
@@ -853,7 +882,7 @@ func _find_pad_at_point(local_pt: Vector2, used_teleporters: Dictionary = {}) ->
 		if col.disabled:
 			continue
 
-		if p_type == "Teleporter" and p_owner != null and used_teleporters.has(p_owner.get_instance_id()):
+		if _is_pad_consumed(p_owner, p_type, used_pads):
 			continue
 
 		var inv_xform: Transform2D = col.global_transform.affine_inverse()
@@ -878,10 +907,10 @@ func _point_in_collider(col: Node, local_pt: Vector2) -> bool:
 		return Geometry2D.is_point_in_polygon(local_pt, col.polygon)
 	return false
 
-func _evaluate_angle(origin: Vector2, angle: float, used_teleporters: Dictionary = {}) -> Dictionary:
+func _evaluate_angle(origin: Vector2, angle: float, used_pads: Dictionary = {}) -> Dictionary:
 	var dir = Vector2.from_angle(angle)
 	var snapped_pos = origin + dir * dash_radius
-	var resolved = _resolve_pad_chain(origin, snapped_pos, dir, used_teleporters)
+	var resolved = _resolve_pad_chain(origin, snapped_pos, dir, used_pads)
 	resolved["angle"] = angle
 	return resolved
 
@@ -891,9 +920,9 @@ func _compute_safe_dash_step(origin: Vector2, target: Vector2) -> Dictionary:
 	if dir == Vector2.ZERO:
 		dir = Vector2.RIGHT
 	var base_angle = dir.angle()
-	var used_teleporters = _collect_used_teleporter_keys()
+	var used_pads = _collect_used_pad_keys()
 
-	var direct = _evaluate_angle(origin, base_angle, used_teleporters)
+	var direct = _evaluate_angle(origin, base_angle, used_pads)
 	if direct["valid"]:
 		direct["nudged"] = false
 		_last_safe_angle = base_angle
@@ -907,7 +936,7 @@ func _compute_safe_dash_step(origin: Vector2, target: Vector2) -> Dictionary:
 		var offset = deg_to_rad(float(step))
 		for sign_dir in [1.0, -1.0]:
 			var safe_ang = base_angle + offset * sign_dir
-			var candidate = _evaluate_angle(origin, safe_ang, used_teleporters)
+			var candidate = _evaluate_angle(origin, safe_ang, used_pads)
 			if candidate["valid"]:
 				var unsafe_ang = base_angle + deg_to_rad(float(step - 1)) * sign_dir
 				var lo = unsafe_ang
@@ -915,7 +944,7 @@ func _compute_safe_dash_step(origin: Vector2, target: Vector2) -> Dictionary:
 				var refined = candidate
 				for _b in range(7):
 					var mid = (lo + hi) * 0.5
-					var mid_eval = _evaluate_angle(origin, mid, used_teleporters)
+					var mid_eval = _evaluate_angle(origin, mid, used_pads)
 					if mid_eval["valid"]:
 						hi = mid
 						refined = mid_eval
@@ -1120,7 +1149,7 @@ func _search_player_recursive(node: Node) -> Node2D:
 			return found
 	return null
 
-func _find_first_pad_hit(local_from: Vector2, local_to: Vector2, used_teleporters: Dictionary = {}) -> Variant:
+func _find_first_pad_hit(local_from: Vector2, local_to: Vector2, used_pads: Dictionary = {}) -> Variant:
 	var entries: Array[Dictionary] = _get_scene_cache()["pads"]
 	if entries.is_empty():
 		return null
@@ -1151,7 +1180,7 @@ func _find_first_pad_hit(local_from: Vector2, local_to: Vector2, used_teleporter
 		if col.disabled:
 			continue
 
-		if p_type == "Teleporter" and p_owner != null and used_teleporters.has(p_owner.get_instance_id()):
+		if _is_pad_consumed(p_owner, p_type, used_pads):
 			continue
 
 		var inv_xform: Transform2D = col.global_transform.affine_inverse()
