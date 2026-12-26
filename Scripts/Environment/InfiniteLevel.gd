@@ -26,6 +26,7 @@ var arena_canvas: CanvasLayer = null
 var projectiles_canvas: CanvasLayer = null
 var popup_canvas: CanvasLayer = null
 var pits_root: Node2D = null
+var pit_shadow_root: Node2D = null
 var telegraphs_root: Node2D = null
 var projectiles_root: Node2D = null
 var popup_root: Node2D = null
@@ -48,6 +49,8 @@ var start_prompt_container: Control = null
 var start_prompt_label: Label = null
 var start_prompt_tween: Tween = null
 var _death_audio_tween: Tween = null
+var static_jump_pads: Array[Dictionary] = []
+var _static_pads_tween: Tween = null
 
 var floor_event_timer: float = 2.4
 var ball_event_timer: float = 5.2
@@ -94,6 +97,8 @@ const MEGA_LASER_HAZARD_QUIET_AFTER_FIRE: float = 1.5
 func _ready() -> void:
 	_setup_paper_background()
 	_setup_arena_layers()
+	_collect_static_jump_pads()
+	_hide_static_jump_pads()
 	_setup_boundary_walls()
 	_setup_timer_and_ui()
 	_show_start_prompt()
@@ -156,6 +161,10 @@ func _setup_arena_layers() -> void:
 	pits_root = Node2D.new()
 	pits_root.name = "PitsRoot"
 	arena_canvas.add_child(pits_root)
+
+	pit_shadow_root = Node2D.new()
+	pit_shadow_root.name = "PitShadow"
+	pits_root.add_child(pit_shadow_root)
 
 	telegraphs_root = Node2D.new()
 	telegraphs_root.name = "TelegraphsRoot"
@@ -434,6 +443,92 @@ func _is_near_static_jump_pad(pt: Vector2, min_dist: float = 30.0) -> bool:
 
 	return false
 
+func _collect_static_jump_pads() -> void:
+	static_jump_pads.clear()
+	if not is_instance_valid(jump_pad_scene):
+		return
+
+	var pad_scene_path: String = jump_pad_scene.resource_path
+	# Search from self rather than get_tree().current_scene so this works safely during _ready()
+	for node in find_children("*", "Node2D", true, false):
+		if not is_instance_valid(node) or not (node is Node2D):
+			continue
+		if node.scene_file_path != pad_scene_path:
+			continue
+		if is_instance_valid(hazards_container) and (node == hazards_container or hazards_container.is_ancestor_of(node)):
+			continue
+
+		var pad := node as Node2D
+		var visual_entries: Array[Dictionary] = []
+		for child in pad.get_children():
+			if child is CanvasItem and not (child is CollisionShape2D) and not (child is CollisionPolygon2D):
+				visual_entries.append({"node": child, "base_alpha": child.modulate.a})
+			elif child is CanvasLayer:
+				for layer_child in child.get_children():
+					if layer_child is CanvasItem:
+						visual_entries.append({"node": layer_child, "base_alpha": layer_child.modulate.a})
+
+		var area_entries: Array[Dictionary] = []
+		if pad is Area2D:
+			var a := pad as Area2D
+			area_entries.append({
+				"node": a,
+				"base_monitoring": a.monitoring,
+				"base_monitorable": a.monitorable
+			})
+		for child in pad.find_children("*", "Area2D", true, false):
+			if child is Area2D:
+				var a := child as Area2D
+				area_entries.append({
+					"node": a,
+					"base_monitoring": a.monitoring,
+					"base_monitorable": a.monitorable
+				})
+
+		static_jump_pads.append({
+			"node": pad,
+			"visuals": visual_entries,
+			"areas": area_entries
+		})
+
+func _hide_static_jump_pads() -> void:
+	if _static_pads_tween and _static_pads_tween.is_valid():
+		_static_pads_tween.kill()
+
+	for entry in static_jump_pads:
+		if not is_instance_valid(entry["node"]):
+			continue
+		for v_entry in entry["visuals"]:
+			var v = v_entry["node"]
+			if is_instance_valid(v):
+				v.modulate.a = 0.0
+		for a_entry in entry["areas"]:
+			var a = a_entry["node"]
+			if is_instance_valid(a):
+				a.set_deferred("monitoring", false)
+				a.set_deferred("monitorable", false)
+
+func _reveal_static_jump_pads() -> void:
+	if _static_pads_tween and _static_pads_tween.is_valid():
+		_static_pads_tween.kill()
+	_static_pads_tween = null
+
+	for entry in static_jump_pads:
+		if not is_instance_valid(entry["node"]):
+			continue
+		for a_entry in entry["areas"]:
+			var a = a_entry["node"]
+			if is_instance_valid(a):
+				a.set_deferred("monitoring", bool(a_entry["base_monitoring"]))
+				a.set_deferred("monitorable", bool(a_entry["base_monitorable"]))
+		for v_entry in entry["visuals"]:
+			var v = v_entry["node"]
+			if is_instance_valid(v):
+				if _static_pads_tween == null:
+					_static_pads_tween = create_tween().set_parallel(true)
+				_static_pads_tween.tween_property(v, "modulate:a", float(v_entry["base_alpha"]), 0.45) \
+					.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
 func _is_position_crowded(pt: Vector2, min_pit_dist: float = 18.0, min_ball_dist: float = 34.0, min_laser_dist: float = 18.0, min_pad_dist: float = 20.0) -> bool:
 	if min_pit_dist > 0.0 and _is_point_in_or_near_pit(pt, min_pit_dist):
 		return true
@@ -607,6 +702,7 @@ func _begin_infinite_run() -> void:
 		var tw = create_tween().set_parallel(true)
 		tw.tween_property(border_line, "modulate:a", 0.55, 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		tw.tween_property(border_shadow_line, "modulate:a", 1.0, 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_reveal_static_jump_pads()
 
 func _spawn_floor_opening(diff: float, ramp: float, player: Node2D) -> void:
 	var max_pits = 1 if survival_time < 16.0 else (2 if survival_time < 42.0 else (3 if survival_time < 80.0 else 4))
@@ -622,7 +718,7 @@ func _spawn_floor_opening(diff: float, ramp: float, player: Node2D) -> void:
 	else:
 		kind = "quad"
 
-	var size_scale = lerpf(0.76, 1.08, ramp)
+	var size_scale = lerpf(0.76, 1.08, ramp) * 1.18
 	var half_size = Vector2(randf_range(21.0, 32.0), randf_range(16.0, 25.0)) * size_scale
 	var radius = randf_range(20.0, 30.0) * size_scale
 	var split_vertical = randf() < 0.5
@@ -672,10 +768,10 @@ func _spawn_floor_opening(diff: float, ramp: float, player: Node2D) -> void:
 	elif kind == "trench":
 		if split_vertical:
 			center = Vector2(clampf(center.x, -74.0, 74.0), 0.0)
-			half_size = Vector2(randf_range(14.0, 19.0), ARENA_HALF_H - 3.0)
+			half_size = Vector2(randf_range(14.0, 19.0) * 1.18, ARENA_HALF_H - 3.0)
 		else:
 			center = Vector2(0.0, clampf(center.y, -38.0, 38.0))
-			half_size = Vector2(ARENA_HALF_W - 3.0, randf_range(13.0, 17.0))
+			half_size = Vector2(ARENA_HALF_W - 3.0, randf_range(13.0, 17.0) * 1.18)
 		var hx = half_size.x
 		var hy = half_size.y
 		base_vertices = PackedVector2Array([
@@ -743,7 +839,8 @@ func _spawn_floor_opening(diff: float, ramp: float, player: Node2D) -> void:
 		"warn_poly": warn_poly,
 		"warn_outline": warn_outline,
 		"lava_poly": lava_poly,
-		"rim_poly": rim_poly
+		"rim_poly": rim_poly,
+		"kill_poly": PackedVector2Array()
 	}
 	_style_pit_nodes(pit_data)
 	active_pits.append(pit_data)
@@ -872,6 +969,19 @@ func _build_sketched_segment(pa: Vector2, pb: Vector2, phase: float = 0.0) -> Pa
 		var wobble = sin(u * 14.0 + 1.2 + phase) * 0.42 + sin(u * 27.0 + 0.5 - phase * 0.7) * 0.24
 		pts.append(pt + normal * (env * wobble))
 	return pts
+	
+func is_point_in_lava(world_pos: Vector2) -> bool:
+	if is_game_over or is_level_completed:
+		return false
+	for p in active_pits:
+		if float(p.get("open_ratio", 0.0)) <= 0.42:
+			continue
+		var kill_poly: PackedVector2Array = p.get("kill_poly", PackedVector2Array())
+		if kill_poly.size() >= 3:
+			var local_pt: Vector2 = world_pos - p["center"]
+			if Geometry2D.is_point_in_polygon(local_pt, kill_poly):
+				return true
+	return false
 
 func _update_pits(delta: float, player: Node2D) -> void:
 	var is_paper = _is_paper_style()
@@ -936,57 +1046,129 @@ func _update_pits(delta: float, player: Node2D) -> void:
 				active_pits.remove_at(i)
 				continue
 
-		if p["open_ratio"] > 0.42 and is_instance_valid(player) and not player.dead and not player.is_jumping and not player.is_dashing:
-			var local_pt = player.global_position - p["center"]
-			var pts: PackedVector2Array = p["current_pts"]
-			if pts.size() >= 3:
-				var shrunk = Geometry2D.offset_polygon(pts, -4.5)
-				var check_poly = shrunk[0] if not shrunk.is_empty() else pts
-				if Geometry2D.is_point_in_polygon(local_pt, check_poly):
+		if is_instance_valid(player) and not player.dead and not player.is_jumping and not player.is_dashing:
+				if is_point_in_lava(player.global_position):
 					player.kill()
+
+	_refresh_all_pit_shadows()
 
 func _refresh_pit_open_geometry(p: Dictionary) -> void:
 	var pts = _build_pit_polygon(p["shape_params"], p["open_ratio"])
 	p["current_pts"] = pts
+	if pts.size() >= 3:
+		var shrunk: Array[PackedVector2Array] = Geometry2D.offset_polygon(pts, -4.5)
+		p["kill_poly"] = shrunk[0] if not shrunk.is_empty() else pts
+	else:
+		p["kill_poly"] = PackedVector2Array()
 	var lava_poly = p["lava_poly"]
 	var rim_poly = p["rim_poly"]
 
 	if is_instance_valid(lava_poly):
 		lava_poly.polygon = pts
 	if is_instance_valid(rim_poly):
-		var shifted = PackedVector2Array()
-		var offset = Vector2(3.0, 3.0)
-		for pt in pts:
-			shifted.append(pt + offset)
-		var clipped = Geometry2D.clip_polygons(pts, shifted)
-		var existing_extras: Array = []
+		rim_poly.visible = false
 		for c in rim_poly.get_children():
 			if c is Polygon2D:
-				existing_extras.append(c)
-		if not clipped.is_empty() and clipped[0].size() >= 3:
-			rim_poly.polygon = clipped[0]
-			rim_poly.visible = true
-			var needed_extras = clipped.size() - 1
-			while existing_extras.size() < needed_extras:
-				var extra = Polygon2D.new()
-				extra.color = rim_poly.color
-				extra.material = rim_poly.material
-				rim_poly.add_child(extra)
-				existing_extras.append(extra)
-			for idx in range(existing_extras.size()):
-				var ex = existing_extras[idx]
-				var b_idx = idx + 1
-				if b_idx < clipped.size() and clipped[b_idx].size() >= 3:
-					ex.polygon = clipped[b_idx]
-					ex.color = rim_poly.color
-					ex.material = rim_poly.material
-					ex.visible = true
-				else:
-					ex.visible = false
+				c.visible = false
+
+func _refresh_all_pit_shadows() -> void:
+	var worlds: Array[PackedVector2Array] = []
+	for p in active_pits:
+		worlds.append(_pit_world_polygon(p))
+	var union_parts := _union_polygons(worlds)
+	_apply_pit_shadow({}, PackedVector2Array(), union_parts)
+
+func _pit_world_polygon(p: Dictionary) -> PackedVector2Array:
+	var pts: PackedVector2Array = p.get("current_pts", PackedVector2Array())
+	if str(p.get("phase", "")) == "warn" or pts.size() < 3:
+		return PackedVector2Array()
+	var center: Vector2 = p.get("center", Vector2.ZERO)
+	var world := PackedVector2Array()
+	world.resize(pts.size())
+	for i in pts.size():
+		world[i] = pts[i] + center
+	return world
+
+func _union_polygons(polys: Array[PackedVector2Array]) -> Array[PackedVector2Array]:
+	var parts: Array[PackedVector2Array] = []
+	for poly in polys:
+		if poly.size() < 3:
+			continue
+		parts = _absorb_polygon(parts, poly)
+	return parts
+
+func _absorb_polygon(parts: Array[PackedVector2Array], poly: PackedVector2Array) -> Array[PackedVector2Array]:
+	var cluster: Array[PackedVector2Array] = [poly]
+	var rest: Array[PackedVector2Array] = []
+	for part in parts:
+		var merged_idx := -1
+		for i in cluster.size():
+			var result := Geometry2D.merge_polygons(cluster[i], part)
+			if result.size() == 1 and result[0].size() >= 3:
+				cluster[i] = result[0]
+				merged_idx = i
+				break
+		if merged_idx == -1:
+			rest.append(part)
+			continue
+		var i := 0
+		while i < cluster.size():
+			if i == merged_idx:
+				i += 1
+				continue
+			var result := Geometry2D.merge_polygons(cluster[merged_idx], cluster[i])
+			if result.size() == 1 and result[0].size() >= 3:
+				cluster[merged_idx] = result[0]
+				cluster.remove_at(i)
+				if i < merged_idx:
+					merged_idx -= 1
+			else:
+				i += 1
+	rest.append_array(cluster)
+	return rest
+
+func _pit_shadow_bands(poly: PackedVector2Array) -> Array[PackedVector2Array]:
+	var bands: Array[PackedVector2Array] = []
+	if poly.size() < 3:
+		return bands
+	var shifted := PackedVector2Array()
+	shifted.resize(poly.size())
+	for i in poly.size():
+		shifted[i] = poly[i] + Vector2(3.0, 3.0)
+	for band in Geometry2D.clip_polygons(poly, shifted):
+		if band.size() >= 3:
+			bands.append(band)
+	return bands
+
+func _apply_pit_shadow(_p: Dictionary, _own_world: PackedVector2Array, union_parts: Array[PackedVector2Array]) -> void:
+	if not is_instance_valid(pit_shadow_root):
+		return
+	var bands: Array[PackedVector2Array] = []
+	for part in union_parts:
+		bands.append_array(_pit_shadow_bands(part))
+
+	var is_hatch := _is_hatch_style() and not _is_paper_style()
+	var sh_mat: Material = _get_shadow_hatch_mat() if is_hatch else null
+	var sh_col := _get_shadow_color()
+	var existing: Array[Polygon2D] = []
+	for c in pit_shadow_root.get_children():
+		if c is Polygon2D:
+			existing.append(c)
+	while existing.size() < bands.size():
+		var extra := Polygon2D.new()
+		pit_shadow_root.add_child(extra)
+		existing.append(extra)
+	for idx in range(existing.size()):
+		var poly := existing[idx]
+		if idx < bands.size():
+			poly.polygon = bands[idx]
+			poly.color = sh_col
+			poly.material = sh_mat
+			poly.visible = true
 		else:
-			rim_poly.visible = false
-			for ex in existing_extras:
-				ex.visible = false
+			poly.visible = false
+	if pit_shadow_root.get_parent() == pits_root:
+		pits_root.move_child(pit_shadow_root, -1)
 
 func _spawn_laser_hazard(diff: float, ramp: float, player: Node2D) -> void:
 	var roll = randf()
@@ -2149,20 +2331,6 @@ func _spawn_bonus_popup(world_pos: Vector2, text_str: String) -> void:
 	var font: Font = preload("res://Fonts/FirstTimeWriting.ttf") if is_paper else preload("res://Fonts/Desert 6.ttf")
 	var font_sz: int = 10 if is_paper else 16
 	var main_col: Color = Color("#222f3e") if is_paper else _get_player_color()
-	var sh_col: Color = _get_shadow_color()
-
-	var sh_lbl: Label = Label.new()
-	sh_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	sh_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sh_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	sh_lbl.position = Vector2(-35.0, -11.0)
-	sh_lbl.size = Vector2(72.0, 24.0)
-	sh_lbl.text = text_str
-	sh_lbl.texture_filter = Control.TEXTURE_FILTER_LINEAR if is_paper else Control.TEXTURE_FILTER_NEAREST
-	sh_lbl.add_theme_font_override("font", font)
-	sh_lbl.add_theme_font_size_override("font_size", font_sz)
-	sh_lbl.add_theme_color_override("font_color", sh_col)
-	holder.add_child(sh_lbl)
 
 	var lbl: Label = Label.new()
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -2191,7 +2359,7 @@ func _spawn_bonus_popup(world_pos: Vector2, text_str: String) -> void:
 	fade_tw.tween_interval(0.45)
 	fade_tw.tween_property(holder, "modulate:a", 0.0, 0.37).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	fade_tw.tween_callback(holder.queue_free)
-
+	
 func _play_run_start_sfx() -> void:
 	_play_sfx_sweep(0.95, 1.85, 0.16, -14.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
 	_play_sfx_sweep(1.90, 2.65, 0.14, -18.5, Tween.TRANS_QUAD, Tween.EASE_OUT)
@@ -2576,6 +2744,8 @@ func on_player_died() -> void:
 func start_custom_player_death(dead_player: Player) -> bool:
 	if is_game_over:
 		return true
+	if is_instance_valid(dead_player) and is_point_in_lava(dead_player.global_position):
+		return false
 	is_game_over = true
 
 	var death_pos = dead_player.global_position if is_instance_valid(dead_player) else Vector2.ZERO
@@ -2871,38 +3041,8 @@ func on_player_death_finished() -> bool:
 	return false
 
 func _cycle_palette_on_retry() -> void:
-	for method_name in ["next_theme", "cycle_theme", "change_to_next_theme", "next_color_palette", "advance_theme", "randomize_theme"]:
-		if Global.has_method(method_name):
-			Global.call(method_name)
-			return
-
-	var theme_dict = null
-	for dict_prop in ["themes", "color_palettes", "palettes"]:
-		if dict_prop in Global and Global.get(dict_prop) is Dictionary:
-			theme_dict = Global.get(dict_prop)
-			break
-
-	if theme_dict != null and theme_dict.size() > 1:
-		var keys: Array = theme_dict.keys()
-		var cur_name = ""
-		for name_prop in ["current_theme", "current_theme_name", "theme_name", "selected_theme"]:
-			if name_prop in Global:
-				cur_name = str(Global.get(name_prop))
-				break
-		var idx: int = keys.find(cur_name)
-		var next_key = keys[(idx + 1) % keys.size()] if idx >= 0 else keys[randi() % keys.size()]
-		for setter_name in ["set_theme", "apply_theme", "select_theme", "load_theme"]:
-			if Global.has_method(setter_name):
-				Global.call(setter_name, next_key)
-				return
-		if "current_theme_colors" in Global and theme_dict[next_key] is Dictionary:
-			for name_prop in ["current_theme", "current_theme_name", "theme_name", "selected_theme"]:
-				if name_prop in Global:
-					Global.set(name_prop, next_key)
-			Global.current_theme_colors = theme_dict[next_key]
-			if Global.has_signal("theme_color_changed"):
-				for k in Global.current_theme_colors.keys():
-					Global.theme_color_changed.emit(k, Global.current_theme_colors[k])
+	if Global.has_method("pick_random_theme"):
+		Global.pick_random_theme(false, Global.INFINITE_THEME_TRANSITION_DURATION)
 
 func reset_timer() -> void:
 	Engine.time_scale = 1.0
@@ -2921,6 +3061,7 @@ func reset_timer() -> void:
 	mega_laser_hazard_quiet_timer = 0.0
 	bonus_key_event_timer = 6.0
 	_clear_all_active_hazards()
+	_hide_static_jump_pads()
 	_cycle_palette_on_retry()
 	_refresh_all_visual_styles()
 	if is_instance_valid(timer_hud):
@@ -2988,6 +3129,7 @@ func _refresh_all_visual_styles() -> void:
 
 	for p in active_pits:
 		_style_pit_nodes(p)
+	_refresh_all_pit_shadows()
 	for tg in active_telegraphs:
 		var node = tg["node"]
 		_style_telegraph_node(node)

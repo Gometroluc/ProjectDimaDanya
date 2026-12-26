@@ -44,7 +44,7 @@ var dash_buffer_timer: float = 0.0
 var ghost_color: String = "inherit"
 var ghost_opacity: float = 0.15
 var ghost_timer: float = 0.0
-var ghost_delay: float = 1.0 / 30.0
+var ghost_delay: float = 1.0 / 24.0
 
 var is_kickflipping: bool = false
 var kickflip_elapsed: float = 0.0
@@ -72,6 +72,7 @@ var current_shape_index: int = 0
 var shape_names: Array = ["Square", "Circle", "Triangle", "Star"]
 var last_pan_time: float = 0.0
 var cached_lavas: Array[TileMapLayer] = []
+var _lavas_dirty: bool = true
 var spawn_pos: Vector2 = Vector2.ZERO
 
 @export var wall_bounce_multiplier: float = 0.45
@@ -116,6 +117,13 @@ func _ready() -> void:
 	if not Global.current_theme_colors.is_empty():
 		for key in Global.current_theme_colors.keys():
 			_on_theme_color_changed(key, Global.current_theme_colors[key])
+
+	var tree := get_tree()
+	if tree:
+		if not tree.node_added.is_connected(_on_tree_node_changed):
+			tree.node_added.connect(_on_tree_node_changed)
+		if not tree.node_removed.is_connected(_on_tree_node_changed):
+			tree.node_removed.connect(_on_tree_node_changed)
 
 	var curr_scene := get_tree().current_scene
 	var scene_p := curr_scene.scene_file_path if is_instance_valid(curr_scene) else ""
@@ -682,19 +690,37 @@ func check_collisions() -> bool:
 	current_jump_pad = null
 	return false
 
+func _exit_tree() -> void:
+	var tree := get_tree()
+	if tree:
+		if tree.node_added.is_connected(_on_tree_node_changed):
+			tree.node_added.disconnect(_on_tree_node_changed)
+		if tree.node_removed.is_connected(_on_tree_node_changed):
+			tree.node_removed.disconnect(_on_tree_node_changed)
+
+func _on_tree_node_changed(node: Node) -> void:
+	if node is TileMapLayer and node.name.begins_with("Lava"):
+		_lavas_dirty = true
+
 func _update_cached_lavas() -> void:
 	cached_lavas.clear()
-	var nodes := get_tree().get_nodes_in_group("lava")
-	if nodes.is_empty():
-		nodes = get_tree().get_nodes_in_group("enemy")
-	for n in nodes:
-		if n is TileMapLayer and n.name.begins_with("Lava"):
-			cached_lavas.append(n)
+	var tree := get_tree()
+	if not tree:
+		return
+	for group_name in ["lava", "enemy"]:
+		for n in tree.get_nodes_in_group(group_name):
+			if n is TileMapLayer and n.name.begins_with("Lava") and not cached_lavas.has(n):
+				cached_lavas.append(n)
+	_lavas_dirty = false
 
 func check_lava_death() -> bool:
 	if dead or is_jumping:
 		return false
-	if cached_lavas.is_empty() or not is_instance_valid(cached_lavas[0]):
+	var lvl := get_tree().current_scene
+	if is_instance_valid(lvl) and lvl.has_method("is_point_in_lava"):
+		if lvl.is_point_in_lava(global_position):
+			return true
+	if _lavas_dirty:
 		_update_cached_lavas()
 	for lava in cached_lavas:
 		if is_instance_valid(lava):

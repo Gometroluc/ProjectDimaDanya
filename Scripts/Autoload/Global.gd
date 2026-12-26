@@ -18,11 +18,11 @@ const INFINITE_THEME_TRANSITION_DURATION: float = 1.5
 const TRANSITION_COLOR_DURATION: float = 1.25
 const SCENE_FADE_DURATION: float = 0.45
 const MAIN_MENU_FADE_DURATION: float = 0.28
-const INFINITE_FADE_DURATION: float = 0.22
+const INFINITE_FADE_DURATION: float = 0.6
 const RELOAD_FADE_DURATION: float = 0.24
 const MIN_CURTAIN_HOLD_COLOR_CHANGE: float = 0.75
 const MIN_CURTAIN_HOLD_DEFAULT: float = 0.50
-const MIN_CURTAIN_HOLD_INFINITE: float = 0.12
+const MIN_CURTAIN_HOLD_INFINITE: float = 0.3
 const MIN_CURTAIN_HOLD_RELOAD: float = 0.16
 const TITLE_PRE_DELAY: float = 0.10
 const TITLE_NUM_FADE_IN: float = 0.42
@@ -1970,7 +1970,7 @@ func change_scene_smooth(target_path: String, duration: float = -1.0, use_cache:
 	var old_text_color: Color = Color(0.88, 0.86, 0.90) if is_paper else current_theme_colors.get("text", Color("#e2e2dc"))
 	var old_sub_color: Color = Color("#b33939") if is_paper else current_theme_colors.get("sub", Color("#fae877"))
 
-	if is_campaign_level and not theme_locked:
+	if not theme_locked and (is_campaign_level or (is_infinite_level and is_reload)):
 		_allow_transition_theme_pick = true
 		pick_random_theme(true)
 		_allow_transition_theme_pick = false

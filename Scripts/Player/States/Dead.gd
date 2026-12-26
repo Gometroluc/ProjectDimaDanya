@@ -50,7 +50,9 @@ func enter():
 		death_timer = 999.0
 
 	if not custom_death and Global.has_method("pick_random_theme"):
-		Global.pick_random_theme()
+		var scene_path := str(cur_lvl.scene_file_path) if is_instance_valid(cur_lvl) else ""
+		if not ("Infinite" in scene_path):
+			Global.pick_random_theme()
 
 func play_death_sound():
 	if is_instance_valid(player) and "dash_sound" in player and is_instance_valid(player.dash_sound):
