@@ -12,6 +12,7 @@ layer = 1000
 script = ExtResource("1_qtem5")
 
 [node name="Container" type="Control" parent="." unique_id=126898031]
+visible = false
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0

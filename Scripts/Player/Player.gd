@@ -677,6 +677,7 @@ func check_collisions() -> bool:
 				current_jump_pad = i
 				current_bounce_pad = null
 				dash_buffer_timer = 0.0
+				current_jump_pad.activate_pad(self)
 				fsm.change_state(fsm.jumped)
 				try_kickflip(0.5)
 			return true
@@ -684,6 +685,7 @@ func check_collisions() -> bool:
 			if i != current_bounce_pad:
 				current_bounce_pad = i
 				current_jump_pad = null
+				current_bounce_pad.activate_pad(self)
 				fsm.change_state(fsm.bounced)
 			return true
 	current_bounce_pad = null

@@ -230,9 +230,11 @@ func update_mode() -> void:
 	if (is_fullscreen and is_landscape) or (is_ios_web and is_landscape):
 		container.visible = false
 		_pause_queued = false
+		container.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	else:
 		container.visible = true
 		icons_container.visible = false
+		container.mouse_filter = Control.MOUSE_FILTER_STOP
 
 		if is_mobile_browser() and not is_landscape:
 			label.text = "rotate device to landscape"

@@ -18,6 +18,7 @@ enum LengthAxis { X, Y }
 
 @export_group("Behavior")
 @export var vanish_on_use: bool = false
+@export_enum("Rotation", "Scale") var vanish_animation: String = "Rotation"
 
 @export_group("Length")
 @export var length_axis: LengthAxis = LengthAxis.X:
@@ -101,9 +102,6 @@ func _ready():
 			_init_arrow_rotation = arrow.rotation
 		if is_instance_valid(shadow_generator) and shadow_generator is Node2D:
 			_init_shadow_scale = shadow_generator.scale
-
-		if not body_entered.is_connected(_on_body_entered):
-			body_entered.connect(_on_body_entered)
 
 		call_deferred("_cache_player")
 
@@ -239,19 +237,17 @@ func _reset_directional_squish() -> void:
 	_apply_directional_squish()
 
 
-func _on_body_entered(body: Node2D) -> void:
+func activate_pad(player: Player) -> void:
 	if not is_available():
 		return
-	if ("dead" in body and body.dead == true) or ("is_dead" in body and body.is_dead == true):
-		return
-	if body.is_in_group("player") or body is CharacterBody2D:
-		_player_ref = body
-		_connect_death_signals(body)
-		var dir := _compute_hit_direction(body)
-		if vanish_on_use:
-			use_pad(dir)
-		else:
-			squish_pad(dir)
+		
+	_player_ref = player
+	_connect_death_signals(_player_ref)
+	var dir := _compute_hit_direction(_player_ref)
+	if vanish_on_use:
+		use_pad(dir)
+	else:
+		squish_pad(dir)
 
 
 func squish_pad(hit_direction: Vector2 = Vector2.ZERO) -> void:
@@ -325,24 +321,33 @@ func use_pad(hit_direction: Vector2 = Vector2.ZERO) -> void:
 	_active_tween = create_tween()
 
 	_active_tween.set_parallel(true)
-	_active_tween.tween_property(self, "_vanish_spin_speed", -4.5, 0.11)\
-		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	
+	if vanish_animation == "Rotation":
+		_active_tween.tween_property(self, "_vanish_spin_speed", -4.5, 0.11)\
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			
 	_active_tween.tween_property(self, "_squish_along", 0.56, 0.11)\
 		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_active_tween.tween_property(self, "_squish_perp", 1.38, 0.11)\
 		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 	_active_tween.chain().set_parallel(true)
-	_active_tween.tween_property(self, "_vanish_spin_speed", 9.0, 0.14)\
-		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	
+	if vanish_animation == "Rotation":
+		_active_tween.tween_property(self, "_vanish_spin_speed", 9.0, 0.14)\
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		
 	_active_tween.tween_property(self, "_squish_along", 1.32, 0.14)\
 		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_active_tween.tween_property(self, "_squish_perp", 0.80, 0.14)\
 		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 	_active_tween.chain().set_parallel(true)
-	_active_tween.tween_property(self, "_vanish_spin_speed", 18.0, 0.14)\
-		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	
+	if vanish_animation == "Rotation":
+		_active_tween.tween_property(self, "_vanish_spin_speed", 18.0, 0.14)\
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			
 	_active_tween.tween_property(self, "_squish_along", 1.0, 0.14)\
 		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_active_tween.tween_property(self, "_squish_perp", 1.0, 0.14)\
@@ -358,8 +363,11 @@ func use_pad(hit_direction: Vector2 = Vector2.ZERO) -> void:
 			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 	_active_tween.chain().set_parallel(true)
-	_active_tween.tween_property(self, "_vanish_spin_speed", 42.0, 0.33)\
-		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	
+	if vanish_animation == "Rotation":
+		_active_tween.tween_property(self, "_vanish_spin_speed", 42.0, 0.33)\
+			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		
 	if is_instance_valid(poly):
 		_active_tween.tween_property(poly, "scale", Vector2.ZERO, 0.33)\
 			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)

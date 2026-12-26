@@ -3,10 +3,11 @@
 [ext_resource type="PackedScene" uid="uid://cdj34qbaf502a" path="res://Scenes/GameObjects/Player.tscn" id="1_cmgem"]
 [ext_resource type="Script" uid="uid://cyrogal0mcd8t" path="res://Scripts/Environment/Level.gd" id="1_detqq"]
 [ext_resource type="Script" uid="uid://p16pu7bgm7e6" path="res://Scripts/Objects/Camera.gd" id="1_yo840"]
+[ext_resource type="PackedScene" uid="uid://dc40mmbpdxer" path="res://Scenes/UI/ScreenOverlay.tscn" id="2_a7x2p"]
 [ext_resource type="PackedScene" uid="uid://ifjs51reb143" path="res://Scenes/GameObjects/Environment/tilemap.tscn" id="2_iwbsa"]
 [ext_resource type="PackedScene" uid="uid://bff65i64y6ycf" path="res://Scenes/GameObjects/Pads/BouncePad.tscn" id="3_1hdcq"]
 [ext_resource type="PackedScene" uid="uid://o58wk21voyow" path="res://Scenes/GameObjects/Hazards/Lava.tscn" id="3_jrtxw"]
-[ext_resource type="PackedScene" path="res://Scenes/GameObjects/Environment/ShadowTilemap.tscn" id="5_1hdcq"]
+[ext_resource type="PackedScene" uid="uid://fd7sc7tv2mcs" path="res://Scenes/GameObjects/Environment/ShadowTilemap.tscn" id="5_1hdcq"]
 [ext_resource type="PackedScene" uid="uid://eh0hv6ug4qr6" path="res://Scenes/GameObjects/Environment/collision_tilemap.tscn" id="5_eh4jw"]
 [ext_resource type="PackedScene" uid="uid://qtfy2qjhf26" path="res://Scenes/GameObjects/Walls.tscn" id="7_bks1i"]
 [ext_resource type="PackedScene" uid="uid://c38x4s5g321pl" path="res://Scenes/GameObjects/Hazards/exploding_ball_spawner.tscn" id="9_eh4jw"]
@@ -20,6 +21,8 @@
 [node name="Level" type="Node2D" unique_id=439141177]
 script = ExtResource("1_detqq")
 level_title = "ball of fire"
+
+[node name="ScreenOverlay" parent="." unique_id=535913 instance=ExtResource("2_a7x2p")]
 
 [node name="PauseUI" type="CanvasLayer" parent="." unique_id=811946264]
 layer = 150
@@ -90,6 +93,7 @@ rotation = -0.17453292
 position = Vector2(-16, 36.000015)
 rotation = -3.3161256
 vanish_on_use = true
+vanish_animation = "Scale"
 
 [node name="BouncePad3" parent="Pads" unique_id=771635656 instance=ExtResource("3_1hdcq")]
 position = Vector2(53, -6)
